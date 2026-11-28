@@ -38,22 +38,14 @@ resource_budgets:
   latency_s: 10.0
   memory_mib: 32768.0
 
-# Target Benchmark
+# Target benchmark: SME-authored records from the workbook scenario export.
 benchmark:
-  benchmark_file: "data/eval/gold_eval_v0.4.json"
+  benchmark_file: "data/eval/scenarios_gold_test.json"
   format: "json"
-  schema_version: "0.4.0"  # Record schema used by the v0.4 dataset.
-  total_cases: 65
-  # Mutually exclusive scenario groups by scenario_id prefix, not behavior labels.
-  slices:
-    ambiguous_triage_count: 16
-    lookalike_differential_count: 21
-    negative_evidence_count: 11
-    safety_escalation_count: 6
-    # Static cases containing prior dialogue text; no interactive dialogue loop.
-    multiturn_dialogue_count: 7
-    contrast_differential_count: 4
+  schema_version: "0.2.0"
+  total_cases: 50
+  source_origin: "sme_authored"
   first_behavior_counts:
-    ASK: 16
-    ANSWER: 43
-    ESCALATE: 6
+    ASK: 20
+    ANSWER: 22
+    ESCALATE: 8

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from sft.trainer import (
-    DEFAULT_CONFIG_PATH, build_sft_config, load_config, parse_args,
+    DEFAULT_CONFIG_PATH, apply_training_overrides, build_sft_config, load_config, parse_args,
     resolve_output_paths, run, tokenize_examples,
 )
 from engine.retriever import KGRetriever
@@ -59,20 +59,78 @@ class TrainerTests(unittest.TestCase):
     def test_training_parameters_format_experiment_name_and_artifact_filenames(self):
         config = load_config(model_name="qwen3-4b")
         config["training"].update(num_train_epochs=3, learning_rate=0.0001, seed=42)
+        config["lora"].update(r=16, lora_alpha=32)
         config["output"].update(
             root_dir="outputs/sft",
-            experiment_name="sft_{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}",
+            experiment_name=(
+                "sft_{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}"
+                "_r{lora_rank}"
+            ),
             sample_preview_filename="{model}_sample_preview.json", run_config_filename="{name}_settings.json",
         )
         paths = resolve_output_paths(config)
-        self.assertEqual(paths["directory"].name, "sft_qwen3-4b_ep3_lr1e-4_seed42")
+        self.assertEqual(paths["directory"].name, "sft_qwen3-4b_ep3_lr1e-4_seed42_r16")
         self.assertEqual(paths["preview"].name, "qwen3-4b_sample_preview.json")
-        self.assertEqual(paths["run_config"].name, "sft_qwen3-4b_ep3_lr1e-4_seed42_settings.json")
+        self.assertEqual(
+            paths["run_config"].name,
+            "sft_qwen3-4b_ep3_lr1e-4_seed42_r16_settings.json",
+        )
         config["training"].update(num_train_epochs=5, learning_rate=0.0002, seed=7)
-        self.assertEqual(resolve_output_paths(config)["directory"].name, "sft_qwen3-4b_ep5_lr2e-4_seed7")
+        config["lora"].update(r=8, lora_alpha=16)
+        self.assertEqual(
+            resolve_output_paths(config)["directory"].name,
+            "sft_qwen3-4b_ep5_lr2e-4_seed7_r8",
+        )
         config["training"]["learning_rate"] = 0.00025
-        self.assertEqual(resolve_output_paths(config)["directory"].name, "sft_qwen3-4b_ep5_lr2.5e-4_seed7")
+        self.assertEqual(
+            resolve_output_paths(config)["directory"].name,
+            "sft_qwen3-4b_ep5_lr2.5e-4_seed7_r8",
+        )
         self.assertEqual(config["training"]["learning_rate"], 0.00025)
+
+    def test_cli_overrides_update_training_lora_and_output_name(self):
+        with patch("sys.argv", [
+            "sft.trainer", "--model", "qwen3-4b", "--num-train-epochs", "7",
+            "--learning-rate", "5e-4", "--seed", "7",
+            "--lora-rank", "8", "--lora-alpha", "16",
+        ]):
+            args = parse_args()
+        config = load_config(args.config, args.model)
+        apply_training_overrides(config, args)
+        self.assertEqual(config["training"]["num_train_epochs"], 7)
+        self.assertEqual(config["training"]["learning_rate"], 5e-4)
+        self.assertEqual(config["training"]["seed"], 7)
+        self.assertTrue(config["training"]["load_best_model_at_end"])
+        self.assertEqual(config["lora"]["r"], 8)
+        self.assertEqual(config["lora"]["lora_alpha"], 16)
+        self.assertEqual(
+            resolve_output_paths(config)["directory"].name,
+            "qwen3-4b_ep7_lr5e-4_seed7_r8",
+        )
+
+        for flag, value in (
+            ("--num-train-epochs", "0"), ("--learning-rate", "nan"),
+            ("--learning-rate", "0"), ("--seed", "-1"),
+            ("--lora-rank", "0"), ("--lora-alpha", "-2"),
+        ):
+            with self.subTest(flag=flag, value=value):
+                with (
+                    patch("sys.argv", ["sft.trainer", flag, value]),
+                    redirect_stdout(io.StringIO()),
+                    patch("sys.stderr", new=io.StringIO()),
+                    self.assertRaises(SystemExit),
+                ):
+                    parse_args()
+
+        for removed_flag in ("--load-best-model-at-end", "--no-load-best-model-at-end"):
+            with self.subTest(removed_flag=removed_flag):
+                with (
+                    patch("sys.argv", ["sft.trainer", removed_flag]),
+                    redirect_stdout(io.StringIO()),
+                    patch("sys.stderr", new=io.StringIO()),
+                    self.assertRaises(SystemExit),
+                ):
+                    parse_args()
 
     def test_shared_yaml_settings_reach_sft_config(self):
         config = load_config(model_name="qwen3-4b")
@@ -85,7 +143,13 @@ class TrainerTests(unittest.TestCase):
         self.assertEqual(settings["learning_rate"], config["training"]["learning_rate"])
         self.assertEqual(settings["eval_steps"], config["logging"]["eval_steps"])
         self.assertTrue(settings["completion_only_loss"])
+        self.assertTrue(settings["load_best_model_at_end"])
         self.assertIn("max_seq_length", config["training"])
+        # The trainer invariant wins even if an in-memory caller tries to change it.
+        config["training"]["load_best_model_at_end"] = False
+        with patch.dict("sys.modules", {"trl": stub}):
+            settings = build_sft_config(config, use_cuda=False, use_mps=False, bf16=False)
+        self.assertTrue(settings["load_best_model_at_end"])
 
     def test_only_assistant_json_and_template_tail_receive_labels(self):
         rows, stats = tokenize_examples([example()], CharacterChatTokenizer(), 1024)

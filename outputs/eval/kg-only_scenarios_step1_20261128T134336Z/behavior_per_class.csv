@@ -1,0 +1,4 @@
+﻿mode,behavior,precision,recall,f1,support,predicted_n,tp,fp,fn
+kg-only,ASK,N/A,N/A,N/A,0,0,0,0,0
+kg-only,ANSWER,1.0,1.0,1.0,1,1,1,0,0
+kg-only,ESCALATE,N/A,N/A,N/A,0,0,0,0,0

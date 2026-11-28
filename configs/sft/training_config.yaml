@@ -57,12 +57,12 @@ logging:
   save_total_limit: 2
 
 dataset:
-  train_data_path: data/sft/train_dummy_v0.3.json
-  val_data_path: data/sft/validation_dummy_v0.3.json
+  train_data_path: data/sft/scenarios_train.json
+  val_data_path: data/sft/scenarios_val.json
 
 output:
   root_dir: outputs/sft
-  experiment_name: '{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}'
+  experiment_name: '{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}'
   sample_preview_filename: sample_preview.json
   run_config_filename: run_config.json
   log_filename: train.log

@@ -1,0 +1,4 @@
+﻿mode,behavior,precision,recall,f1,support,predicted_n,tp,fp,fn
+model-only,ASK,0.4,1.0,0.5714285714285714,20,50,20,30,0
+model-only,ANSWER,N/A,0.0,0.0,22,0,0,0,22
+model-only,ESCALATE,N/A,0.0,0.0,8,0,0,0,8

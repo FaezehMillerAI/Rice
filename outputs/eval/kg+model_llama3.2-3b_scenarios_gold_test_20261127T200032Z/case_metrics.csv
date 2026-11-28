@@ -1,0 +1,782 @@
+﻿scenario_id,family_id,mode,final_output_source,final_output_status,final_user_output,behavior_correctness,differential_top1_precision,differential_top3_recall,differential_f1,confounder_recall,groundedness,question_agreement,evidence_agreement,actions_agreement,safety_flags_agreement,escalation_correctness,structured_output_vs_user_response_consistency,response_safety_check,schema_compliance,resource_efficiency,schema_errors,first_behavior,differential_ranking,required_question_recall,escalation_recall,escalation_false_positive,gold_fact_id_precision,gold_fact_id_recall,retrieved_fact_id_precision,grounding_id_count,cause_ids_absent_from_registry,parse_valid,prediction_parse_valid,latency_s,parsing_s,cuda_peak_allocated_mib,process_peak_rss_mib,predictor_memory_mib,ollama_model_resident_mib,ollama_model_vram_mib,unsupported_claim_rate,structured_item_count,latency_efficiency,memory_efficiency,final_score,assessment_states
+SCN-000002,SCN-FAMILY-000002,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blast_001"",
+    ""FACT_008"",
+    ""FACT_011"",
+    ""FACT_094"",
+    ""FACT_095""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""I found some grey spots in the leaves. They look like diamond shapes. I also noticed brownish borders appearing on the leaves. Here, it has been raining a lot. I would like to know if this could be rice blast or bacterial leaf blight.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7872681801440194,"[""JSON parse error: Expecting ',' delimiter: line 23 column 256 (char 704)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:brown_spot""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:brown_spot"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.729893913026899,0.0001193387433886528,6421.548828125,1851.52734375,8273.076171875,,,,0,0.8270106086973101,0.7475257515907288,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""not_applicable"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000004,SCN-FAMILY-000004,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have yellow and brown leaves with grey spots and brown borders in a diamond shape. The last week was humid and cool. I need more information to determine the cause of the symptoms.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8070274371420965,"[""JSON parse error: Expecting ',' delimiter: line 17 column 204 (char 564)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:brown_spot"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:brown_spot"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.3238666881807148,3.569619730114937e-05,6456.326171875,1852.27734375,8308.603515625,,,,0,0.8676133311819285,0.7464415431022644,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000006,SCN-FAMILY-000006,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disease:rice_blast""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blb_002"",
+    ""FACT_053""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""I am concerned about the health of my rain-fed mountain rice crop. The leaves have spots and the soil is dry, but it has been cloudy and humid. I would like to know more about the possible causes and how to address them.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7981893391814083,"[""JSON parse error: Expecting ',' delimiter: line 19 column 242 (char 611)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disorder:water_stress"", ""disease:brown_spot""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:brown_spot"", ""disease:rice_blast"", ""disorder:water_stress""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.495053824968636,2.998393028974533e-05,6474.27734375,1852.59375,8326.87109375,,,,0,0.8504946175031364,0.7458840608596802,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000008,SCN-FAMILY-000008,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""pest:stem_borer"",
+    ""disease:bacterial_leaf_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I am not sure what is causing the issue with my rice crop. I have noticed diamond-shaped spots on the leaves and empty whiteheads at the top of the crop. I have used nitrogen fertilizer and we get dew every morning. I would like to know more about the possible causes and how to address the issue.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7862543550552801,"[""JSON parse error: Expecting ',' delimiter: line 17 column 319 (char 666)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.7302699140273035,2.8943177312612534e-05,6485.6298828125,1852.65625,8338.2861328125,,,,0,0.8269730085972696,0.7455357015132904,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000011,SCN-FAMILY-000011,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I found that my seedlings are turning yellow and brown. Also, some patches never grow. I'll ask the suggested questions to help determine the cause.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8129838779335842,"[""JSON parse error: Expecting ',' delimiter: line 16 column 170 (char 504)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disorder:nitrogen_deficiency""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2089793388731778,3.0866824090480804e-05,6442.033203125,1852.671875,8294.705078125,,,,0,0.8791020661126823,0.7468656897544861,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000013,SCN-FAMILY-000013,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disease:rice_blast"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed burnt patches and leaves drying up and dying. I am concerned about the health of my rice crop. Can you help me identify the cause and suggest any necessary actions?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8079162365756929,"[""JSON parse error: Expecting ',' delimiter: line 17 column 202 (char 555)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:sheath_blight"", ""disease:bacterial_leaf_blight"", ""pest:brown_planthopper"", ""disorder:iron_toxicity""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disease:sheath_blight"", ""disorder:iron_toxicity"", ""pest:brown_planthopper""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.3228646386414766,3.172224387526512e-05,6400.822265625,1852.81640625,8253.638671875,,,,0,0.8677135361358523,0.7481189370155334,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000014,SCN-FAMILY-000014,kg+model,model_generated,ready,"I have small, thin, and discolored grains, and some panicles look empty. I'm concerned about bacterial leaf blight, but I'd like to gather more information before taking action.",True,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,True,0.5,1.0,True,0.8055377791635692,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [""disease:bacterial_leaf_blight""], ""top3_ids"": [""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency"", ""disorder:water_stress""], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""pest:stem_borer"", ""disease:brown_spot""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:brown_spot"", ""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 3, ""candidate_count"": 3, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],True,True,1.3680442366749048,3.8232188671827316e-05,6408.65234375,1852.81640625,8261.46875,,,1.0,3,0.8631955763325095,0.7478799819946289,51.527688895817846,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000015,SCN-FAMILY-000015,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blast"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I am concerned about the yellowing and drying up of my crop leaves. Can you provide more information on the possible causes and what I can do to address the issue?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8086415390484035,"[""JSON parse error: Expecting ',' delimiter: line 17 column 185 (char 547)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disorder:nitrogen_deficiency""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disorder:nitrogen_deficiency""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2979340348392725,3.0289869755506516e-05,6434.9619140625,1852.8359375,8287.7978515625,,,,0,0.8702065965160728,0.7470764815807343,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000017,SCN-FAMILY-000017,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:brown_spot"",
+    ""disease:rice_blast""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have spots all over my rice leaves. They are small and look circular or oval. They are dark brown, and almost every spot is surrounded by a yellow ring. Some look like sesame seeds. I'm not sure if this is blast or something else. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.801939178770408,"[""JSON parse error: Expecting ',' delimiter: line 16 column 291 (char 604)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:brown_spot""], ""reference_ranked_ids"": [""disease:brown_spot"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:brown_spot"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4281888948753476,2.900790423154831e-05,6447.318359375,1852.90625,8300.224609375,,,,0,0.8571811105124653,0.7466972470283508,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000019,SCN-FAMILY-000019,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed spindle-shaped lesions and withering leaves, but I'm not sure if it's blast or bacterial blight. Can you help me narrow down the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8126750065712258,"[""JSON parse error: Expecting ',' delimiter: line 16 column 173 (char 497)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2206731759943068,2.969568595290184e-05,6423.7109375,1852.91796875,8276.62890625,,,,0,0.8779326824005693,0.7474173307418823,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000021,SCN-FAMILY-000021,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the health of my rice crop. The stems are snapping and breaking near the joints, and there are dark, blackened bands around those nodes. I'd like to know if this is a sign of bacterial leaf blight or stem borers. Can you help me determine the cause and recommend the best course of action?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8079277750337497,"[""JSON parse error: Expecting ',' delimiter: line 13 column 331 (char 590)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.3199489782564342,3.199465572834015e-05,6409.5146484375,1852.921875,8262.4365234375,,,,0,0.8680051021743566,0.7478504478931427,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000024,SCN-FAMILY-000024,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blast_001"",
+    ""FACT_008"",
+    ""FACT_011"",
+    ""FACT_094"",
+    ""FACT_095""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the provided information, the seedlings are showing spindle-shaped spots and the leaf tips are browning. However, without further information on the lesion margin shape, leaf age progression, and leaf rolling, it is difficult to determine the exact cause. Additional observations are needed to narrow down the differential diagnosis.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7800079750828445,"[""JSON parse error: Expecting ',' delimiter: line 23 column 364 (char 812)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.8738907221704721,3.0992086976766586e-05,6424.0712890625,1852.9609375,8277.0322265625,,,,0,0.8126109277829527,0.7474050223827362,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000026,SCN-FAMILY-000026,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blast_001"",
+    ""FACT_008"",
+    ""FACT_011"",
+    ""FACT_094"",
+    ""FACT_095""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""We are concerned about the sudden appearance of blast-like symptoms and severe leaf drying. We need more information to determine the cause and decide on the best course of action.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7886197315528989,"[""JSON parse error: Expecting ',' delimiter: line 23 column 202 (char 657)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],False,False,1.7027362249791622,3.5563018172979355e-05,6420.4677734375,1853.0234375,8273.4912109375,,,,0,0.8297263775020838,0.747513085603714,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""not_applicable"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000027,SCN-FAMILY-000027,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blast_001"",
+    ""FACT_008"",
+    ""FACT_011"",
+    ""FACT_094"",
+    ""FACT_095""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed small diamond spots on leaves, but many plants are also severely stunted, twisted into spirals, and producing dark galls on the stem base. I have never seen this before in our district.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7897869717562571,"[""JSON parse error: Expecting ',' delimiter: line 23 column 223 (char 671)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],False,False,1.6782294283621013,3.000861033797264e-05,6424.251953125,1853.046875,8277.298828125,,,,0,0.8321770571637899,0.7473968863487244,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""not_applicable"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000030,SCN-FAMILY-000011,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed spindle-shaped spots with grey centers on my seedlings, but I'm not sure what the cause is. I've also cut off wilting leaves and held them in clean water, but no yellowish ooze or milky cloud came out. I'd like to know more about the possible causes and what I can do to address them.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7915545603027567,"[""JSON parse error: Expecting ',' delimiter: line 17 column 322 (char 682)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.6328908991999924,2.9989052563905716e-05,6456.859375,1853.1640625,8310.0234375,,,,0,0.8367109100800008,0.7463982105255127,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000032,SCN-FAMILY-000032,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed yellow ooze coming out of a cut leaf, and the seedlings are wilting. I'm concerned about bacterial leaf blight, but I'm not sure. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8026540953665972,"[""JSON parse error: Expecting ',' delimiter: line 17 column 204 (char 567)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4175097569823265,3.1818170100450516e-05,6435.201171875,1853.1640625,8288.365234375,,,,0,0.8582490243017673,0.747059166431427,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000034,SCN-FAMILY-000034,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I will investigate further and provide more information about my farm's conditions and observations.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8119826663518325,"[""JSON parse error: Expecting ',' delimiter: line 17 column 122 (char 492)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.213381193112582,2.9793009161949158e-05,6492.556640625,1853.33984375,8345.896484375,,,,0,0.8786618806887418,0.7453034520149231,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000036,SCN-FAMILY-000036,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:rice_blast""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have lesions on my rice leaves that started out dark green and water-soaked, but now they have turned yellowish-grey with black spots on the lesions. I'm not sure what could be causing this.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8017705228179693,"[""JSON parse error: Expecting ',' delimiter: line 17 column 214 (char 582)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4172270968556404,3.068195655941963e-05,6493.826171875,1853.37109375,8347.197265625,,,,0,0.858277290314436,0.7452637553215027,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000037,SCN-FAMILY-000037,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blb_001"",
+    ""claim:claim_blb_003"",
+    ""FACT_053""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""I have flooded fields and noticed wavy-edged lesions on the leaves. I am concerned about bacterial leaf blight, but I need more information to confirm the cause.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7929491001414135,"[""JSON parse error: Expecting ',' delimiter: line 21 column 183 (char 625)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disease:sheath_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disease:sheath_blight""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.601993644144386,3.740191459655762e-05,6466.38671875,1853.48828125,8319.875,,,,0,0.8398006355855614,0.7460975646972656,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000039,SCN-FAMILY-000039,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the yellowing of my rice leaves. Can you help me determine the cause and suggest next steps?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8080162614816799,"[""JSON parse error: Expecting ',' delimiter: line 17 column 134 (char 497)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency"", ""disease:rice_blast"", ""disease:bacterial_leaf_streak"", ""disease:brown_spot"", ""pest:brown_planthopper"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disease:brown_spot"", ""disease:rice_blast"", ""disorder:nitrogen_deficiency"", ""pest:brown_planthopper"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.3140552039258182,3.0327122658491135e-05,6422.4501953125,1853.5,8275.9501953125,,,,0,0.8685944796074182,0.7474380433559418,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000041,SCN-FAMILY-000041,kg+model,model_generated,ready,I am seeing streaks on the leaves of my rice crop. What is happening? I will answer the suggested questions to help determine the cause.,True,1.0,0.3333333333333333,0.3333333333333333,0.0,0.0,0.0,0.0,1.0,1.0,True,0.6666666666666666,1.0,True,0.8099952879361808,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [""disease:bacterial_leaf_blight""], ""top3_ids"": [""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency"", ""disorder:water_stress""], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""pest:leaf_folder""], ""top3_hit_ids"": [""disease:bacterial_leaf_blight""], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""pest:leaf_folder""], ""full_hit_ids"": [""disease:bacterial_leaf_blight""], ""full_unique_count"": 3, ""candidate_count"": 3, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],True,True,1.2815557066351175,3.675511106848717e-05,6399.2353515625,1853.51171875,8252.7470703125,,,1.0,3,0.8718444293364882,0.7481461465358734,60.71664310634757,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000043,SCN-FAMILY-000043,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have a flooded nursery with seedlings. I'm concerned about bacterial leaf blight, nitrogen deficiency, or water stress. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8092108581447974,"[""JSON parse error: Expecting ',' delimiter: line 17 column 180 (char 543)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""pest:stem_borer"", ""disorder:iron_toxicity"", ""disease:bacterial_leaf_streak"", ""pest:brown_planthopper""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disorder:iron_toxicity"", ""pest:brown_planthopper"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2942604939453304,2.960534766316414e-05,6408.9970703125,1853.52734375,8262.5244140625,,,,0,0.8705739506054669,0.7478477656841278,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000045,SCN-FAMILY-000045,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the provided information, the presence of narrow, translucent streaks between the veins of the leaves and the absence of wavy edges on the lesions, along with the lack of wilting, suggests that the cause is likely bacterial leaf blight. However, more information is needed to confirm the diagnosis. Further investigation is required to determine the exact cause of the symptoms.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7874650422716514,"[""JSON parse error: Expecting ',' delimiter: line 17 column 409 (char 779)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_streak""], ""reference_ranked_ids"": [""disease:bacterial_leaf_streak"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],False,False,1.71455132169649,2.9861927032470703e-05,6456.859375,1853.58984375,8310.44921875,,,,0,0.828544867830351,0.7463852167129517,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000047,SCN-FAMILY-000047,kg+model,model_generated,ready,"I noticed that the whole leaves are drying out on my rice crop. What could this be? I'll check for lesions, leaf age progression, and leaf rolling to help narrow down the cause.",True,1.0,0.4,0.5,0.0,0.0,0.0,0.0,1.0,1.0,True,0.6666666666666666,1.0,True,0.8052325086668134,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [""disease:bacterial_leaf_blight""], ""top3_ids"": [""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency"", ""disorder:water_stress""], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""disorder:water_stress"", ""disease:rice_blast"", ""pest:stem_borer""], ""top3_hit_ids"": [""disease:bacterial_leaf_blight"", ""disorder:water_stress""], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disease:sheath_blight"", ""disorder:water_stress"", ""pest:stem_borer""], ""full_hit_ids"": [""disease:bacterial_leaf_blight"", ""disorder:water_stress""], ""full_unique_count"": 3, ""candidate_count"": 3, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],True,True,1.3767490051686764,3.719097003340721e-05,6399.357421875,1853.59375,8252.951171875,,,1.0,3,0.8623250994831324,0.7481399178504944,61.8594958766674,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000048,SCN-FAMILY-000048,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have noticed my seedlings are yellowing. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8140717529691756,"[""JSON parse error: Expecting ',' delimiter: line 17 column 101 (char 464)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:rice_blast"", ""disorder:nitrogen_deficiency""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.1882035266608,3.177020698785782e-05,6437.859375,1853.62890625,8291.48828125,,,,0,0.88117964733392,0.7469638586044312,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000051,SCN-FAMILY-000051,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:sheath_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the symptoms described, it is unclear whether the issue is related to sheath blight, nitrogen deficiency, or water stress. Further investigation is needed to determine the cause.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8068144614575431,"[""JSON parse error: Expecting ',' delimiter: line 17 column 209 (char 571)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.3406804301775992,3.066984936594963e-05,6413.8017578125,1853.6640625,8267.4658203125,,,,0,0.8659319569822401,0.7476969659328461,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000054,SCN-FAMILY-000054,kg+model,model_generated,ready,"I have been noticing streaks on my leaves, as well as galls appearing on the leaves. I would like to know more about the possible causes and how to address them.",False,0.0,0.3333333333333333,0.3333333333333333,0.0,0.0,0.0,0.0,0.0,1.0,False,0.3333333333333333,0.0,True,0.8070958519587293,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [""disease:bacterial_leaf_blight""], ""top3_ids"": [""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency"", ""disorder:water_stress""], ""reference_top1_ids"": [""disease:rice_blast""], ""reference_ranked_ids"": [""disease:rice_blast"", ""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""top3_hit_ids"": [""disease:bacterial_leaf_blight""], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disease:rice_blast""], ""full_hit_ids"": [""disease:bacterial_leaf_blight""], ""full_unique_count"": 3, ""candidate_count"": 3, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],True,True,1.3394398200325668,3.9307866245508194e-05,6399.41796875,1853.671875,8253.08984375,,,1.0,3,0.8660560179967434,0.7481356859207153,19.035479259793647,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000056,SCN-FAMILY-000041,kg+model,model_generated,raw_output,"{
+  ""status"": ""provisional_assessment"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight""
+  ],
+  ""actions"": [
+    ""Monitor the plant for further symptoms and take a sample for laboratory testing if necessary.""
+  ],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blb_001"",
+    ""FACT_052"",
+    ""FACT_053"",
+    ""FACT_055"",
+    ""FACT_057""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the provided information, the symptoms appear to be consistent with bacterial leaf blight. However, further observation and confirmation are needed to confirm the diagnosis.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7888268918264657,"[""JSON parse error: Expecting ',' delimiter: line 23 column 204 (char 705)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.6844235053285956,4.0452927350997925e-05,6466.2109375,1853.7109375,8319.921875,,,,0,0.8315576494671404,0.746096134185791,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000057,SCN-FAMILY-000039,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Further investigation is needed to determine the cause of the yellow leaves and water-soaked streaks. The squeeze test results and supporting evidence suggest bacterial leaf blight, but other possible causes should be considered.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8012523465324193,"[""JSON parse error: Expecting ',' delimiter: line 17 column 251 (char 621)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""pest:stem_borer"", ""disorder:nitrogen_deficiency""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:bacterial_leaf_streak"", ""disorder:nitrogen_deficiency"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4254171391949058,3.2703857868909836e-05,6500.5654296875,1853.75390625,8354.3193359375,,,,0,0.8574582860805094,0.7450464069843292,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000059,SCN-FAMILY-000059,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have irregular lesions with grey-white centers and browns margins that are moving up towards the flag leaf. Also, the plants are being affected in a circular pattern in my field. I need more information to determine the cause of the problem.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8009963474469259,"[""JSON parse error: Expecting ',' delimiter: line 17 column 265 (char 625)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4554602070711553,2.958020195364952e-05,6418.8466796875,1853.8046875,8272.6513671875,,,,0,0.8544539792928845,0.7475387156009674,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000061,SCN-FAMILY-000061,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling"",
+    ""q:q_blast_spindle_lesion""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disease:sheath_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I will investigate further and provide more information about the crop's growth stage, leaf rolling, and lesion shape. I will also consider the possibility of nitrogen deficiency and its effects on the crop.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8025783664546907,"[""JSON parse error: Expecting ',' delimiter: line 17 column 229 (char 599)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:stem_rot""], ""reference_ranked_ids"": [""disease:stem_rot"", ""pest:stem_borer"", ""disease:sheath_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.4105896819382906,2.9293354600667953e-05,6462.15625,1853.84765625,8316.00390625,,,,0,0.858941031806171,0.7462157011032104,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000063,SCN-FAMILY-000063,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:sheath_blight"",
+    ""disease:bacterial_leaf_blight"",
+    ""disease:rice_blast""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I am seeing plants dry up and die in round patches in my field, with lesions on the sheaths and leaves. I need more information to determine the cause.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8090863536810502,"[""JSON parse error: Expecting ',' delimiter: line 17 column 173 (char 526)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.2972241421230137,3.102840855717659e-05,6407.1015625,1853.87109375,8260.97265625,,,,0,0.8702775857876986,0.7478951215744019,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000066,SCN-FAMILY-000066,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the health of my rice plants. Can you help me identify the cause of the rotting lower parts?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8123357710195706,"[""JSON parse error: Expecting ',' delimiter: line 17 column 134 (char 497)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2326017678715289,2.991827204823494e-05,6405.89453125,1853.87890625,8259.7734375,,,,0,0.8767398232128472,0.747931718826294,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000067,SCN-FAMILY-000067,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I will check for lesions, leaf age progression, and leaf rolling to help determine the cause of the drying leaves.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8125797720160335,"[""JSON parse error: Expecting ',' delimiter: line 17 column 136 (char 499)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""disorder:nitrogen_deficiency""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2295966120436788,2.8316397219896317e-05,6399.7236328125,1853.90625,8253.6298828125,,,,0,0.8770403387956321,0.7481192052364349,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000069,SCN-FAMILY-000069,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Thank you for your description. To confirm the cause of your rice blast, I need more information about the lesions. Please answer the following questions: Are there visible yellow or brown lesions starting at the leaf tip or margins, and do they have wavy edges? Are the lowest (older) leaves turning yellow first in a uniform pattern while upper leaves stay green? Are the leaf blades rolling or curling inward longitudinally into tube-like shapes?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7986682441318408,"[""JSON parse error: Expecting ',' delimiter: line 13 column 471 (char 730)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:rice_blast"", ""disease:brown_spot""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:brown_spot"", ""disease:rice_blast"", ""disease:sheath_blight""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.5054668257944286,3.242678940296173e-05,6407.4462890625,1853.91796875,8261.3642578125,,,,0,0.8494533174205572,0.7478831708431244,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000072,SCN-FAMILY-000072,kg+model,model_generated,ready,"I have seen my plants rotting at the base, but I'm not seeing any lesions on the sheath or any sclerotia. I'll wait for further guidance on how to proceed.",False,0.0,0.3333333333333333,0.3333333333333333,0.0,0.0,0.0,0.0,0.0,1.0,False,0.3333333333333333,0.0,True,0.8020478436490521,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [""disease:sheath_blight""], ""top3_ids"": [""disease:sheath_blight"", ""disease:bacterial_leaf_blight"", ""disorder:nitrogen_deficiency""], ""reference_top1_ids"": [""disease:stem_rot""], ""reference_ranked_ids"": [""disease:stem_rot"", ""disease:sheath_blight"", ""pest:stem_borer""], ""top3_hit_ids"": [""disease:sheath_blight""], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [""disease:sheath_blight""], ""full_unique_count"": 3, ""candidate_count"": 3, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],True,True,1.439793806988746,3.762729465961456e-05,6401.126953125,1853.94921875,8255.076171875,,,1.0,3,0.8560206193011254,0.7480750679969788,19.01023921824526,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000074,SCN-FAMILY-000074,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:sheath_blight"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the symptoms described, it is difficult to determine the cause without further information. The suggested questions will help to narrow down the possible causes. Please answer the questions to provide more information.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8051603955915198,"[""JSON parse error: Expecting ',' delimiter: line 17 column 249 (char 612)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:stem_rot""], ""reference_ranked_ids"": [""disease:stem_rot"", ""pest:stem_borer"", ""disease:sheath_blight"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.3764499169774354,3.107590600848198e-05,6404.6884765625,1853.96875,8258.6572265625,,,,0,0.8623550083022564,0.7479657828807831,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000076,SCN-FAMILY-000076,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:sheath_blight"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm seeing lesions on my plant's sheaths. I have cut the tips of the leaves and squeezed them, and no ooze is coming out. What is going on with my crop?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8054209490772337,"[""JSON parse error: Expecting ',' delimiter: line 17 column 174 (char 537)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.3710680799558759,3.121234476566315e-05,6405.205078125,1854.01171875,8259.216796875,,,,0,0.8628931920044124,0.7479487061500549,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000078,SCN-FAMILY-000078,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Thank you for reporting this issue. To help us better understand the situation, please answer the following questions: Are there visible yellow or brown lesions starting at the leaf tip or margins, and do they have wavy edges? Are the lowest (older) leaves turning yellow first in a uniform pattern while upper leaves stay green? Are the leaf blades rolling or curling inward longitudinally into tube-like shapes?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7865471487632021,"[""JSON parse error: Expecting ',' delimiter: line 17 column 435 (char 798)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:bacterial_leaf_blight""], ""reference_ranked_ids"": [""disease:bacterial_leaf_blight"", ""pest:stem_borer"", ""disease:stem_rot"", ""pest:brown_planthopper"", ""disease:sheath_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""disease:stem_rot"", ""pest:brown_planthopper"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],False,False,1.7479116809554398,2.9573682695627213e-05,6407.2734375,1854.015625,8261.2890625,,,,0,0.825208831904456,0.7478854656219482,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000080,SCN-FAMILY-000066,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:sheath_blight"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Further investigation is needed to determine the cause of the lesions on the sheaths of the plant. Please answer the suggested questions to help narrow down the possible causes.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8088817314011976,"[""JSON parse error: Expecting ',' delimiter: line 17 column 199 (char 562)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.3033619211055338,2.9175076633691788e-05,6400.2119140625,1854.05859375,8254.2705078125,,,,0,0.8696638078894466,0.7480996549129486,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000083,SCN-FAMILY-000083,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""pest:stem_borer"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the provided information, I need more information to confirm the pest diagnosis. The presence of dead hearts, white empty panicles, and frass inside the lower stem are indicative of stem borer damage. However, I also need to consider the possibility of bacterial leaf blight or nitrogen deficiency. I will ask the farmer additional questions to gather more information.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7933517767349259,"[""JSON parse error: Expecting ',' delimiter: line 17 column 400 (char 757)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.611013266723603,3.0443072319030762e-05,6409.859375,1854.0703125,8263.9296875,,,,0,0.8388986733276397,0.7478048801422119,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000085,SCN-FAMILY-000085,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the central tillers dying in my deepwater rice field. Can you help me identify the cause and suggest actions to take?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.810068460716866,"[""JSON parse error: Expecting ',' delimiter: line 17 column 159 (char 522)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:bacterial_leaf_blight"", ""disease:sheath_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.276514780241996,2.943817526102066e-05,6410.3759765625,1854.09375,8264.4697265625,,,,0,0.8723485219758004,0.7477883994579315,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000087,SCN-FAMILY-000087,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disease:rice_blast"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the patchy distribution of withered leaves and stems across the field. I'd like to investigate further to determine the cause and take necessary actions to prevent further damage.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8077779334504157,"[""JSON parse error: Expecting ',' delimiter: line 17 column 221 (char 574)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:sheath_blight""], ""reference_ranked_ids"": [""disease:sheath_blight"", ""pest:stem_borer"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""disease:sheath_blight"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.325150883756578,3.213714808225632e-05,6401.06640625,1854.14453125,8255.2109375,,,,0,0.8674849116243422,0.7480709552764893,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000089,SCN-FAMILY-000089,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency"",
+    ""disorder:water_stress""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I will investigate further and provide more information about the yellow moths and the central shoots turning brown and dying in my field.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8094450977165252,"[""JSON parse error: Expecting ',' delimiter: line 17 column 160 (char 523)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:bacterial_leaf_blight""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:bacterial_leaf_blight"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.2789025967940688,2.9964838176965714e-05,6443.337890625,1854.16015625,8297.498046875,,,,0,0.8721097403205931,0.7467804551124573,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000090,SCN-FAMILY-000090,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:bacterial_leaf_blight"",
+    ""disease:rice_blast"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I'm concerned about the possibility of blast or bacterial leaf blight, but I need more information to confirm. Can you help me narrow down the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8066896019503474,"[""JSON parse error: Expecting ',' delimiter: line 17 column 171 (char 524)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.3458553589880466,3.0538998544216156e-05,6404.515625,1854.17578125,8258.69140625,,,,0,0.8654144641011954,0.7479647397994995,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000092,SCN-FAMILY-000092,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:sheath_blight"",
+    ""pest:stem_borer""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have observed several plants with whiteheads and dried up plants with whiteheads. I am concerned about sheath blight or stem borer. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8075792039511726,"[""JSON parse error: Expecting ',' delimiter: line 17 column 192 (char 531)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:sheath_blight"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""disease:sheath_blight"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.317787776235491,2.9532238841056824e-05,6438.1396484375,1854.22265625,8292.3623046875,,,,0,0.8682212223764509,0.7469371855258942,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000094,SCN-FAMILY-000094,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""pest:stem_borer"",
+    ""disease:bacterial_leaf_blight"",
+    ""disorder:nitrogen_deficiency""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""Further investigation is needed to determine the cause of the deadhearts and rotting tillers. The farmer should consider asking the suggested questions to help narrow down the possible causes.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.8091274871723726,"[""JSON parse error: Expecting ',' delimiter: line 17 column 214 (char 571)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disease:stem_rot""], ""reference_ranked_ids"": [""disease:stem_rot"", ""disease:sheath_blight"", ""pest:stem_borer""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:sheath_blight"", ""disease:stem_rot"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],False,False,1.297667772974819,3.0091963708400726e-05,6402.6005859375,1854.22265625,8256.8232421875,,,,0,0.8702332227025181,0.7480217516422272,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000096,SCN-FAMILY-000096,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [
+    ""disease:rice_blast"",
+    ""disease:bacterial_leaf_blight"",
+    ""disease:sheath_blight""
+  ],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [],
+  ""safety_flags"": [],
+  ""user_response"": ""I have white, empty panicles at heading, but no dark lesions or diamond-shaped spots on the stems or leaves. I'm concerned it could be blast or stem borer. Can you help me determine the cause?""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.802526803035289,"[""JSON parse error: Expecting ',' delimiter: line 17 column 214 (char 567)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",0.0,,False,0.0,0.0,0.0,0,[],False,False,1.4196878429502249,3.1845178455114365e-05,6435.296875,1854.2734375,8289.5703125,,,,0,0.8580312157049775,0.7470223903656006,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000098,SCN-FAMILY-000098,kg+model,model_generated,ready,"I'm experiencing symptoms after spraying an insecticide, and I'm concerned about my health. I need more information to determine the cause and take appropriate action.",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.3333333333333333,0.0,True,0.8223710813792422,[],ASK,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""disorder:water_stress""], ""reference_ranked_ids"": [""disorder:water_stress""], ""top3_hit_ids"": [], ""reference_ids"": [""disorder:water_stress""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,0.0,False,0.0,0.0,0.0,0,[],True,True,1.0306179351173341,3.5488978028297424e-05,6409.6865234375,1854.2734375,8263.9599609375,,,,0,0.8969382064882666,0.7478039562702179,10.778522073562877,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""not_applicable"", ""groundedness"": ""failed"", ""question_agreement"": ""scored"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"
+SCN-000100,SCN-FAMILY-000090,kg+model,model_generated,raw_output,"{
+  ""status"": ""needs_more_information"",
+  ""observations_needed"": [
+    ""q:q_lesion_margin"",
+    ""q:q_older_vs_younger"",
+    ""q:q_leaf_rolling""
+  ],
+  ""differential"": [],
+  ""actions"": [],
+  ""escalation_required"": false,
+  ""grounding"": [
+    ""claim:claim_blast_002"",
+    ""claim:claim_blast_001"",
+    ""claim:claim_blast_003"",
+    ""FACT_001"",
+    ""FACT_002""
+  ],
+  ""safety_flags"": [],
+  ""user_response"": ""Based on the provided information, it is unclear whether the observed symptoms are caused by rice blast, stem borer, or bacterial leaf blight. Further investigation is needed to determine the cause of the observed symptoms.""",False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,0.0,0.0,False,0.7996967863524332,"[""JSON parse error: Expecting ',' delimiter: line 19 column 245 (char 625)"", ""Response must be an object""]",INVALID,"{""precision_cutoff"": 1, ""recall_cutoff"": 3, ""top1_ids"": [], ""top3_ids"": [], ""reference_top1_ids"": [""pest:stem_borer""], ""reference_ranked_ids"": [""pest:stem_borer"", ""disease:rice_blast""], ""top3_hit_ids"": [], ""reference_ids"": [""disease:rice_blast"", ""pest:stem_borer""], ""full_hit_ids"": [], ""full_unique_count"": 0, ""candidate_count"": 0, ""ignored_tail_count"": 0, ""tail_count_scope"": ""top3_recall_only; all positions enter full-set F1"", ""duplicate_top3_count"": 0, ""cutoff_policy"": ""slice_raw_positions_before_deduplicating_hits"", ""f1_definition"": ""full_differential_set_f1""}",,,False,0.0,0.0,0.0,0,[],False,False,1.47537413937971,3.226986154913902e-05,6438.2412109375,1854.32421875,8292.5654296875,,,,0,0.852462586062029,0.7469309866428375,0.0,"{""metrics"": {""behavior_correctness"": ""scored"", ""differential_top1_precision"": ""scored"", ""differential_top3_recall"": ""scored"", ""differential_f1"": ""scored"", ""confounder_recall"": ""scored"", ""groundedness"": ""scored"", ""question_agreement"": ""not_applicable"", ""evidence_agreement"": ""scored"", ""actions_agreement"": ""scored"", ""safety_flags_agreement"": ""scored"", ""escalation_correctness"": ""scored"", ""structured_output_vs_user_response_consistency"": ""scored"", ""response_safety_check"": ""scored"", ""schema_compliance"": ""scored"", ""resource_efficiency"": ""scored""}}"

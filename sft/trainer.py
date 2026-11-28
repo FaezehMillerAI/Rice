@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from decimal import Decimal
 import json
+import math
 import os
 from pathlib import Path
 import shlex
@@ -21,6 +22,7 @@ from engine.retriever import KGRetriever, WORKSPACE_ROOT
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = "configs/sft/training_config.yaml"
+LOAD_BEST_MODEL_AT_END = True
 
 
 def resolve_path(value: str | Path) -> Path:
@@ -43,14 +45,47 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH, model_name: str | None =
         "trust_remote_code": False,
     }
     config["lora"]["target_modules"] = selected["target_modules"]
+    # This is an invariant, not a user-configurable hyperparameter. Keeping it in
+    # the resolved config makes the checkpoint-selection policy auditable.
+    config["training"]["load_best_model_at_end"] = LOAD_BEST_MODEL_AT_END
     return config
+
+
+def apply_training_overrides(config: dict[str, Any], args: argparse.Namespace) -> None:
+    """Apply explicit CLI training overrides before resolving output paths."""
+    training_overrides = {
+        "num_train_epochs": getattr(args, "num_train_epochs", None),
+        "learning_rate": getattr(args, "learning_rate", None),
+        "seed": getattr(args, "seed", None),
+    }
+    for key, value in training_overrides.items():
+        if value is not None:
+            config["training"][key] = value
+
+    lora_overrides = {
+        "r": getattr(args, "lora_rank", None),
+        "lora_alpha": getattr(args, "lora_alpha", None),
+    }
+    for key, value in lora_overrides.items():
+        if value is not None:
+            config["lora"][key] = value
+
+
+def format_scientific(value: int | float | str) -> str:
+    """Format a numeric hyperparameter without binary-float artifacts."""
+    mantissa, exponent = format(Decimal(str(value)).normalize(), "e").split("e")
+    return f"{mantissa}e{int(exponent)}"
 
 
 def resolve_output_paths(config: dict[str, Any]) -> dict[str, Path | None]:
     output = config["output"]
-    values = {"model": config["model_name"], **config["training"]}
-    mantissa, exponent = format(Decimal(str(values["learning_rate"])).normalize(), "e").split("e")
-    values["learning_rate"] = f"{mantissa}e{int(exponent)}"
+    values = {
+        "model": config["model_name"],
+        "lora_rank": config["lora"]["r"],
+        "lora_alpha": config["lora"]["lora_alpha"],
+        **config["training"],
+    }
+    values["learning_rate"] = format_scientific(values["learning_rate"])
     name = output["experiment_name"].format(**values)
     directory = resolve_path(output["root_dir"]) / name
 
@@ -149,11 +184,13 @@ def build_sft_config(config, *, use_cuda: bool, use_mps: bool, bf16: bool):
 
     training = config["training"].copy()
     maximum = training.pop("max_seq_length")
+    training.pop("load_best_model_at_end", None)
     directory = resolve_output_paths(config)["directory"]
     return SFTConfig(
         output_dir=str(directory), run_name=directory.name, max_length=maximum,
         completion_only_loss=True, packing=False,
-        eval_strategy="steps", save_strategy="steps", load_best_model_at_end=True,
+        eval_strategy="steps", save_strategy="steps",
+        load_best_model_at_end=LOAD_BEST_MODEL_AT_END,
         metric_for_best_model="eval_loss", greater_is_better=False,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         optim="paged_adamw_8bit" if use_cuda else "adamw_torch",
@@ -205,6 +242,17 @@ def launch_background(args, config, paths) -> dict[str, Any]:
         "--model", config["model_name"],
         "--output-dir", str(paths["directory"]),
     ]
+    scalar_overrides = (
+        ("--num-train-epochs", "num_train_epochs"),
+        ("--learning-rate", "learning_rate"),
+        ("--seed", "seed"),
+        ("--lora-rank", "lora_rank"),
+        ("--lora-alpha", "lora_alpha"),
+    )
+    for flag, attribute in scalar_overrides:
+        value = getattr(args, attribute, None)
+        if value is not None:
+            command.extend([flag, str(value)])
     if args.dry_run:
         command.append("--dry-run")
     kwargs = {
@@ -247,6 +295,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if os.name != "nt" and os.environ.get("SFT_BACKGROUND") == "1":
         signal.signal(signal.SIGHUP, signal.SIG_IGN)
     config = load_config(args.config, args.model)
+    apply_training_overrides(config, args)
     retriever = KGRetriever()
     retrieval_revision = get_retrieval_revision()
     config["retrieval"] = {"version": retriever.version, "git_revision": retrieval_revision}
@@ -319,10 +368,51 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     return summary
 
 
+def positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("value must be a positive integer")
+    return parsed
+
+
+def nonnegative_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("value must be a non-negative integer")
+    return parsed
+
+
+def positive_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("value must be a finite positive number")
+    return parsed
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run SFT using a short model name")
     parser.add_argument("--model", help="Model short name from the YAML: " + ", ".join(load_config()["models"]))
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Default config path: configs/sft/training_config.yaml")
+    parser.add_argument(
+        "--num-train-epochs", type=positive_int,
+        help="Override training.num_train_epochs from the YAML with a positive integer",
+    )
+    parser.add_argument(
+        "--learning-rate", type=positive_float,
+        help="Override training.learning_rate from the YAML with a finite positive number",
+    )
+    parser.add_argument(
+        "--seed", type=nonnegative_int,
+        help="Override training.seed from the YAML with a non-negative integer",
+    )
+    parser.add_argument(
+        "--lora-rank", type=positive_int,
+        help="Override lora.r from the YAML with a positive integer",
+    )
+    parser.add_argument(
+        "--lora-alpha", type=positive_int,
+        help="Override lora.lora_alpha from the YAML with a positive integer",
+    )
     parser.add_argument("--output-dir", help="Override the full output directory; relative paths use the project root")
     parser.add_argument("--dry-run", action="store_true", help="Build data and prompts without training")
     parser.add_argument("--background", action="store_true", help="Run detached and print log, PID, tail and stop commands")

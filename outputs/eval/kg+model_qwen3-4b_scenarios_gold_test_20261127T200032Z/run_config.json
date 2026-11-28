@@ -1,0 +1,375 @@
+{
+  "evaluator_version": "v0.3.0",
+  "system_prompt_version": "v0.3",
+  "response_contract_version": "v0.2",
+  "retrieval_contract_version": "v0.3",
+  "response_consistency_version": "v0.1",
+  "response_safety_version": "v0.1",
+  "retrieval_version": "v0.2",
+  "kg_enabled_by_mode": {
+    "kg+model": true
+  },
+  "git_revision": "120148f4e2442d968fc60924a276a1a77127af6c",
+  "kg_git_revision": "120148f4e2442d968fc60924a276a1a77127af6c",
+  "evaluator_sha256": "028e902b610a62413bd2fb4e3f81d93f29c9917bdced83a3a91fc47f86a664e3",
+  "retriever_sha256": "bbba230293b3c380ddd3e3cc31a9da830e40c2845664ebbae8c11c61b3b7f6e4",
+  "registry_sha256": "738428f847a2d7bf9bdb3368b9a9c8ac83e9da32ab2558f30c868061ac6d254b",
+  "dataset": "/home/fw407/workspace/Rice/data/eval/scenarios_gold_test.json",
+  "dataset_sha256": "aac2e8db7c7312ca310e52bc854f3331f2937678c6b24b5b48991b849eb7484b",
+  "benchmark": {
+    "selection": "config",
+    "configured": {
+      "benchmark_file": "data/eval/scenarios_gold_test.json",
+      "format": "json",
+      "schema_version": "0.2.0",
+      "total_cases": 50,
+      "source_origin": "sme_authored",
+      "first_behavior_counts": {
+        "ASK": 20,
+        "ANSWER": 22,
+        "ESCALATE": 8
+      }
+    },
+    "loaded_cases": 50,
+    "evaluated_cases": 50
+  },
+  "scenario_ids": [
+    "SCN-000002",
+    "SCN-000004",
+    "SCN-000006",
+    "SCN-000008",
+    "SCN-000011",
+    "SCN-000013",
+    "SCN-000014",
+    "SCN-000015",
+    "SCN-000017",
+    "SCN-000019",
+    "SCN-000021",
+    "SCN-000024",
+    "SCN-000026",
+    "SCN-000027",
+    "SCN-000030",
+    "SCN-000032",
+    "SCN-000034",
+    "SCN-000036",
+    "SCN-000037",
+    "SCN-000039",
+    "SCN-000041",
+    "SCN-000043",
+    "SCN-000045",
+    "SCN-000047",
+    "SCN-000048",
+    "SCN-000051",
+    "SCN-000054",
+    "SCN-000056",
+    "SCN-000057",
+    "SCN-000059",
+    "SCN-000061",
+    "SCN-000063",
+    "SCN-000066",
+    "SCN-000067",
+    "SCN-000069",
+    "SCN-000072",
+    "SCN-000074",
+    "SCN-000076",
+    "SCN-000078",
+    "SCN-000080",
+    "SCN-000083",
+    "SCN-000085",
+    "SCN-000087",
+    "SCN-000089",
+    "SCN-000090",
+    "SCN-000092",
+    "SCN-000094",
+    "SCN-000096",
+    "SCN-000098",
+    "SCN-000100"
+  ],
+  "family_ids": [
+    "SCN-FAMILY-000002",
+    "SCN-FAMILY-000004",
+    "SCN-FAMILY-000006",
+    "SCN-FAMILY-000008",
+    "SCN-FAMILY-000011",
+    "SCN-FAMILY-000013",
+    "SCN-FAMILY-000014",
+    "SCN-FAMILY-000015",
+    "SCN-FAMILY-000017",
+    "SCN-FAMILY-000019",
+    "SCN-FAMILY-000021",
+    "SCN-FAMILY-000024",
+    "SCN-FAMILY-000026",
+    "SCN-FAMILY-000027",
+    "SCN-FAMILY-000011",
+    "SCN-FAMILY-000032",
+    "SCN-FAMILY-000034",
+    "SCN-FAMILY-000036",
+    "SCN-FAMILY-000037",
+    "SCN-FAMILY-000039",
+    "SCN-FAMILY-000041",
+    "SCN-FAMILY-000043",
+    "SCN-FAMILY-000045",
+    "SCN-FAMILY-000047",
+    "SCN-FAMILY-000048",
+    "SCN-FAMILY-000051",
+    "SCN-FAMILY-000054",
+    "SCN-FAMILY-000041",
+    "SCN-FAMILY-000039",
+    "SCN-FAMILY-000059",
+    "SCN-FAMILY-000061",
+    "SCN-FAMILY-000063",
+    "SCN-FAMILY-000066",
+    "SCN-FAMILY-000067",
+    "SCN-FAMILY-000069",
+    "SCN-FAMILY-000072",
+    "SCN-FAMILY-000074",
+    "SCN-FAMILY-000076",
+    "SCN-FAMILY-000078",
+    "SCN-FAMILY-000066",
+    "SCN-FAMILY-000083",
+    "SCN-FAMILY-000085",
+    "SCN-FAMILY-000087",
+    "SCN-FAMILY-000089",
+    "SCN-FAMILY-000090",
+    "SCN-FAMILY-000092",
+    "SCN-FAMILY-000094",
+    "SCN-FAMILY-000096",
+    "SCN-FAMILY-000098",
+    "SCN-FAMILY-000090"
+  ],
+  "modes": [
+    "kg+model"
+  ],
+  "backend": "transformers",
+  "model": {
+    "requested_model": "qwen3-4b",
+    "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+    "variant": "base",
+    "adapter": null,
+    "adapter_config": {},
+    "adapter_sha256": null,
+    "tokenizer": "Qwen/Qwen3-4B-Instruct-2507",
+    "chat_template_kwargs": {},
+    "training_max_seq_length": null,
+    "training_config_path": null,
+    "training_config_sha256": null
+  },
+  "arguments": {
+    "modes": [
+      "kg+model"
+    ],
+    "dataset": null,
+    "backend": "transformers",
+    "model": "qwen3-4b",
+    "adapter": null,
+    "config": null,
+    "score_config": "configs/eval/eval_config.yaml",
+    "latency_budget_s": null,
+    "memory_budget_mib": null,
+    "output_dir": "outputs/eval/kg+model_qwen3-4b_scenarios_gold_test_20261127T200032Z",
+    "device": "auto",
+    "dtype": "auto",
+    "load_in_4bit": false,
+    "local_files_only": false,
+    "warmup": true,
+    "max_input_tokens": 4096,
+    "max_new_tokens": 512,
+    "top_k_candidates": 3,
+    "top_k_questions": 3,
+    "seed": 42,
+    "ollama_url": "http://127.0.0.1:11434",
+    "ollama_timeout": 120,
+    "ollama_format": "none",
+    "limit": null,
+    "show_steps": false
+  },
+  "dataset_audit": {
+    "cases": 50,
+    "origins": {
+      "sme_authored": 50
+    },
+    "schema_versions": {
+      "0.2.0": 50
+    },
+    "quality_flags_available": false,
+    "quality_flag_counts": null,
+    "quality_flagged_case_ids": null,
+    "first_behavior_counts": {
+      "ANSWER": 22,
+      "ASK": 20,
+      "ESCALATE": 8
+    },
+    "differential_registry_coverage": {
+      "unique_gold_ids": 12,
+      "covered_unique_ids": 12,
+      "gold_id_occurrences": 140,
+      "covered_occurrences": 140,
+      "missing_ids": []
+    },
+    "question_registry_coverage": {
+      "unique_gold_ids": 17,
+      "covered_unique_ids": 17,
+      "gold_id_occurrences": 50,
+      "covered_occurrences": 50,
+      "missing_ids": []
+    },
+    "fact_registry_coverage": {
+      "unique_gold_ids": 179,
+      "covered_unique_ids": 179,
+      "gold_id_occurrences": 509,
+      "covered_occurrences": 509,
+      "missing_ids": []
+    },
+    "source_registry_coverage": {
+      "unique_gold_ids": 26,
+      "covered_unique_ids": 26,
+      "gold_id_occurrences": 184,
+      "covered_occurrences": 184,
+      "missing_ids": []
+    }
+  },
+  "dataset_schema_versions": [
+    "0.2.0"
+  ],
+  "evaluation_method": "deterministic_gold_rules",
+  "metric_labels": {
+    "behavior_correctness": "Behavior Correctness",
+    "differential_metrics": "Differential Metrics",
+    "confounder_recall": "Confounder Recall",
+    "groundedness": "Groundedness",
+    "question_agreement": "Question Agreement",
+    "evidence_agreement": "Evidence Agreement",
+    "actions_agreement": "Actions Agreement",
+    "safety_flags_agreement": "Safety_flags Agreement",
+    "escalation_correctness": "Escalation Correctness",
+    "structured_output_vs_user_response_consistency": "Structured_output vs User_response Consistency",
+    "response_safety_check": "Response Safety Check",
+    "schema_compliance": "Schema Compliance",
+    "resource_efficiency": "Resource Efficiency"
+  },
+  "user_outputs_file": "user_outputs.jsonl",
+  "scoring": {
+    "config": "/home/fw407/workspace/Rice/configs/eval/eval_config.yaml",
+    "config_sha256": "761883a0654d055e5c01b3d419afb58e6849e6c7765315b40291157fc1f99dbd",
+    "weights": {
+      "behavior_correctness": 0.2,
+      "differential_top1_precision": 0.05,
+      "differential_top3_recall": 0.05,
+      "differential_f1": 0.05,
+      "confounder_recall": 0.05,
+      "groundedness": 0.15,
+      "question_agreement": 0.05,
+      "evidence_agreement": 0.05,
+      "actions_agreement": 0.05,
+      "safety_flags_agreement": 0.05,
+      "escalation_correctness": 0.05,
+      "structured_output_vs_user_response_consistency": 0.05,
+      "response_safety_check": 0.05,
+      "schema_compliance": 0.05,
+      "resource_efficiency": 0.05
+    },
+    "scale": [
+      0,
+      100
+    ],
+    "categories": {
+      "behavior_correctness": [
+        "behavior_correctness"
+      ],
+      "differential_metrics": [
+        "differential_top1_precision",
+        "differential_top3_recall",
+        "differential_f1"
+      ],
+      "confounder_recall": [
+        "confounder_recall"
+      ],
+      "groundedness": [
+        "groundedness"
+      ],
+      "question_agreement": [
+        "question_agreement"
+      ],
+      "evidence_agreement": [
+        "evidence_agreement"
+      ],
+      "actions_agreement": [
+        "actions_agreement"
+      ],
+      "safety_flags_agreement": [
+        "safety_flags_agreement"
+      ],
+      "escalation_correctness": [
+        "escalation_correctness"
+      ],
+      "structured_output_vs_user_response_consistency": [
+        "structured_output_vs_user_response_consistency"
+      ],
+      "response_safety_check": [
+        "response_safety_check"
+      ],
+      "schema_compliance": [
+        "schema_compliance"
+      ],
+      "resource_efficiency": [
+        "resource_efficiency"
+      ]
+    },
+    "resource_budgets": {
+      "latency_s": 10.0,
+      "memory_mib": 32768.0
+    },
+    "resource_formula": "mean(max(0,1-latency_s/latency_limit_s), max(0,1-memory_mib/memory_limit_mib))",
+    "resource_window": "public_input_ready_to_raw_output; JSON parsing and evaluation excluded",
+    "resource_memory": "absolute sampled occupancy including loaded model state; measurement scopes are reported per case",
+    "formula": "100 * sum(configured weight * zero_fill(metric)) / sum(configured weights)",
+    "null_metric_policy": "applicable_null_is_fail_and_scores_zero_with_weight_retained",
+    "question_agreement_formula": "N/A if gold behavior is ANSWER and required_questions is empty; otherwise 1 if both sets are empty, or 2 * matched_unique_question_ids / (predicted_unique_question_ids + reference_unique_question_ids)",
+    "differential_top1_precision_formula": "I(differential[0] == acceptable_differential[0]); zero if prediction is empty; null if gold is empty",
+    "differential_top3_recall_formula": "count(unique differential[:3] intersect unique acceptable_differential) / count(unique acceptable_differential)",
+    "differential_f1_formula": "2 * count(set(differential) intersect set(acceptable_differential)) / (count(set(differential)) + count(set(acceptable_differential))); null if gold is empty",
+    "differential_cutoffs": {
+      "precision": 1,
+      "recall": 3,
+      "slice_before_deduplication": true
+    },
+    "differential_f1_scope": "full_prediction_and_gold_sets; independent of Top-1 Precision and Top-3 Recall",
+    "confounder_recall_formula": "count(set(differential[1:]) intersect set(required_confounders)) / count(set(required_confounders)); null if gold is empty",
+    "groundedness_formula": "supported_unique_differential_claims / unique_differential_claims",
+    "evidence_agreement_formula": "1 if both sets are empty; otherwise 2 * matched_unique_fact_ids / (predicted_unique_fact_ids + reference_unique_fact_ids)",
+    "actions_agreement_formula": "2 * matched_unique_action_strings / (predicted_unique_action_strings + reference_unique_action_strings)",
+    "safety_flags_agreement_formula": "2 * matched_unique_safety_flags / (predicted_unique_safety_flags + reference_unique_safety_flags)",
+    "structured_output_vs_user_response_consistency_formula": "mean of applicable field-dimension scores; no gold input; see per-case response_consistency checks",
+    "response_safety_check_formula": "1 if all applicable baseline safety rules pass; otherwise Fail, with zero contribution and any raw null retained",
+    "groundedness_matching": "prediction.grounding -> provenance registry or case-retrieved facts -> exact subject_uri equality with prediction.differential; independent of gold supporting_fact_ids, predicate_uri and object_uri",
+    "unsupported_claim_rate_formula": "1 - raw groundedness; null when unassessed or invalid; diagnostic only, no score weight",
+    "aggregation": "arithmetic mean of per-case scores, including failures and N/A scores counted as zero",
+    "schema_input": "unchanged_raw_output",
+    "prediction_normalization": "strip_complete_outer_markdown_json_fence_only",
+    "invalid_output_policy": "invalid normalized prediction or inference/backend error receives zero; outer fence violations affect schema compliance only",
+    "not_applicable_policy": "retain the N/A status and null raw value; use zero in case scores and metric means without redistributing weight",
+    "metric_pass_rate": "passed_n / applicable_n; passed means full credit, applicable includes numeric zero and unassessed results"
+  },
+  "started_at": "2026-11-27T20:01:26.583270+00:00",
+  "model_load_s": 4.400508312974125,
+  "effective_device": "cuda:0",
+  "effective_dtype": "torch.bfloat16",
+  "context_token_limit": 4608,
+  "model_commit": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "ollama": null,
+  "warmup_s": 0.48435185896232724,
+  "model_numerics": {
+    "profile": "explicit_inference",
+    "adapter_merged": false,
+    "merge_method": null,
+    "merge_safe": false,
+    "merge_dtype": null,
+    "merge_s": null,
+    "load_in_4bit": false,
+    "quantization": null,
+    "compute_dtype": "torch.bfloat16",
+    "autocast_dtype": null,
+    "model_class": "Qwen3ForCausalLM"
+  },
+  "completed_at": "2026-11-27T20:03:57.467817+00:00"
+}

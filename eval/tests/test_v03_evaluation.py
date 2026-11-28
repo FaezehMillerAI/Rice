@@ -21,6 +21,7 @@ import eval.evaluate_unified as unified
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "data/eval/gold_eval_v0.3.json"
+DEFAULT_DATASET = ROOT / "data/eval/scenarios_gold_test.json"
 CONFIG = ROOT / "configs/eval/eval_config.yaml"
 METRICS = {
     "behavior_correctness", "differential_top1_precision", "differential_top3_recall", "differential_f1",
@@ -100,7 +101,7 @@ class V03DefaultsTests(unittest.TestCase):
         self.assertIsNone(args.config)
         config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
         self.assertEqual(unified.resolve_benchmark_dataset(args.dataset, config["benchmark"]),
-                         ROOT / "data/eval/gold_eval_v0.4.json")
+                         DEFAULT_DATASET)
         self.assertEqual(unified.project_path(args.score_config), CONFIG.resolve())
         self.assertNotIn("semantic_judge", config)
         self.assertFalse(hasattr(args, "judge_model"))
@@ -1013,7 +1014,7 @@ class V03RunTests(unittest.TestCase):
         self.assertEqual(row["final_user_output"], prediction["user_response"])
 
     def test_kg_finishes_before_model_loading_with_canonical_mode_order_and_no_http(self):
-        cases = unified.load_cases(DATASET)[:2]
+        cases = unified.load_cases(DEFAULT_DATASET)[:2]
         raw_prediction = json.dumps(cases[0]["target_response"])
         events = []
         original_diagnose = unified.KGAdapter.diagnose
@@ -1083,6 +1084,7 @@ class V03RunTests(unittest.TestCase):
             self.assertNotIn(name, metadata["scoring"])
         self.assertEqual([row["mode"] for row in rows],
                          [mode for mode in unified.MODES for _ in cases])
+        cases_by_id = {case["scenario_id"]: case for case in cases}
         for row in rows:
             self.assertEqual(row["rule_evaluation"]["method"], "deterministic_gold_rules")
             self.assertNotIn("semantic_evaluation", row)
@@ -1094,10 +1096,17 @@ class V03RunTests(unittest.TestCase):
                                    1.0 - row["metrics"]["groundedness"])
             self.assertNotIn("supported_claim_score", row["metrics"])
             safety = row["rule_evaluation"]["checks"]["safety_flags"]
-            self.assertEqual(safety["reference_flags"], [])
-            self.assertEqual(row["metrics"]["safety_flags_agreement"], 1.0)
-            self.assertTrue(safety["exact_match"])
-            self.assertEqual(safety["extra_flags"], [])
+            reference_flags = set(
+                cases_by_id[row["scenario_id"]]["target_response"]["safety_flags"]
+            )
+            predicted_flags = set(row["prediction"]["safety_flags"])
+            self.assertEqual(safety["reference_flags"], sorted(reference_flags))
+            self.assertEqual(safety["exact_match"], predicted_flags == reference_flags)
+            self.assertEqual(safety["extra_flags"], sorted(predicted_flags - reference_flags))
+            self.assertEqual(
+                row["metrics"]["safety_flags_agreement"],
+                safety["reference_f1"],
+            )
             if row["mode"] == "kg-only":
                 raw = row["raw_kg_response"]
                 prediction = row["prediction"]
@@ -1105,10 +1114,20 @@ class V03RunTests(unittest.TestCase):
                                  [action["action_id"] for action in raw["recommended_actions"]])
                 self.assertEqual(prediction["safety_flags"], raw["escalation"]["triggers"])
                 self.assertNotIn("action:", prediction["user_response"])
-                self.assertIn(raw["differential"][0]["display_name"], prediction["user_response"])
-                self.assertIn("Please check:", prediction["user_response"])
-                for question in raw["observations_needed"]:
-                    self.assertIn(question["question"], prediction["user_response"])
+                if prediction["status"] == "escalation_required":
+                    self.assertTrue(prediction["escalation_required"])
+                    self.assertIn("extension", prediction["user_response"].lower())
+                else:
+                    self.assertIn(
+                        raw["differential"][0]["display_name"],
+                        prediction["user_response"],
+                    )
+                if prediction["status"] == "needs_more_information":
+                    self.assertIn("Please check:", prediction["user_response"])
+                    for question in raw["observations_needed"]:
+                        self.assertIn(question["question"], prediction["user_response"])
+                else:
+                    self.assertNotIn("Please check:", prediction["user_response"])
                 self.assertEqual(row["metrics"]["structured_output_vs_user_response_consistency"], 1.0)
 
     def test_rule_scoring_keeps_gold_private_and_invalid_predictions_in_denominators(self):

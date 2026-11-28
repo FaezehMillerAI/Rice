@@ -15,7 +15,7 @@ __pycache__/
 htmlcov/
 
 # Generated training, evaluation, and deployment artifacts
-outputs/
+# outputs/
 models/
 runtime/
 *.log

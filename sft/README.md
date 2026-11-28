@@ -17,21 +17,21 @@ Train a LoRA/QLoRA adapter from the original scenarios with a shared YAML config
 
 Omit `--model` to use `model: qwen2.5-1.5b` from the YAML. The trainer's `--help` lists the current model short names from the default YAML's `models` keys. Each `models` entry holds its full `id`, LoRA `target_modules`, and any `chat_template_kwargs`; the remaining settings are shared. Phi uses fused `qkv_proj`; Qwen3.5 also targets `in_proj_qkv`. SmolLM3 and Qwen3.5 disable thinking in their chat templates. Model loading uses `trust_remote_code=False`.
 
-The defaults use `data/sft/train_dummy_v0.3.json` (200 cases) and `data/sft/validation_dummy_v0.3.json` (50 cases), 3 epochs, learning rate `1e-4`, LoRA rank 16, and 4-bit NF4 quantization. The configured `training.max_seq_length` is 3072 tokens for the complete prompt, target answer, and chat-template markers. Longer examples cause an explicit error before model loading, rather than truncating the prompt or assistant labels. Dry runs do not check token lengths.
+The defaults use the AI-drafted track from `data/scenarios/workbook_scenarios_v0.2.jsonl`: `data/sft/scenarios_train.json` contains 40 cases and `data/sft/scenarios_val.json` contains 10 cases. The complete 50-case AI pool is retained as `data/sft/scenarios_ai_train_val.json`. Related scenarios with the same `family_id` stay in one split. Human-authored records are reserved for `data/eval/scenarios_gold_test.json`. The default training settings are 3 epochs, learning rate `1e-4`, LoRA rank 16, and 4-bit NF4 quantization. The configured `training.max_seq_length` is 3072 tokens for the complete prompt, target answer, and chat-template markers. Longer examples cause an explicit error before model loading, rather than truncating the prompt or assistant labels. Dry runs do not check token lengths.
 
-The v0.3 dataset uses `FACT_*` and `SOURCE_*` evidence IDs from `main`. Its records use schema version `0.2.0`. The original v0.2 datasets are still available under `data/sft/`.
+When the source workbook is available, regenerate the JSONL and all four SFT/evaluation JSON files with `uv run --locked python scripts/process_scenarios_workbook.py`. Their records use schema version `0.2.0`. Historical SFT datasets remain available under `data/sft/` but are not selected by the default configuration.
 
 ```yaml
 output:
   root_dir: outputs/sft
-  experiment_name: '{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}'
+  experiment_name: '{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}'
   sample_preview_filename: sample_preview.json
   run_config_filename: run_config.json
   log_filename: train.log
   pid_filename: train.pid
 ```
 
-Experiment-name templates support `{model}` and all fields in `training`. `{model}` uses the selected short name; `{num_train_epochs}`, `{learning_rate}`, and `{seed}` read their values from `training` and change with those settings. In experiment names, `learning_rate` uses compact scientific notation, such as `0.0001` → `1e-4` or `0.00025` → `2.5e-4`; the numeric training value is unchanged. When writing scientific notation as a YAML numeric value for PyYAML, use a form such as `1.0e-4`. Without `--output-dir`, training artifacts are saved under the YAML's `root_dir/experiment_name`, such as `outputs/sft/qwen3-4b_ep3_lr1e-4_seed42/`. Change the YAML template to `'{model}_baseline'` or use a fixed custom name to change this default. `--output-dir` directly overrides the complete output directory: relative paths are resolved from the project root, and absolute paths are used directly. No experiment name is appended to that override. There are no automatic hashes or rerun suffixes; the same path reuses the same directory. Artifact filename templates support only `{model}` and `{name}`, where `{name}` is the resolved experiment name. The sample preview and resolved configuration are saved during dry runs and training; set `sample_preview_filename: null` or `run_config_filename: null` to disable either file. `sample_preview.json` contains a summary and one processed prompt/completion sample from each of the training and validation splits. Actual training also saves the adapter, tokenizer, metrics, and checkpoints.
+Experiment-name templates support `{model}`, `{lora_rank}`, `{lora_alpha}`, and all fields in `training`, although the supplied template intentionally omits alpha because the sweep always derives it as `2 × rank`. `{model}` uses the selected short name; `{num_train_epochs}`, `{learning_rate}`, and `{seed}` read their values from `training`, while the LoRA fields read from `lora`. In experiment names, `learning_rate` uses compact scientific notation, such as `0.0001` → `1e-4` or `0.00025` → `2.5e-4`; the numeric training value is unchanged. When writing scientific notation as a YAML numeric value for PyYAML, use a form such as `1.0e-4`. Without `--output-dir`, training artifacts are saved under the YAML's `root_dir/experiment_name`, such as `outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16/`. Change the YAML template to `'{model}_baseline'` or use a fixed custom name to change this default. `--output-dir` directly overrides the complete output directory: relative paths are resolved from the project root, and absolute paths are used directly. No experiment name is appended to that override. There are no automatic hashes or rerun suffixes; the same path reuses the same directory. Artifact filename templates support only `{model}` and `{name}`, where `{name}` is the resolved experiment name. The sample preview and resolved configuration are saved during dry runs and training; set `sample_preview_filename: null` or `run_config_filename: null` to disable either file. `sample_preview.json` contains a summary and one processed prompt/completion sample from each of the training and validation splits. Actual training also saves the adapter, tokenizer, metrics, and checkpoints.
 
 ## Running
 
@@ -56,12 +56,36 @@ Startup displays the worker PID, a command to follow its log, and a stop command
 
 On Windows, follow the log with `Get-Content -LiteralPath 'outputs/sft/qwen3_baseline/train.log' -Tail 100 -Wait` in PowerShell.
 
+## Matrix Sweeps
+
+Keep one complete single-run configuration in `configs/sft/training_config.yaml`. Put only the experiment search space in `configs/sft/sweeps/*.yaml`, and use `sft/run_sweep.sh` as the common serial queue. This avoids copying the model registry, data paths, quantization settings, and other shared fields into a new training YAML for every learning rate.
+
+The supplied `configs/sft/sweeps/epoch_grid_lr5e-4.yaml` expands to 60 trials: six models, learning rate `5e-4`, epochs 1 through 10, seed 42, and rank 16. Every list under `grid` participates in the Cartesian product. To search more learning rates, seeds, or ranks later, edit those lists instead of changing the script. `lora.alpha_to_rank_ratio: 2` explicitly derives `lora_alpha = 2 × rank`, so alpha is recorded for every trial but does not create another grid dimension.
+
+Validate and inspect all generated paths without training:
+
+```bash
+./sft/run_epoch_grid_lr5e-4.sh --dry-run
+```
+
+Start the complete serial queue in the background with one command:
+
+```bash
+./sft/run_epoch_grid_lr5e-4.sh
+```
+
+The launcher prints the PID, log path, follow command, and stop command. To restart after an interruption while retaining verified completed trials, run `./sft/run_epoch_grid_lr5e-4.sh --skip-completed`.
+
+All matrix sweeps launched by this runner share one queue lock. At queue start it freezes the matrix, base training YAML, and train/validation datasets under the sweep output directory, and every trainer child reads those same snapshots even if the working copy changes later. The runner starts only one trainer child at a time, forwards stop signals to the active child before releasing the lock, writes a `train.log` in every trial directory, appends state transitions to the sweep's `manifest.jsonl`, and continues after an individual trial failure. It refuses to overwrite existing or incomplete trial directories. A successful trial receives a `COMPLETED.json` tied to the trial parameters and configuration/input fingerprint; after an interrupted queue, add `--skip-completed` to skip only those verified completions. An incomplete directory must be inspected and then explicitly moved or removed before retrying because the trainer does not currently resume from checkpoints.
+
+The trainer always restores the checkpoint with the lowest validation `eval_loss` before publishing the adapter at the experiment root. This policy is fixed in code and cannot be changed by YAML, CLI arguments, background launches, or sweep settings. Consequently, `epN` denotes a run whose maximum training budget is N epochs; its published root adapter may come from an earlier evaluated checkpoint. With the default cosine scheduler, separate epoch-count trials also have different total scheduler lengths, so this grid compares complete training configurations rather than checkpoints from one common 10-epoch learning curve. The number of trials grows multiplicatively, so a practical sequence is to search epoch and learning rate first, repeat the best candidates over several seeds, and then search LoRA rank.
+
 ## Plotting Training Loss
 
 Plot a run's recorded loss after training:
 
 ```bash
-uv run python -m sft.plot_training_loss --run-dir outputs/sft/qwen2.5-1.5b_ep3_lr1e-4_seed42
+uv run python -m sft.plot_training_loss --run-dir outputs/sft/qwen2.5-1.5b_ep3_lr1e-4_seed42_r16
 ```
 
 The standalone command saves `training_loss.png` inside the exact supplied experiment directory. Its title automatically combines the model name and experiment directory name.
@@ -121,5 +145,9 @@ Training uses teacher forcing: `input_ids` contains the prompt followed by the r
 | `engine/prompting.py` | Shared public-field selection, system prompt and prompt construction |
 | `data_preparation.py` | Scenario loading and prompt/completion preparation |
 | `trainer.py` | Tokenization, label masking, and LoRA/QLoRA training |
+| `sweep.py` | Matrix expansion, path preflight, serial execution, manifests, and completion markers |
+| `run_sweep.sh` | Thin `uv` launcher for any sweep YAML |
+| `run_epoch_grid_lr5e-4.sh` | One-command background launcher for the supplied 60-trial epoch grid |
 | `plot_training_loss.py` | Standalone loss plot for one experiment directory |
 | `../configs/sft/training_config.yaml` | Shared configuration for all six models |
+| `../configs/sft/sweeps/epoch_grid_lr5e-4.yaml` | Six-model, 1–10 epoch, fixed-`5e-4` experiment matrix |

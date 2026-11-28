@@ -25,6 +25,7 @@ class BackgroundTests(unittest.TestCase):
             config = {
                 "model_name": "qwen3-4b",
                 "training": {"learning_rate": 0.0001},
+                "lora": {"r": 16, "lora_alpha": 32},
                 "output": {
                     "root_dir": temporary,
                     "experiment_name": "{model}_sft",
@@ -92,6 +93,8 @@ class BackgroundTests(unittest.TestCase):
                 args = SimpleNamespace(
                     config="configs/sft/training_config.yaml", model="qwen3-4b",
                     output_dir=None, background=True, dry_run=dry_run,
+                    num_train_epochs=7, learning_rate=0.0005, seed=9,
+                    lora_rank=8, lora_alpha=16,
                 )
                 config = {
                     "model_name": "qwen3-4b",
@@ -117,6 +120,9 @@ class BackgroundTests(unittest.TestCase):
                     sys.executable, "-u", "-m", "sft.trainer",
                     "--config", str(trainer.PROJECT_ROOT / args.config),
                     "--model", "qwen3-4b", "--output-dir", str(directory),
+                    "--num-train-epochs", "7",
+                    "--learning-rate", "0.0005", "--seed", "9",
+                    "--lora-rank", "8", "--lora-alpha", "16",
                 ]
                 if dry_run:
                     expected.append("--dry-run")

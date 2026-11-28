@@ -75,7 +75,7 @@ uv run --locked python -c "import torch; print(torch.__version__); print('CUDA:'
 The default configuration is `configs/sft/training_config.yaml`:
 
 - **Model:** Selected by a short name such as `qwen3-4b`.
-- **Data:** `data/sft/train_dummy_v0.3.json` and `data/sft/validation_dummy_v0.3.json`.
+- **Data:** `data/sft/scenarios_train.json` (40 AI-drafted cases) and `data/sft/scenarios_val.json` (10 AI-drafted cases). The unsplit 50-case AI pool is `data/sft/scenarios_ai_train_val.json`.
 - **Training:** 3 epochs, learning rate `1e-4`, and LoRA rank 16.
 - **Quantization:** 4-bit NF4 QLoRA.
 - **Output:** `outputs/sft/<experiment-name>/`.
@@ -101,14 +101,14 @@ uv run --locked python -u -m sft.trainer \
 Default output directory:
 
 ~~~text
-outputs/sft/qwen3-4b_ep3_lr1e-4_seed42
+outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16
 ~~~
 
 Follow the log or stop the training process:
 
 ~~~bash
-tail -f outputs/sft/qwen3-4b_ep3_lr1e-4_seed42/train.log
-kill "$(cat outputs/sft/qwen3-4b_ep3_lr1e-4_seed42/train.pid)"
+tail -f outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16/train.log
+kill "$(cat outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16/train.pid)"
 ~~~
 
 ### 3.2 Change the Learning Rate
@@ -151,7 +151,7 @@ tail -f outputs/sft/logs/lr_sweep_queue.log
 
 ## 4. Evaluation
 
-The default scoring configuration is `configs/eval/eval_config.yaml`, and the default benchmark is `data/eval/gold_eval_v0.4.json`. Reports are written to:
+The default scoring configuration is `configs/eval/eval_config.yaml`, and the default benchmark is `data/eval/scenarios_gold_test.json` (50 `sme_authored` cases). Reports are written to:
 
 ~~~text
 outputs/eval/unified/<UTC_TIMESTAMP>/
@@ -189,7 +189,7 @@ Remove `--limit 1 --show-steps` for a full evaluation.
 ~~~bash
 uv run --locked python -u -m eval.evaluate_unified \
   --modes model-only kg+model \
-  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42
+  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16
 ~~~
 
 The evaluator infers the base model from `adapter_config.json`. Do not pass an adapter path to `--model`.
@@ -201,8 +201,36 @@ mkdir -p outputs/eval/logs
 
 nohup uv run --locked python -u -m eval.evaluate_unified \
   --modes model-only kg+model \
-  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42 \
+  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16 \
   > outputs/eval/logs/qwen3-4b_tuned.log 2>&1 &
+~~~
+
+### 4.4 Evaluate the 60-Adapter Epoch Sweep
+
+The tuned sweep reads the 60 completed adapters produced by `configs/sft/sweeps/epoch_grid_lr5e-4.yaml`. Each adapter is loaded once and evaluated in both standard evaluator modes. The aggregate reports label `model-only + adapter` as `tuned-model` and `kg+model + adapter` as `kg+tuned-model`, producing 120 method-result rows in total.
+
+Validate all adapter artifacts and preview the queue without starting inference:
+
+~~~bash
+./eval_scenarios_tuned_sweep.sh --dry-run
+~~~
+
+Start the serial queue in the background:
+
+~~~bash
+./eval_scenarios_tuned_sweep.sh
+~~~
+
+The launcher prints the PID, queue log, and timestamped output root. The batch root contains `aggregate_summary.csv` with all method rows, `paired_comparison.csv` with one tuned-versus-KG-tuned comparison per adapter, and the complete per-case reports under `<model>/<trial-name>/`. To perform a one-case smoke run, append evaluator options after `--`:
+
+~~~bash
+./eval_scenarios_tuned_sweep.sh -- --limit 1
+~~~
+
+Resume an interrupted batch by reusing the exact output root; matching completed adapters are skipped:
+
+~~~bash
+./eval_scenarios_tuned_sweep.sh --resume outputs/eval/<existing-batch-root>
 ~~~
 
 ## 5. Deployment
@@ -216,7 +244,7 @@ adapter -> merged-hf -> Q4_K_M GGUF -> Ollama tag
 The following examples use:
 
 ~~~bash
-RUN=qwen3-4b_ep3_lr1e-4_seed42
+RUN=qwen3-4b_ep3_lr1e-4_seed42_r16
 DEPLOY=outputs/deploy/$RUN
 TAG=rice-qwen3-4b-lr1e-4:q4_k_m
 LLAMA_CPP=../llama.cpp

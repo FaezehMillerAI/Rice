@@ -17,17 +17,9 @@ import eval.evaluate_unified as unified
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/eval/eval_config.yaml"
-DEFAULT_DATASET = "data/eval/gold_eval_v0.4.json"
-DEFAULT_SCHEMA_VERSION = "0.4.0"
+DEFAULT_DATASET = "data/eval/scenarios_gold_test.json"
+DEFAULT_SCHEMA_VERSION = "0.2.0"
 DATASET = ROOT / DEFAULT_DATASET
-SLICE_PREFIXES = {
-    "ambiguous_triage_count": "case-amb-",
-    "lookalike_differential_count": "case-diff-",
-    "negative_evidence_count": "case-neg-",
-    "safety_escalation_count": "case-esc-",
-    "multiturn_dialogue_count": "case-multi-",
-    "contrast_differential_count": "case-contrast-",
-}
 
 
 def repository_config():
@@ -47,7 +39,7 @@ def fake_resource_monitor():
 
 
 class BenchmarkSelectionTests(unittest.TestCase):
-    def test_repository_manifest_matches_json_dataset_and_case_groups(self):
+    def test_repository_manifest_matches_sme_authored_json_dataset(self):
         benchmark = repository_config()["benchmark"]
         self.assertEqual(benchmark["benchmark_file"], DEFAULT_DATASET)
         self.assertEqual(benchmark["format"], "json")
@@ -57,18 +49,13 @@ class BenchmarkSelectionTests(unittest.TestCase):
         self.assertEqual(path.suffix, ".json")
         cases = unified.load_cases(path)
         self.assertEqual(benchmark["total_cases"], len(cases))
-        self.assertEqual(len(cases), 65)
+        self.assertEqual(len(cases), 50)
         self.assertEqual({case["schema_version"] for case in cases}, {DEFAULT_SCHEMA_VERSION})
+        self.assertEqual({case["origin"] for case in cases}, {"sme_authored"})
+        self.assertEqual(benchmark["source_origin"], "sme_authored")
         self.assertEqual(benchmark["first_behavior_counts"],
                          dict(Counter(case["annotations"]["correct_first_behavior"] for case in cases)))
-        self.assertEqual(benchmark["first_behavior_counts"], {"ASK": 16, "ANSWER": 43, "ESCALATE": 6})
-        actual_slices = {
-            name: sum(case["scenario_id"].startswith(prefix) for case in cases)
-            for name, prefix in SLICE_PREFIXES.items()
-        }
-        self.assertEqual(benchmark["slices"], actual_slices)
-        self.assertEqual(list(actual_slices.values()), [16, 21, 11, 6, 7, 4])
-        self.assertEqual(sum(actual_slices.values()), len(cases))
+        self.assertEqual(benchmark["first_behavior_counts"], {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
         unified.validate_benchmark_metadata(benchmark, cases)
 
     def test_dataset_audit_recognizes_current_and_legacy_fact_and_source_ids(self):
@@ -122,17 +109,22 @@ class BenchmarkSelectionTests(unittest.TestCase):
 class BenchmarkMetadataTests(unittest.TestCase):
     def setUp(self):
         self.cases = deepcopy(unified.load_cases(DATASET)[:2])
+        self.behavior_counts = dict(Counter(
+            case["annotations"]["correct_first_behavior"] for case in self.cases
+        ))
 
     def test_optional_metadata_and_custom_slices_are_not_inferred_from_ids(self):
         benchmark = {
             "total_cases": 2, "schema_version": DEFAULT_SCHEMA_VERSION,
-            "first_behavior_counts": {"ASK": 2, "ANSWER": 0, "ESCALATE": 0},
+            "first_behavior_counts": self.behavior_counts,
             "slices": {"custom_experiment_count": 999},
         }
         original = deepcopy((benchmark, self.cases))
         unified.validate_benchmark_metadata({}, self.cases)
         unified.validate_benchmark_metadata(benchmark, self.cases)
-        unified.validate_benchmark_metadata({"first_behavior_counts": {"ASK": 2}}, self.cases)
+        unified.validate_benchmark_metadata(
+            {"first_behavior_counts": self.behavior_counts}, self.cases
+        )
         self.assertEqual((benchmark, self.cases), original)
 
     def test_total_cases_rejects_mismatches_nonintegers_and_booleans(self):
@@ -142,11 +134,11 @@ class BenchmarkMetadataTests(unittest.TestCase):
                     unified.validate_benchmark_metadata({"total_cases": count}, self.cases)
 
     def test_schema_version_must_match_every_case(self):
-        for version in ("0.2.0", "0.3.0", "", None, True, 0.3):
+        for version in ("0.1.0", "0.3.0", "0.4.0", "", None, True, 0.3):
             with self.subTest(version=version):
                 with self.assertRaises(ValueError):
                     unified.validate_benchmark_metadata({"schema_version": version}, self.cases)
-        self.cases[1]["schema_version"] = "0.2.0"
+        self.cases[1]["schema_version"] = "0.4.0"
         with self.assertRaises(ValueError):
             unified.validate_benchmark_metadata({"schema_version": DEFAULT_SCHEMA_VERSION}, self.cases)
 
@@ -182,7 +174,10 @@ class BenchmarkRunTests(unittest.TestCase):
             benchmark = {
                 "benchmark_file": str(dataset), "format": "json",
                 "schema_version": DEFAULT_SCHEMA_VERSION,
-                "total_cases": 2, "first_behavior_counts": {"ASK": 2},
+                "total_cases": 2,
+                "first_behavior_counts": dict(Counter(
+                    case["annotations"]["correct_first_behavior"] for case in cases
+                )),
                 "slices": {"custom_group_count": 2},
             }
             config["benchmark"] = deepcopy(benchmark)
