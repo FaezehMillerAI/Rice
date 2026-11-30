@@ -6,8 +6,10 @@ from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
+from contracts.response import STATUS_TO_BEHAVIOR
 from contracts.retrieval import KGCatalogSnapshot
 from engine.retriever import KGRetriever, to_compact_target_response
+from eval.grounding_catalog import build_grounding_fact_catalog
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +24,11 @@ class KGAdapter:
         self.catalog: KGCatalogSnapshot = self._retriever.catalog_snapshot()
         if not self.catalog["causes"] or not self.catalog["questions"] or not self.catalog["claims"]:
             raise ValueError("KG registries are missing or empty")
+        self.grounding_facts, self.grounding_catalog_audit = build_grounding_fact_catalog(
+            claims=self.catalog["claims"],
+            richard_facts=getattr(self._retriever, "richard_facts", {}),
+            causes=self.catalog["causes"],
+        )
 
     @property
     def retrieval_version(self) -> str:
@@ -68,8 +75,10 @@ def dataset_audit(cases: list[dict], kg: KGAdapter) -> dict:
         unique = set(ids)
         known = set(known)
         return {
-            "unique_gold_ids": len(unique), "covered_unique_ids": len(unique & known),
-            "gold_id_occurrences": len(ids), "covered_occurrences": sum(x in known for x in ids),
+            "unique_annotation_ids": len(unique),
+            "covered_unique_ids": len(unique & known),
+            "annotation_id_occurrences": len(ids),
+            "covered_occurrences": sum(x in known for x in ids),
             "missing_ids": sorted(unique - known),
         }
 
@@ -83,7 +92,10 @@ def dataset_audit(cases: list[dict], kg: KGAdapter) -> dict:
         "quality_flags_available": quality_flags_available,
         "quality_flag_counts": dict(Counter(flag for case in cases for flag in case["annotations"].get("quality_flags", []))) if quality_flags_available else None,
         "quality_flagged_case_ids": [case["scenario_id"] for case in cases if case["annotations"].get("quality_flags")] if quality_flags_available else None,
-        "first_behavior_counts": dict(Counter(case["annotations"]["correct_first_behavior"] for case in cases)),
+        "target_behavior_counts": dict(Counter(
+            STATUS_TO_BEHAVIOR[case["target_response"]["status"]]
+            for case in cases
+        )),
         "differential_registry_coverage": coverage("acceptable_differential", catalog["causes"]),
         "question_registry_coverage": coverage("required_questions", catalog["questions"]),
         "fact_registry_coverage": coverage("supporting_fact_ids", fact_ids),

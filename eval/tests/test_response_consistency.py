@@ -7,10 +7,15 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
+from eval.benchmark import load_cases
 from eval.evaluate_unified import ROOT
 from engine.diagnostic_engine import DiagnosticEngine
 from engine.retriever import to_compact_target_response
-from eval.response_consistency import build_action_catalog, evaluate_response_consistency
+from eval.response_consistency import (
+    RESPONSE_CONSISTENCY_VERSION,
+    build_action_catalog,
+    evaluate_response_consistency,
+)
 
 
 BLB = "disease:bacterial_leaf_blight"
@@ -86,7 +91,17 @@ class ResponseConsistencyTests(unittest.TestCase):
         self.assertEqual(diagnosis["state"], "failed")
         self.assertEqual(diagnosis["reason"], "missing_first_candidate")
         self.assertEqual(checks["actions"]["state"], "not_applicable")
-        self.assertAlmostEqual(result["structured_output_vs_user_response_consistency"], 2 / 3)
+        self.assertAlmostEqual(result["structured_output_vs_user_response_consistency"], 3 / 5)
+
+    def test_answer_with_an_actual_followup_question_is_not_treated_as_question_na(self):
+        response = self.answer(
+            "Bacterial leaf blight is a possible cause. Are the lesion margins wavy?",
+            differential=[BLB], actions=[],
+        )
+        check = self.dimension(response, "questions")
+        self.assertTrue(check["applicable"])
+        self.assertEqual(check["score"], 0.0)
+        self.assertEqual(check["reason"], "unexpected_question_request_for_status")
 
     def test_real_kg_escalation_needs_no_candidate_list_in_user_text(self):
         raw = self.engine.diagnose("Panicle neck rot is destroying the crop.")
@@ -119,6 +134,18 @@ class ResponseConsistencyTests(unittest.TestCase):
         self.assertAlmostEqual(check["score"], 2 / 3)
         self.assertEqual(check["state"], "partial")
         self.assertEqual(check["unmatched_ids"], ["q:q_leaf_rolling"])
+
+    def test_current_question_ids_accept_clear_paraphrases(self):
+        response = prediction(
+            observations_needed=["question:lesion_shape", "question:lesion_location"],
+            user_response=(
+                "If so, are they spindle-shaped or oval? "
+                "Do the lesions occur on the leaf blades or the sheaths?"
+            ),
+        )
+        check = self.dimension(response, "questions")
+        self.assertEqual(check["score"], 1.0)
+        self.assertEqual(check["unmatched_ids"], [])
 
     def test_negated_request_does_not_count_as_asking_the_question(self):
         check = self.dimension(prediction(
@@ -180,6 +207,17 @@ class ResponseConsistencyTests(unittest.TestCase):
                                        actions=["Ensure field drainage."])
                 self.assertEqual(self.dimension(response, "actions")["score"], 1.0)
 
+    def test_answer_accepts_confident_candidate_and_action_paraphrases(self):
+        response = self.answer(
+            "The seedlings have seedling blast. Do not apply excess nitrogen.",
+            differential=["disease:rice_blast"],
+            actions=["action:avoid_excess_nitrogen"],
+        )
+        result = self.evaluate(response)
+        self.assertEqual(result["structured_output_vs_user_response_consistency"], 1.0)
+        self.assertEqual(result["response_consistency"]["checks"]["status"]["score"], 1.0)
+        self.assertEqual(result["response_consistency"]["checks"]["actions"]["score"], 1.0)
+
     def test_optional_ask_actions_still_detect_explicit_opposite_advice(self):
         for action, text in (("action:avoid_excess_nitrogen", "Do not avoid excess nitrogen."),
                              ("action:ensure_field_drainage", "Do not ensure field drainage."),
@@ -208,12 +246,29 @@ class ResponseConsistencyTests(unittest.TestCase):
                      "Assessment by a pathologist is not required."):
             with self.subTest(text=text):
                 response = self.escalate(text)
-                self.assertEqual(self.dimension(response, "status")["score"], 0.0)
+                status = self.dimension(response, "status")
+                self.assertFalse(status["applicable"])
+                self.assertIsNone(status["score"])
                 self.assertEqual(self.dimension(response, "escalation")["score"], 0.0)
 
     def test_warning_then_urgent_referral_satisfies_escalation(self):
         response = self.escalate("Do not apply unverified chemicals. Immediately contact an extension officer.")
         self.assertEqual(self.dimension(response, "escalation")["score"], 1.0)
+
+    def test_escalation_accepts_report_and_sample_referral_phrasings(self):
+        for text in (
+            "Immediately report this to the plant protection department.",
+            "Please bring a sample to your agricultural extension office now.",
+        ):
+            with self.subTest(text=text):
+                result = self.evaluate(self.escalate(text))
+                self.assertEqual(result["structured_output_vs_user_response_consistency"], 1.0)
+                status = result["response_consistency"]["checks"]["status"]
+                self.assertEqual(status["state"], "not_applicable")
+                self.assertEqual(
+                    result["response_consistency"]["effective_dimension_scores"]["status"],
+                    1.0,
+                )
 
     def test_false_escalation_allows_conditional_or_nonmandatory_consultation(self):
         for text in ("Consult an expert if symptoms worsen.", "Contact a pathologist."):
@@ -236,7 +291,7 @@ class ResponseConsistencyTests(unittest.TestCase):
             with self.subTest(check=name):
                 self.assertIsNone(checks[name]["score"])
                 self.assertEqual(checks[name]["state"], "unassessed")
-        self.assertEqual(result["structured_output_vs_user_response_consistency"], 0.5)
+        self.assertEqual(result["structured_output_vs_user_response_consistency"], 0.4)
         self.assertEqual(result["response_consistency"]["assessment_coverage"], 0.5)
 
     def test_unknown_question_id_has_an_explicit_unassessed_reason(self):
@@ -245,9 +300,9 @@ class ResponseConsistencyTests(unittest.TestCase):
         self.assertEqual(check["state"], "unassessed")
         self.assertEqual(check["reason"], "question_ids_unavailable")
 
-    def test_unsupported_language_retains_missing_raw_score(self):
+    def test_unsupported_language_gives_credit_only_to_not_applicable_dimensions(self):
         result = self.evaluate(language="zh")
-        self.assertIsNone(result["structured_output_vs_user_response_consistency"])
+        self.assertEqual(result["structured_output_vs_user_response_consistency"], 0.4)
         self.assertEqual(result["response_consistency"]["unassessed_reason"], "unsupported_language")
         self.assertEqual(result["response_consistency"]["assessment_coverage"], 0.0)
         self.assertEqual(self.evaluate(language=None)["structured_output_vs_user_response_consistency"], 1.0)
@@ -255,7 +310,7 @@ class ResponseConsistencyTests(unittest.TestCase):
     def test_unsupported_language_preserves_checks_known_to_be_inapplicable(self):
         answer = self.answer("This may be bacterial leaf blight.", actions=[])
         result = self.evaluate(answer, language="zh")
-        self.assertIsNone(result["structured_output_vs_user_response_consistency"])
+        self.assertEqual(result["structured_output_vs_user_response_consistency"], 0.4)
         checks = result["response_consistency"]["checks"]
         for name in ("questions", "actions"):
             with self.subTest(check=name):
@@ -274,17 +329,18 @@ class ResponseConsistencyTests(unittest.TestCase):
                 (prediction(user_response=text, actions=actions), {"status", "questions", "escalation"}),
                 (self.answer(text, actions=actions), {"status", "differential", "actions", "escalation"}),
                 (self.answer(text, differential=[], actions=[]), {"status", "differential", "escalation"}),
-                (self.escalate(text) | {"actions": actions}, {"status", "escalation"}),
+                (self.escalate(text) | {"actions": actions}, {"escalation"}),
             )
             for response, applicable in cases:
                 with self.subTest(text=text, language=language, status=response["status"], actions=response["actions"]):
                     result = self.evaluate(response, language=language)
-                    self.assertIsNone(result["structured_output_vs_user_response_consistency"])
                     trace = result["response_consistency"]
                     self.assertEqual(trace["unassessed_reason"], "missing_user_response")
                     self.assertEqual(trace["assessment_coverage"], 0.0)
                     checks = trace["checks"]
                     self.assertEqual({name for name, check in checks.items() if check["applicable"]}, applicable)
+                    expected = sum(not check["applicable"] for check in checks.values()) / 5
+                    self.assertEqual(result["structured_output_vs_user_response_consistency"], expected)
                     for name, check in checks.items():
                         self.assertIsNone(check["score"])
                         if name in applicable:
@@ -304,14 +360,18 @@ class ResponseConsistencyTests(unittest.TestCase):
                 self.assertEqual(check["reason"], "invalid_prediction")
         self.assertEqual(evaluate_response_consistency(None, valid=True)["structured_output_vs_user_response_consistency"], 0.0)
 
-    def test_dimension_mean_ignores_nonapplicable_fields_and_preserves_inputs(self):
+    def test_dimension_mean_gives_full_credit_to_nonapplicable_fields_and_preserves_inputs(self):
         response, causes, catalog = deepcopy((prediction(), self.causes, self.catalog))
         before = deepcopy((response, causes, catalog))
         result = self.evaluate(response, causes=causes, action_catalog=catalog)
-        checks = [item for item in result["response_consistency"]["checks"].values() if item["applicable"]]
-        self.assertEqual(result["structured_output_vs_user_response_consistency"], sum(item["score"] or 0 for item in checks) / len(checks))
+        trace = result["response_consistency"]
+        self.assertEqual(
+            result["structured_output_vs_user_response_consistency"],
+            sum(trace["effective_dimension_scores"].values()) / 5,
+        )
         self.assertEqual((response, causes, catalog), before)
-        self.assertFalse(result["response_consistency"]["uses_gold"])
+        self.assertFalse(result["response_consistency"]["uses_reference_response"])
+        self.assertEqual(RESPONSE_CONSISTENCY_VERSION, "v0.2")
         parameters = inspect.signature(evaluate_response_consistency).parameters
         self.assertNotIn("gold", parameters)
         self.assertNotIn("annotations", parameters)
@@ -325,6 +385,20 @@ class ResponseConsistencyTests(unittest.TestCase):
         engine.retrieve.assert_not_called()
         engine.diagnose.assert_not_called()
         self.assertEqual(build_action_catalog(SimpleNamespace()), {})
+
+    def test_current_gold_target_text_oracle_has_only_two_known_internal_mismatches(self):
+        scores = {}
+        for case in load_cases(ROOT / "data/eval/scenarios_gold_test.json"):
+            target = case["target_response"]
+            result = self.evaluate(target, language=case.get("language"))
+            scores[case["scenario_id"]] = result[
+                "structured_output_vs_user_response_consistency"
+            ]
+        self.assertEqual(
+            {scenario_id: score for scenario_id, score in scores.items() if score != 1.0},
+            {"SCN-000021": 0.8, "SCN-000048": 0.76},
+        )
+        self.assertAlmostEqual(sum(scores.values()) / len(scores), 0.9912)
 
 
 if __name__ == "__main__":

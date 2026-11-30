@@ -1,12 +1,14 @@
 """Top-1 precision, raw-position top-3 recall, and full-set F1 stay separate."""
 
 from copy import deepcopy
+from pathlib import Path
 import unittest
 
-from eval.evaluate_unified import evaluate_prediction, set_scores
+from eval.evaluate_unified import evaluate_prediction, load_cases, response_reference, set_scores
 
 
 METRICS = ("differential_top1_precision", "differential_top3_recall", "differential_f1")
+CURRENT_GOLD_DATASET = Path(__file__).resolve().parents[2] / "data/eval/scenarios_gold_test.json"
 
 
 def prediction(differential):
@@ -17,16 +19,19 @@ def prediction(differential):
     }
 
 
-def annotations(acceptable=("cause:a", "cause:b", "cause:c")):
+def reference_response(differential=("cause:a", "cause:b", "cause:c")):
     return {
-        "correct_first_behavior": "ANSWER", "acceptable_differential": list(acceptable),
-        "required_confounders": [], "required_questions": [], "escalation_required": False,
-        "supporting_fact_ids": [], "safety_flags": [],
+        "status": "provisional_assessment", "observations_needed": [],
+        "differential": list(differential), "actions": [],
+        "escalation_required": False, "grounding": [], "safety_flags": [],
     }
 
 
-def score(differential, acceptable=("cause:a", "cause:b", "cause:c")):
-    return evaluate_prediction(prediction(differential), annotations(acceptable))
+def score(differential, reference=("cause:a", "cause:b", "cause:c")):
+    return evaluate_prediction(
+        prediction(differential),
+        reference_response=reference_response(reference),
+    )
 
 
 class RankedDifferentialTests(unittest.TestCase):
@@ -113,7 +118,10 @@ class RankedDifferentialTests(unittest.TestCase):
         self.assertEqual(trace["tail_count_scope"], "top3_recall_only; all positions enter full-set F1")
         self.assertEqual(trace["duplicate_top3_count"], 1)
         self.assertEqual(trace["cutoff_policy"], "slice_raw_positions_before_deduplicating_hits")
-        self.assertEqual(trace["f1_definition"], "full_differential_set_f1")
+        self.assertEqual(
+            trace["f1_definition"],
+            "prediction_target_full_set_f1",
+        )
 
     def test_duplicate_gold_ids_do_not_enlarge_the_reference_denominator(self):
         result = score(["cause:a", "cause:b"], ["cause:a", "cause:a", "cause:b"])
@@ -131,22 +139,51 @@ class RankedDifferentialTests(unittest.TestCase):
             with self.subTest(differential=differential):
                 self.assert_metrics(score(differential, []), None, None, None)
 
-    def test_gold_with_more_than_three_causes_can_have_at_most_three_recall_hits(self):
+    def test_top_three_recall_uses_only_the_first_three_reference_positions(self):
         result = score(["cause:a", "cause:b", "cause:c", "cause:d"],
                        ["cause:a", "cause:b", "cause:c", "cause:d"])
-        self.assert_metrics(result, 1.0, 0.75, 1.0)
+        self.assert_metrics(result, 1.0, 1.0, 1.0)
 
-    def test_top_three_cutoff_does_not_truncate_confounder_or_registry_diagnostics(self):
+    def test_target_reference_controls_the_score(self):
+        target = ["cause:a"]
+        first = score(["cause:a", "cause:alternative"], target)
+        second = score(["cause:a", "cause:alternative"], target)
+        missing_reference = score(["cause:alternative"], target)
+        self.assert_metrics(first, 1.0, 1.0, 2 / 3)
+        self.assert_metrics(second, 1.0, 1.0, 2 / 3)
+        self.assert_metrics(missing_reference, 0.0, 0.0, 0.0)
+        trace = first["differential_ranking"]
+        self.assertEqual(trace["reference_ids"], ["cause:a"])
+        self.assertEqual(trace["required_hit_ids"], ["cause:a"])
+        self.assertNotIn("acceptable_ids", trace)
+        self.assertEqual(trace["full_precision"], 0.5)
+        self.assertEqual(trace["full_recall"], 1.0)
+
+    def test_current_gold_target_is_a_perfect_differential_oracle(self):
+        cases = load_cases(CURRENT_GOLD_DATASET)
+        self.assertEqual(len(cases), 50)
+        for case in cases:
+            with self.subTest(scenario_id=case["scenario_id"]):
+                result = evaluate_prediction(
+                    case["target_response"],
+                    reference_response=response_reference(case),
+                )
+                self.assert_metrics(result, 1.0, 1.0, 1.0)
+
+    def test_top_three_cutoff_does_not_truncate_registry_diagnostics(self):
         differential = ["cause:a", "cause:wrong", "cause:other", "cause:b"]
         submitted = prediction(differential)
-        gold = annotations(["cause:a", "cause:b"])
-        gold["required_confounders"] = ["cause:b"]
-        before = deepcopy((submitted, gold))
-        result = evaluate_prediction(submitted, gold, claims={"causes": {"cause:a": {}}})
+        reference = reference_response(["cause:a", "cause:b"])
+        before = deepcopy((submitted, reference))
+        result = evaluate_prediction(
+            submitted,
+            reference_response=reference,
+            claims={"causes": {"cause:a": {}}},
+        )
         self.assert_metrics(result, 1.0, 0.5, 2 / 3)
-        self.assertEqual(result["confounder_recall"], 1.0)
+        self.assertNotIn("confounder_recall", result)
         self.assertIn("cause:b", result["cause_ids_absent_from_registry"])
-        self.assertEqual((submitted, gold), before)
+        self.assertEqual((submitted, reference), before)
         self.assertEqual(submitted["differential"], differential)
 
     def test_matching_is_exact_and_case_sensitive(self):
@@ -159,7 +196,11 @@ class RankedDifferentialTests(unittest.TestCase):
         for submitted, errors in ((malformed, []), (None, ["timeout"]),
                                   (prediction(["cause:a", "cause:b", "cause:c"]), ["backend failure"])):
             with self.subTest(submitted=submitted, errors=errors):
-                result = evaluate_prediction(submitted, annotations(), schema_errors=errors)
+                result = evaluate_prediction(
+                    submitted,
+                    reference_response=reference_response(),
+                    schema_errors=errors,
+                )
                 self.assertFalse(result["schema_compliance"])
                 self.assert_metrics(result, 0.0, 0.0, 0.0)
 

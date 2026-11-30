@@ -38,10 +38,16 @@ def count_assessments(assessments) -> dict:
     }
 
 
+def reference_behavior(row: dict) -> str:
+    """Derive the report class exclusively from target_response.status."""
+    return BEHAVIORS[row["reference_response"]["status"]]
+
+
 def summarize(records: list[dict]) -> dict:
     metrics = (
         *SCORE_METRICS,
-        "parse_valid", "prediction_parse_valid", "escalation_recall", "gold_fact_id_precision", "gold_fact_id_recall",
+        "parse_valid", "prediction_parse_valid", "escalation_recall",
+        "target_grounding_precision", "target_grounding_recall",
         "retrieved_fact_id_precision", "latency_s", "parsing_s", "cuda_peak_allocated_mib", "final_score",
         "unsupported_claim_rate", "structured_item_count",
         "process_peak_rss_mib", "predictor_memory_mib", "ollama_model_resident_mib", "ollama_model_vram_mib",
@@ -61,7 +67,14 @@ def summarize(records: list[dict]) -> dict:
                 applicable = [(row, components.get(metric, {})) for row, components in zip(rows, components_by_case)
                               if metric not in row.get("not_applicable_metrics", {})
                               and components.get(metric, {}).get("applicable", True)]
-                values = [row["metrics"].get(metric) or 0.0 for row in rows]
+                # Component values contain the scoring policy: N/A receives
+                # full credit, while an applicable unassessed value receives 0.
+                values = [
+                    components.get(metric, {}).get(
+                        "value", row["metrics"].get(metric) or 0.0,
+                    )
+                    for row, components in zip(rows, components_by_case)
+                ]
                 assessed_n = sum(
                     component.get("assessed", row["metrics"].get(metric) is not None)
                     for row, component in applicable
@@ -77,10 +90,10 @@ def summarize(records: list[dict]) -> dict:
         confusion = {}
         per_class = {}
         for behavior in BEHAVIORS.values():
-            subset = [row for row in rows if row["gold"]["correct_first_behavior"] == behavior]
+            subset = [row for row in rows if reference_behavior(row) == behavior]
             recalls[behavior] = {"value": statistics.mean(row["metrics"]["behavior_correctness"] for row in subset) if subset else None, "applicable_n": len(subset)}
             confusion[behavior] = dict(Counter(row["metrics"]["first_behavior"] for row in subset))
-            # INVALID predictions remain false negatives for their gold class.
+            # INVALID predictions remain false negatives for their target-reference class.
             tp = confusion[behavior].get(behavior, 0)
             support = len(subset)
             predicted_n = sum(row["metrics"]["first_behavior"] == behavior for row in rows)
@@ -164,7 +177,7 @@ def summarize(records: list[dict]) -> dict:
 
 def score_table_columns(include_question_recall: bool) -> tuple:
     if include_question_recall:
-        return SCORE_TABLE_COLUMNS + (("Q-R", "required_question_recall"),)
+        return SCORE_TABLE_COLUMNS + (("Q-R", "target_question_recall"),)
     return SCORE_TABLE_COLUMNS
 
 
@@ -196,7 +209,7 @@ def print_table(headers: tuple, rows: list[list[str]], *, left_columns: int = 1)
 def print_case_score(row: dict) -> None:
     breakdown = row["score_breakdown"]
     components = breakdown["components"]
-    metric_columns = score_table_columns("required_question_recall" in components)
+    metric_columns = score_table_columns("target_question_recall" in components)
     headers = ("row", *(label for label, _ in metric_columns), "total")
     labels = {"scored": "Scored", "failed": "Fail", "not_applicable": "N/A"}
     outcomes = [labels[components[name]["state"]] if name in components else "-" for _, name in metric_columns]
@@ -211,7 +224,7 @@ def print_case_score(row: dict) -> None:
 def print_summary(results: dict) -> None:
     """Print average unweighted scores and points for each mode."""
     metric_columns = score_table_columns(any(
-        "required_question_recall" in result.get("score_breakdown", {}) for result in results.values()
+        "target_question_recall" in result.get("score_breakdown", {}) for result in results.values()
     ))
     headers = ("mode", "n", "row", *(label for label, _ in metric_columns), "total")
     rows, details = [], []

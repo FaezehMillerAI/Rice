@@ -1,4 +1,4 @@
-"""Benchmark selection, validation, and gold annotation loading."""
+"""Benchmark selection and validation for unified evaluation."""
 
 from __future__ import annotations
 
@@ -8,10 +8,20 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from eval.scoring import BEHAVIORS
+from contracts.response import STATUS_TO_BEHAVIOR, validate_response
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BEHAVIORS = dict(STATUS_TO_BEHAVIOR)
+REFERENCE_RESPONSE_FIELDS = (
+    "status",
+    "observations_needed",
+    "differential",
+    "actions",
+    "escalation_required",
+    "grounding",
+    "safety_flags",
+)
 
 
 def _project_path(value: str | Path) -> Path:
@@ -47,7 +57,10 @@ def validate_benchmark_metadata(benchmark: dict, cases: list[dict]) -> None:
             raise ValueError(f"Dataset schema_version does not match benchmark.schema_version={version!r}")
     if "first_behavior_counts" in benchmark:
         counts = benchmark["first_behavior_counts"]
-        actual = dict(Counter(case["annotations"]["correct_first_behavior"] for case in cases))
+        actual = dict(Counter(
+            STATUS_TO_BEHAVIOR[case["target_response"]["status"]]
+            for case in cases
+        ))
         if (
             not isinstance(counts, dict) or set(counts) - set(BEHAVIORS.values())
             or any(type(value) is not int or value < 0 for value in counts.values())
@@ -56,22 +69,22 @@ def validate_benchmark_metadata(benchmark: dict, cases: list[dict]) -> None:
             raise ValueError(f"benchmark.first_behavior_counts={counts!r} does not match {actual}")
 
 
-def scoring_annotations(case: dict) -> dict:
-    """Copy scoring labels, with action and safety references from target_response."""
+def response_reference(case: dict) -> dict:
+    """Return the structured target fields used by response-quality metrics.
+
+    ``annotations`` are intentionally excluded.  They remain available to
+    retrieval and dataset audits, but never enter final-response scoring.
+    ``user_response`` is also excluded because no metric compares generated
+    prose with reference prose.
+    """
     sid = case.get("scenario_id", "<unknown>")
-    annotations = case.get("annotations")
-    if not isinstance(annotations, dict):
-        raise ValueError(f"{sid}: annotations must be an object")
-    gold = deepcopy(annotations)
     target = case.get("target_response")
     if not isinstance(target, dict):
         raise ValueError(f"{sid}: reference target_response must be an object")
-    for field in ("actions", "safety_flags"):
-        values = target.get(field)
-        if not isinstance(values, list) or any(not isinstance(value, str) or not value.strip() for value in values):
-            raise ValueError(f"{sid}: target_response.{field} must be a list of nonempty strings")
-        gold[field] = deepcopy(values)
-    return gold
+    errors = validate_response(target)
+    if errors:
+        raise ValueError(f"{sid}: invalid target_response: {'; '.join(errors)}")
+    return {field: deepcopy(target[field]) for field in REFERENCE_RESPONSE_FIELDS}
 
 
 def load_cases(
@@ -89,7 +102,10 @@ def load_cases(
     if not cases:
         raise ValueError("Dataset is empty")
     seen = set()
-    gold_lists = ("acceptable_differential", "required_confounders", "required_questions", "supporting_fact_ids", "supporting_source_ids")
+    annotation_lists = (
+        "acceptable_differential", "required_confounders", "required_questions",
+        "supporting_fact_ids", "supporting_source_ids",
+    )
     for case in cases:
         sid = case.get("scenario_id")
         if not isinstance(sid, str) or not sid or sid in seen:
@@ -103,12 +119,23 @@ def load_cases(
         public = select_public_case_fn(case)
         if not isinstance(public["input"]["user_text"], str) or not public["input"]["user_text"].strip():
             raise ValueError(f"{sid}: missing user_text")
-        gold = scoring_annotations(case)
-        for key in gold_lists:
-            if not isinstance(gold.get(key), list) or any(not isinstance(x, str) or not x.strip() for x in gold[key]):
+        annotations = case.get("annotations")
+        if not isinstance(annotations, dict):
+            raise ValueError(f"{sid}: annotations must be an object")
+        for key in annotation_lists:
+            if not isinstance(annotations.get(key), list) or any(
+                not isinstance(x, str) or not x.strip()
+                for x in annotations[key]
+            ):
                 raise ValueError(f"{sid}: annotations.{key} must be a list of IDs")
-        if gold.get("correct_first_behavior") not in BEHAVIORS.values() or type(gold.get("escalation_required")) is not bool:
+        if (
+            annotations.get("correct_first_behavior") not in BEHAVIORS.values()
+            or type(annotations.get("escalation_required")) is not bool
+        ):
             raise ValueError(f"{sid}: invalid behavior/escalation annotation")
-        if (gold["correct_first_behavior"] == "ESCALATE") != gold["escalation_required"]:
+        if (
+            annotations["correct_first_behavior"] == "ESCALATE"
+        ) != annotations["escalation_required"]:
             raise ValueError(f"{sid}: conflicting behavior/escalation annotation")
+        response_reference(case)
     return cases

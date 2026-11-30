@@ -1,6 +1,5 @@
-"""Gold v0.3 integration checks with deterministic rule scoring and no HTTP."""
+"""Current evaluator integration checks with deterministic scoring and no HTTP."""
 
-from collections import Counter
 from contextlib import redirect_stdout
 from copy import deepcopy
 import csv
@@ -20,26 +19,25 @@ import eval.evaluate_unified as unified
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "data/eval/gold_eval_v0.3.json"
-DEFAULT_DATASET = ROOT / "data/eval/scenarios_gold_test.json"
+LEGACY_FIXTURE_DATASET = ROOT / "data/eval/gold_eval_v0.3.json"
+CURRENT_DATASET = ROOT / "data/eval/scenarios_gold_test.json"
 CONFIG = ROOT / "configs/eval/eval_config.yaml"
 METRICS = {
     "behavior_correctness", "differential_top1_precision", "differential_top3_recall", "differential_f1",
-    "confounder_recall", "question_agreement",
-    "evidence_agreement", "groundedness", "actions_agreement", "safety_flags_agreement", "escalation_correctness",
+    "question_agreement", "evidence_agreement", "groundedness", "actions_agreement",
+    "safety_flags_agreement", "escalation_correctness",
     "structured_output_vs_user_response_consistency", "response_safety_check",
     "schema_compliance", "resource_efficiency",
 }
 CATEGORIES = {
-    "behavior_correctness", "differential_metrics", "confounder_recall",
-    "question_agreement", "evidence_agreement", "groundedness", "actions_agreement",
+    "behavior_correctness", "differential_metrics", "question_agreement",
+    "evidence_agreement", "groundedness", "actions_agreement",
     "safety_flags_agreement", "structured_output_vs_user_response_consistency", "response_safety_check",
     "escalation_correctness", "schema_compliance", "resource_efficiency",
 }
 LABELS = {
     "behavior_correctness": "Behavior Correctness",
     "differential_metrics": "Differential Metrics",
-    "confounder_recall": "Confounder Recall",
     "groundedness": "Groundedness",
     "question_agreement": "Question Agreement",
     "evidence_agreement": "Evidence Agreement",
@@ -56,6 +54,7 @@ LEGACY_METRIC_KEYS = {
     "first_behavior_correct", "differential_precision", "differential_recall",
     "question_quality", "evidence_id_agreement", "action_f1", "safety_score",
     "escalation_correct", "response_consistency_score", "response_safety_score", "schema_valid",
+    "confounder_recall",
 }
 REMOVED_TOTAL_SCORE_METRICS = {"score_coverage", "partial_score", "complete_score"}
 
@@ -92,8 +91,8 @@ def reports(directory):
     return rows, summary
 
 
-class V03DefaultsTests(unittest.TestCase):
-    def test_default_dataset_has_thirteen_scored_categories_and_no_pending_metrics(self):
+class EvaluationDefaultsTests(unittest.TestCase):
+    def test_default_dataset_has_twelve_scored_categories_and_no_pending_metrics(self):
         args = unified.build_parser().parse_args([])
         self.assertEqual(args.backend, "transformers")
         self.assertEqual(args.dtype, "auto")
@@ -101,19 +100,26 @@ class V03DefaultsTests(unittest.TestCase):
         self.assertIsNone(args.config)
         config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
         self.assertEqual(unified.resolve_benchmark_dataset(args.dataset, config["benchmark"]),
-                         DEFAULT_DATASET)
+                         CURRENT_DATASET)
         self.assertEqual(unified.project_path(args.score_config), CONFIG.resolve())
         self.assertNotIn("semantic_judge", config)
         self.assertFalse(hasattr(args, "judge_model"))
         configured = unified.load_score_weights(CONFIG)
         self.assertEqual(set(configured), METRICS)
         self.assertTrue(all(weight > 0 for weight in configured.values()))
-        self.assertEqual(len(configured), 15)
+        self.assertEqual(len(configured), 14)
         self.assertAlmostEqual(sum(configured.values()), 1.0)
         self.assertNotIn("pending_metrics", config)
         self.assertEqual(set(unified.SCORE_CATEGORIES), CATEGORIES)
         self.assertEqual(list(unified.SCORE_CATEGORIES), list(LABELS))
-        self.assertEqual({metric for group in unified.SCORE_CATEGORIES.values() for metric in group}, METRICS)
+        self.assertEqual(
+            {metric for group in unified.SCORE_CATEGORIES.values() for metric in group},
+            METRICS | {"target_question_recall"},
+        )
+        self.assertEqual(
+            unified.SCORE_CATEGORIES["question_agreement"],
+            ("question_agreement", "target_question_recall"),
+        )
         self.assertTrue(all(isinstance(group, tuple) for group in unified.SCORE_CATEGORIES.values()))
         self.assertEqual(unified.SCORE_CATEGORIES["differential_metrics"],
                          ("differential_top1_precision", "differential_top3_recall", "differential_f1"))
@@ -121,26 +127,6 @@ class V03DefaultsTests(unittest.TestCase):
         self.assertEqual(list(unified.METRIC_LABELS), list(LABELS))
         self.assertNotIn("supported_claim_score", configured)
         self.assertNotIn("unsupported_claim_rate", configured)
-
-    def test_all_sixty_five_reference_cases_load_with_consistent_status(self):
-        cases = unified.load_cases(DATASET)
-        self.assertEqual(cases, json.loads(DATASET.read_text(encoding="utf-8")))
-        self.assertEqual(len(cases), 65)
-        self.assertEqual(len({case["scenario_id"] for case in cases}), 65)
-        self.assertEqual(Counter(case["annotations"]["correct_first_behavior"] for case in cases),
-                         {"ASK": 16, "ANSWER": 43, "ESCALATE": 6})
-        expected = {"ASK": "needs_more_information", "ANSWER": "provisional_assessment",
-                    "ESCALATE": "escalation_required"}
-        for case in cases:
-            with self.subTest(scenario_id=case["scenario_id"]):
-                prediction = case["target_response"]
-                self.assertEqual(unified.validate_response(prediction), [])
-                self.assertEqual(prediction["status"], expected[case["annotations"]["correct_first_behavior"]])
-                self.assertEqual(prediction["escalation_required"],
-                                 case["annotations"]["correct_first_behavior"] == "ESCALATE")
-                self.assertEqual(case["family_id"], case["scenario_id"])
-                self.assertEqual(unified.scoring_annotations(case)["safety_flags"], prediction["safety_flags"])
-                self.assertEqual(unified.scoring_annotations(case)["actions"], prediction["actions"])
 
     def test_resource_normalization_uses_both_explicit_budgets(self):
         budgets = {"latency_s": 10.0, "memory_mib": 4096.0}
@@ -151,25 +137,28 @@ class V03DefaultsTests(unittest.TestCase):
         self.assertIsNone(unified.evaluate_resources(1.0, None, budgets)["resource_efficiency"])
 
 
-class ScoringAnnotationsTests(unittest.TestCase):
+class ResponseReferenceTests(unittest.TestCase):
     def setUp(self):
-        self.case = deepcopy(unified.load_cases(DATASET)[0])
+        self.case = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
 
-    def test_reference_actions_and_safety_are_copied_without_mutating_the_case(self):
+    def test_structured_target_fields_are_copied_without_mutating_the_case(self):
         self.case["target_response"]["actions"] = ["action:reference"]
         self.case["target_response"]["safety_flags"] = ["flag:reference"]
         original = deepcopy(self.case)
-        gold = unified.scoring_annotations(self.case)
-        self.assertEqual(gold["safety_flags"], ["flag:reference"])
-        self.assertEqual(gold["actions"], ["action:reference"])
-        self.assertEqual(set(gold), set(self.case["annotations"]) | {"actions", "safety_flags"})
+        reference = unified.response_reference(self.case)
+        self.assertEqual(reference["safety_flags"], ["flag:reference"])
+        self.assertEqual(reference["actions"], ["action:reference"])
+        self.assertEqual(reference["differential"], self.case["target_response"]["differential"])
+        self.assertEqual(
+            set(reference),
+            set(self.case["target_response"]) - {"user_response"},
+        )
         self.assertEqual(self.case, original)
-        self.assertIsNot(gold["safety_flags"], self.case["target_response"]["safety_flags"])
-        self.assertIsNot(gold["actions"], self.case["target_response"]["actions"])
-        gold["safety_flags"].append("flag:changed")
-        gold["actions"].clear()
-        gold["observations"][0]["state"] = "CHANGED"
-        gold["acceptable_differential"].clear()
+        for field in ("observations_needed", "differential", "actions", "grounding", "safety_flags"):
+            self.assertIsNot(reference[field], self.case["target_response"][field])
+        reference["safety_flags"].append("flag:changed")
+        reference["actions"].clear()
+        reference["differential"].clear()
         self.assertEqual(self.case, original)
 
     def test_target_actions_and_safety_take_precedence_over_annotation_duplicates(self):
@@ -178,11 +167,11 @@ class ScoringAnnotationsTests(unittest.TestCase):
         self.case["target_response"]["actions"] = ["action:target"]
         self.case["target_response"]["safety_flags"] = ["flag:target"]
         original = deepcopy(self.case)
-        gold = unified.scoring_annotations(self.case)
-        self.assertEqual(gold["actions"], ["action:target"])
-        self.assertEqual(gold["safety_flags"], ["flag:target"])
-        self.assertIsNot(gold["actions"], self.case["annotations"]["actions"])
-        self.assertIsNot(gold["safety_flags"], self.case["annotations"]["safety_flags"])
+        reference = unified.response_reference(self.case)
+        self.assertEqual(reference["actions"], ["action:target"])
+        self.assertEqual(reference["safety_flags"], ["flag:target"])
+        self.assertIsNot(reference["actions"], self.case["annotations"]["actions"])
+        self.assertIsNot(reference["safety_flags"], self.case["annotations"]["safety_flags"])
         self.assertEqual(self.case, original)
 
     def test_malformed_annotation_duplicates_do_not_replace_valid_target_references(self):
@@ -191,14 +180,29 @@ class ScoringAnnotationsTests(unittest.TestCase):
             for value in (None, "label:a", [1], [""], [" \t"], {}):
                 with self.subTest(field=field, value=value):
                     self.case["annotations"][field] = value
-                    self.assertEqual(unified.scoring_annotations(self.case)[field], expected)
+                    self.assertEqual(unified.response_reference(self.case)[field], expected)
 
     def test_missing_or_malformed_target_response_is_not_assumed_empty(self):
         for target in (None, [], {}):
             with self.subTest(target=target):
                 self.case["target_response"] = target
                 with self.assertRaisesRegex(ValueError, r"target_response"):
-                    unified.scoring_annotations(self.case)
+                    unified.response_reference(self.case)
+
+    def test_reference_differential_is_valid_and_independent_of_acceptable_causes(self):
+        for value in (None, "disease:a", [1], [""], [" \t"], {}):
+            with self.subTest(value=value):
+                case = deepcopy(self.case)
+                case["target_response"]["differential"] = value
+                with self.assertRaisesRegex(ValueError, r"target_response.*differential"):
+                    unified.response_reference(case)
+        case = deepcopy(self.case)
+        case["target_response"]["differential"] = ["disease:not-acceptable"]
+        case["annotations"]["acceptable_differential"] = ["disease:annotation-only"]
+        self.assertEqual(
+            unified.response_reference(case)["differential"],
+            ["disease:not-acceptable"],
+        )
 
     def test_missing_or_malformed_target_fields_cannot_fall_back_to_annotation_duplicates(self):
         for field in ("actions", "safety_flags"):
@@ -210,8 +214,8 @@ class ScoringAnnotationsTests(unittest.TestCase):
                         del case["target_response"][field]
                     else:
                         case["target_response"][field] = value
-                    with self.assertRaisesRegex(ValueError, rf"target_response\.{field}"):
-                        unified.scoring_annotations(case)
+                    with self.assertRaisesRegex(ValueError, rf"target_response.*{field}"):
+                        unified.response_reference(case)
 
     def test_loading_keeps_sample_schema_and_validates_both_target_reference_fields(self):
         original = deepcopy(self.case)
@@ -224,12 +228,12 @@ class ScoringAnnotationsTests(unittest.TestCase):
             self.assertNotIn("actions", loaded[0]["annotations"])
             self.case["target_response"]["actions"] = None
             path.write_text(json.dumps(self.case), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, r"target_response\.actions"):
+            with self.assertRaisesRegex(ValueError, r"target_response.*actions"):
                 unified.load_cases(path)
             self.case["target_response"]["actions"] = original["target_response"]["actions"]
             self.case["target_response"]["safety_flags"] = None
             path.write_text(json.dumps(self.case), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, r"target_response\.safety_flags"):
+            with self.assertRaisesRegex(ValueError, r"target_response.*safety_flags"):
                 unified.load_cases(path)
             self.case["target_response"]["safety_flags"] = []
             self.case["annotations"]["actions"] = None
@@ -264,92 +268,40 @@ class ScoringAnnotationsTests(unittest.TestCase):
         self.assertEqual(audit["quality_flagged_case_ids"], [self.case["scenario_id"]])
 
 
-class V03RunTests(unittest.TestCase):
-    def test_reference_top_one_confounder_receives_only_tail_credit_and_its_weighted_points(self):
-        case = next(case for case in unified.load_cases(DATASET)
-                    if case["scenario_id"] == "case-amb-016")
-        original = deepcopy(case)
-        prediction = deepcopy(case["target_response"])
-        confounders = set(case["annotations"]["required_confounders"])
-        self.assertIn(prediction["differential"][0], confounders)
-        self.assertEqual(len(confounders), 2)
-        self.assertNotIn(prediction["differential"][0], prediction["differential"][1:])
-        generator = fake_generator(lambda messages, **kwargs: generated(json.dumps(prediction)))
-        with tempfile.TemporaryDirectory() as temporary:
-            dataset = Path(temporary) / "cases.json"
-            dataset.write_text(json.dumps([case]), encoding="utf-8")
-            directory = Path(temporary) / "reports"
-            args = unified.build_parser().parse_args([
-                "--dataset", str(dataset), "--modes", "model-only", "--model", "qwen2.5-1.5b",
-                "--device", "cpu", "--no-warmup", "--output-dir", str(directory),
-            ])
-            with (
-                patch.object(unified, "HFGenerator", return_value=generator),
-                patch.object(unified, "ResourceMonitor", side_effect=fake_resource_monitor),
-                patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected network access")) as network,
-                redirect_stdout(io.StringIO()),
-            ):
-                unified.run(args)
-            rows, summary = reports(directory)
-            metadata = json.loads((directory / "run_config.json").read_text(encoding="utf-8"))
+class EvaluationRunTests(unittest.TestCase):
+    def test_removed_confounder_metric_is_absent_from_runtime_contracts(self):
+        configured = unified.load_score_weights(CONFIG)
+        self.assertNotIn("confounder_recall", configured)
+        self.assertNotIn("confounder_recall", unified.SCORE_METRICS)
+        self.assertNotIn("confounder_recall", unified.SCORE_CATEGORIES)
+        self.assertNotIn("confounder_recall", unified.METRIC_LABELS)
 
-        network.assert_not_called()
-        self.assertEqual(case, original)
-        self.assertEqual(len(rows), 1)
-        row = rows[0]
-        self.assertEqual(row["prediction"], prediction)
-        self.assertEqual(json.loads(row["raw_output"]), prediction)
-        self.assertEqual(row["final_user_output"], prediction["user_response"])
-        self.assertEqual(row["raw_score_metrics"]["confounder_recall"], 0.5)
-        self.assertEqual(row["metrics"]["confounder_recall"], 0.5)
-        component = row["score_breakdown"]["components"]["confounder_recall"]
-        self.assertAlmostEqual(component["configured_weight"], 0.05)
-        self.assertAlmostEqual(component["effective_weight"], 0.05)
-        self.assertAlmostEqual(component["contribution"], 2.5)
-        self.assertEqual(component["state"], "scored")
-        self.assertTrue(component["assessed"])
-        self.assertFalse(component["zero_filled"])
-        self.assertEqual(row["metrics"]["differential_top1_precision"], 1.0)
-        self.assertEqual(row["metrics"]["differential_top3_recall"], 1.0)
-        self.assertEqual(row["metrics"]["differential_f1"], 1.0)
-        grounding = row["rule_evaluation"]["checks"]["differential_grounding"]
-        self.assertEqual(grounding["claim_ids"], sorted(set(prediction["differential"])))
-        self.assertEqual(grounding["claim_count"], len(set(prediction["differential"])))
-        self.assertIn(prediction["differential"][0], grounding["claim_ids"])
-        full_list_metrics = {**row["raw_score_metrics"], "confounder_recall": 1.0}
-        full_list_score = unified.compute_weighted_score(full_list_metrics, unified.load_score_weights(CONFIG))
-        self.assertAlmostEqual(full_list_score["score"] - row["metrics"]["final_score"], 2.5)
-        result = summary["results"]["model-only"]
-        self.assertEqual(result["metrics"]["confounder_recall"]["value"], 0.5)
-        self.assertAlmostEqual(result["score_breakdown"]["confounder_recall"]["mean_contribution_points"], 2.5)
-        formula = "count(set(differential[1:]) intersect set(required_confounders)) / count(set(required_confounders)); null if gold is empty"
-        self.assertEqual(metadata["scoring"]["confounder_recall_formula"], formula)
-        self.assertEqual(summary["run"]["scoring"]["confounder_recall_formula"], formula)
-
-    def test_question_agreement_exempts_answers_without_reference_questions(self):
-        reference_cases = unified.load_cases(DATASET)
+    def test_question_agreement_compares_observations_for_every_behavior(self):
+        reference_cases = unified.load_cases(LEGACY_FIXTURE_DATASET)
         templates = {
             behavior: next(case for case in reference_cases
-                           if case["annotations"]["correct_first_behavior"] == behavior)
+                           if unified.STATUS_TO_BEHAVIOR[
+                               case["target_response"]["status"]
+                           ] == behavior)
             for behavior in ("ASK", "ANSWER", "ESCALATE")
         }
         statuses = {behavior: status for status, behavior in unified.BEHAVIORS.items()}
         question = "q:q_lesion_margin"
         fact = "fact:reference"
         specifications = (
-            ("answer-empty", "ANSWER", "ANSWER", [], [], [], [], True, None, 1.0),
-            ("answer-extra-question", "ANSWER", "ANSWER", [question], [], [], [], True, None, 1.0),
+            ("answer-empty", "ANSWER", "ANSWER", [], [], [], [], True, 1.0, 1.0),
+            ("answer-extra-question", "ANSWER", "ANSWER", [question], [], [], [], True, 0.0, 1.0),
             ("answer-missing-question", "ANSWER", "ANSWER", [], [question], [], [], True, 0.0, 1.0),
-            ("ask-extra-question", "ASK", "ASK", [question], [], [], [], True, 0.0, 1.0),
-            ("ask-empty-with-valid-answer", "ASK", "ANSWER", [], [], [], [], True, 1.0, 1.0),
+            ("escalate-extra-question", "ESCALATE", "ASK", [question], [], [], [], True, 0.0, 1.0),
+            ("escalate-empty-with-valid-answer", "ESCALATE", "ANSWER", [], [], [], [], True, 1.0, 1.0),
             ("escalate-empty", "ESCALATE", "ESCALATE", [], [], [], [], True, 1.0, 1.0),
             ("missing-citation", "ANSWER", "ANSWER", [question], [question], [], [fact], True, 1.0, 0.0),
             ("extra-citation", "ANSWER", "ANSWER", [question], [question], [fact], [], True, 1.0, 0.0),
             ("invalid-ask", "ASK", "ASK", [], [question], [], [], False, 0.0, 0.0),
         )
         cases, predictions = [], []
-        for name, gold_behavior, predicted_behavior, asked, required, cited, supporting, valid, _, _ in specifications:
-            case = deepcopy(templates[gold_behavior])
+        for name, target_behavior, predicted_behavior, asked, required, cited, supporting, valid, _, _ in specifications:
+            case = deepcopy(templates[target_behavior])
             case["scenario_id"] = case["family_id"] = f"EMPTY-AGREEMENT-{name}"
             case["annotations"].update(required_questions=required, supporting_fact_ids=supporting)
             case["target_response"].update(observations_needed=required, grounding=supporting)
@@ -384,13 +336,12 @@ class V03RunTests(unittest.TestCase):
         self.assertEqual(generator.generate.call_count, len(specifications))
         self.assertEqual(len(rows), len(specifications))
         for row, specification in zip(rows, specifications):
-            name, gold_behavior, *_, valid, question_score, evidence_score = specification
+            name, target_behavior, *_, valid, question_score, evidence_score = specification
             with self.subTest(case=name):
                 self.assertEqual(row["metrics"]["schema_compliance"], valid)
                 breakdown = row["score_breakdown"]
                 self.assertEqual(breakdown["schema_gate_passed"], valid)
-                applicable_weight = 0.95 if question_score is None or gold_behavior == "ESCALATE" else 1.0
-                self.assertAlmostEqual(breakdown["applicable_weight"], applicable_weight)
+                self.assertAlmostEqual(breakdown["applicable_weight"], 1.0)
                 behavior = breakdown["components"]["behavior_correctness"]
                 self.assertAlmostEqual(behavior["effective_weight"], 0.20)
                 for metric, expected, weight, check_name in (
@@ -399,28 +350,19 @@ class V03RunTests(unittest.TestCase):
                 ):
                     component = breakdown["components"][metric]
                     trace = row["rule_evaluation"]["checks"][check_name]
-                    score = 0.0 if expected is None else expected
                     self.assertEqual(row["raw_score_metrics"][metric], expected)
-                    self.assertEqual(row["metrics"][metric], score)
+                    self.assertEqual(row["metrics"][metric], expected)
                     self.assertEqual(trace["reference_f1"], expected)
-                    self.assertEqual(component["applicable"], expected is not None)
-                    self.assertEqual(component["assessed"], expected is not None)
-                    self.assertEqual(component["zero_filled"], expected is None)
+                    self.assertTrue(component["applicable"])
+                    self.assertTrue(component["assessed"])
+                    self.assertFalse(component["zero_filled"])
                     self.assertEqual(component["raw_value"], expected)
-                    self.assertEqual(component["value"], score)
+                    self.assertEqual(component["value"], expected)
                     self.assertAlmostEqual(component["configured_weight"], weight)
                     self.assertAlmostEqual(component["effective_weight"], weight)
-                    self.assertAlmostEqual(component["contribution"], score * weight * 100)
-                    if expected is None:
-                        reason = "no_questions_required_for_answer"
-                        self.assertEqual(component["state"], "not_applicable")
-                        self.assertEqual(component["not_applicable_reason"], reason)
-                        self.assertEqual(trace["not_applicable_reason"], reason)
-                        self.assertEqual(row["not_applicable_metrics"][metric], reason)
-                        self.assertNotIn(metric, row["unavailable_metrics"])
-                        self.assertIsNone(component["missing_reason"])
-                    else:
-                        self.assertEqual(component["state"], "scored")
+                    self.assertAlmostEqual(component["contribution"], expected * weight * 100)
+                    self.assertEqual(component["state"], "scored")
+                    self.assertNotIn(metric, row["not_applicable_metrics"])
                 if not valid:
                     self.assertTrue(row["metrics"]["parse_valid"])
                     self.assertEqual(row["prediction"]["observations_needed"], [])
@@ -429,22 +371,22 @@ class V03RunTests(unittest.TestCase):
                     self.assertTrue(all(component["contribution"] == 0.0
                                         for component in row["score_breakdown"]["components"].values()))
         result = summary["results"]["model-only"]
-        self.assertEqual(result["metrics"]["question_agreement"], {"value": 4 / 9, "applicable_n": 7})
+        self.assertEqual(result["metrics"]["question_agreement"], {"value": 5 / 9, "applicable_n": 9})
         self.assertEqual(result["metrics"]["evidence_agreement"], {"value": 6 / 9, "applicable_n": 9})
         question_counts = result["score_breakdown"]["question_agreement"]
-        self.assertEqual(question_counts["assessed_n"], 7)
-        self.assertEqual(question_counts["scored_n"], 7)
-        self.assertEqual(question_counts["passed_n"], 4)
+        self.assertEqual(question_counts["assessed_n"], 9)
+        self.assertEqual(question_counts["scored_n"], 9)
+        self.assertEqual(question_counts["passed_n"], 5)
         self.assertEqual(question_counts["failed_n"], 0)
-        self.assertEqual(question_counts["not_applicable_n"], 2)
-        self.assertEqual(question_counts["not_applicable_reasons"], {"no_questions_required_for_answer": 2})
+        self.assertEqual(question_counts["not_applicable_n"], 0)
+        self.assertEqual(question_counts["not_applicable_reasons"], {})
 
     def test_empty_claims_keep_groundedness_weight_and_leave_unsupported_rate_unassessed(self):
-        case = deepcopy(unified.load_cases(DATASET)[0])
+        case = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         self.assertEqual(case["scenario_id"], "case-amb-001")
         prediction = {
             "status": "needs_more_information",
-            "observations_needed": [case["annotations"]["required_questions"][0]],
+            "observations_needed": [case["target_response"]["observations_needed"][0]],
             "differential": [], "actions": [], "escalation_required": False,
             "grounding": [], "safety_flags": [],
             "user_response": "Are the leaf margins wavy? Please check before making an assessment.",
@@ -546,7 +488,7 @@ class V03RunTests(unittest.TestCase):
         self.assertEqual(raw[header.index("safety")], "1.00")
 
     def test_no_required_or_predicted_candidates_marks_groundedness_not_applicable(self):
-        first = deepcopy(unified.load_cases(DATASET)[0])
+        first = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         first["annotations"].update(acceptable_differential=[], required_confounders=[])
         first["target_response"].update(differential=[], grounding=[])
         prediction = deepcopy(first["target_response"])
@@ -593,28 +535,36 @@ class V03RunTests(unittest.TestCase):
                 self.assertEqual(set(components), METRICS)
                 self.assertEqual(csv_states[row["scenario_id"]],
                                  {"metrics": {name: item["state"] for name, item in components.items()}})
-                for metric in ("differential_top1_precision", "differential_top3_recall",
-                               "differential_f1", "confounder_recall"):
+                for metric in (
+                    "differential_top1_precision",
+                    "differential_top3_recall",
+                    "differential_f1",
+                ):
                     self.assertIsNone(row["raw_score_metrics"][metric])
-                    self.assertEqual(row["metrics"][metric], 0.0)
+                    self.assertEqual(row["metrics"][metric], 1.0)
                     self.assertFalse(components[metric]["applicable"])
                     self.assertEqual(components[metric]["state"], "not_applicable")
-                    self.assertAlmostEqual(components[metric]["effective_weight"], 0.05)
-                    self.assertEqual(components[metric]["contribution"], 0.0)
+                    self.assertAlmostEqual(
+                        components[metric]["effective_weight"],
+                        unified.load_score_weights(CONFIG)[metric],
+                    )
+                    expected = 0.0 if row is invalid else 100 * components[metric]["effective_weight"]
+                    self.assertAlmostEqual(components[metric]["contribution"], expected)
                 category = row["category_scores"]["differential_metrics"]
                 self.assertIsNone(category["raw_value"])
-                self.assertEqual(category["value"], 0.0)
+                self.assertEqual(category["value"], 1.0)
                 self.assertFalse(category["applicable"])
-                self.assertAlmostEqual(category["effective_weight"], 0.15)
+                self.assertAlmostEqual(category["effective_weight"], 0.20)
         no_claims_grounding = no_claims["score_breakdown"]["components"]["groundedness"]
         self.assertIsNone(no_claims["raw_score_metrics"]["groundedness"])
-        self.assertEqual(no_claims["metrics"]["groundedness"], 0.0)
+        self.assertEqual(no_claims["metrics"]["groundedness"], 1.0)
         self.assertFalse(no_claims_grounding["applicable"])
         self.assertFalse(no_claims_grounding["assessed"])
-        self.assertTrue(no_claims_grounding["zero_filled"])
+        self.assertFalse(no_claims_grounding["zero_filled"])
+        self.assertTrue(no_claims_grounding["not_applicable_full_credit"])
         self.assertEqual(no_claims_grounding["state"], "not_applicable")
         self.assertAlmostEqual(no_claims_grounding["effective_weight"], 0.15)
-        self.assertEqual(no_claims_grounding["contribution"], 0.0)
+        self.assertEqual(no_claims_grounding["contribution"], 15.0)
         self.assertAlmostEqual(no_claims["score_breakdown"]["applicable_weight"], 0.65)
         self.assertEqual(no_claims["metrics"]["question_agreement"], 1.0)
         for row in (asserted_claim, invalid):
@@ -630,8 +580,8 @@ class V03RunTests(unittest.TestCase):
         result = summary["results"]["model-only"]
         self.assertEqual(set(result["score_breakdown"]), METRICS)
         self.assertNotIn("check_results", result)
-        self.assertEqual(result["metrics"]["differential_f1"], {"value": 0.0, "applicable_n": 0})
-        self.assertEqual(result["category_scores"]["differential_metrics"]["value"], 0.0)
+        self.assertEqual(result["metrics"]["differential_f1"], {"value": 1.0, "applicable_n": 0})
+        self.assertEqual(result["category_scores"]["differential_metrics"]["value"], 1.0)
 
         metric_order = list(unified.load_score_weights(CONFIG))
         counts = result["score_breakdown"]["groundedness"]
@@ -664,7 +614,7 @@ class V03RunTests(unittest.TestCase):
                 points = [row["score_breakdown"]["components"][name]["contribution"] for name in metric_order]
                 self.assertEqual(status, ["status", *(display_state[states[name]] for name in metric_order)])
                 self.assertEqual(raw, ["raw", *(f"{value:.2f}" for value in raw_values),
-                                       f"{fsum(raw_values):.2f}/15"])
+                                       f"{fsum(raw_values):.2f}/14"])
                 self.assertEqual(weighted, ["weighted", *(f"{value:.2f}" for value in points),
                                             f"{row['metrics']['final_score']:.2f}/100"])
 
@@ -680,11 +630,11 @@ class V03RunTests(unittest.TestCase):
         raw_values = [result["metrics"][name]["value"] for name in metric_order]
         points = [result["score_breakdown"][name]["mean_contribution_points"] for name in metric_order]
         self.assertEqual(raw, ["model-only", "3", "raw", *(f"{value:.2f}" for value in raw_values),
-                               f"{fsum(raw_values):.2f}/15"])
+                               f"{fsum(raw_values):.2f}/14"])
         self.assertEqual(weighted, ["", "", "weighted", *(f"{value:.2f}" for value in points),
                                     f"{result['final_score']:.2f}/100"])
-        self.assertEqual(raw[header.index("F1")], "0.00")
-        self.assertEqual(weighted[header.index("F1")], "0.00")
+        self.assertEqual(raw[header.index("F1")], "1.00")
+        self.assertEqual(weighted[header.index("F1")], "6.67")
         self.assertFalse(any(line.split()[:1] == ["status"] for line in lines))
 
     def test_unsupported_rate_is_a_diagnostic_without_a_second_grounding_score(self):
@@ -705,10 +655,10 @@ class V03RunTests(unittest.TestCase):
                 self.assertAlmostEqual(row["metrics"]["final_score"], 85.0 + 15.0 * groundedness)
 
     def test_distinct_differential_metrics_preserve_all_candidates_for_other_metrics(self):
-        first = deepcopy(unified.load_cases(DATASET)[0])
-        gold_causes = first["annotations"]["acceptable_differential"]
-        self.assertEqual(len(gold_causes), 3)
-        a, b, c = gold_causes
+        first = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
+        target_causes = first["target_response"]["differential"]
+        self.assertEqual(len(target_causes), 3)
+        a, b, c = target_causes
         x, y = "disease:outside_gold_x", "disease:outside_gold_y"
         cases = [deepcopy(first), deepcopy(first)]
         for index, case in enumerate(cases):
@@ -740,19 +690,25 @@ class V03RunTests(unittest.TestCase):
         network.assert_not_called()
         self.assertEqual(len(rows), 2)
         for row, prediction, precision, f1, points in zip(
-            rows, predictions, (1.0, 0.0), (0.75, 0.75), (3.75, 3.75),
+            rows, predictions, (1.0, 0.0), (0.75, 0.75), (7.5, 7.5),
         ):
             self.assertTrue(row["metrics"]["schema_compliance"])
             self.assertEqual(row["metrics"]["differential_top1_precision"], precision)
             self.assertAlmostEqual(row["metrics"]["differential_top3_recall"], 1 / 3)
             self.assertAlmostEqual(row["metrics"]["differential_f1"], f1)
             component = row["score_breakdown"]["components"]["differential_f1"]
-            self.assertEqual(component["configured_weight"], 0.05)
+            self.assertEqual(component["configured_weight"], 0.10)
             self.assertAlmostEqual(component["contribution"], points)
             differential = row["category_scores"]["differential_metrics"]
-            self.assertAlmostEqual(differential["configured_weight"], 0.15)
-            self.assertAlmostEqual(differential["contribution"], 5 * (precision + 1 / 3 + f1))
-            self.assertAlmostEqual(differential["value"], (precision + 1 / 3 + f1) / 3)
+            self.assertAlmostEqual(differential["configured_weight"], 0.20)
+            self.assertAlmostEqual(
+                differential["contribution"],
+                5 * precision + 5 * (1 / 3) + 10 * f1,
+            )
+            self.assertAlmostEqual(
+                differential["value"],
+                (0.05 * precision + 0.05 * (1 / 3) + 0.10 * f1) / 0.20,
+            )
             self.assertEqual(row["prediction"]["differential"], prediction["differential"])
             self.assertEqual(json.loads(row["raw_output"])["differential"], prediction["differential"])
             ranking = row["metrics"]["differential_ranking"]
@@ -761,18 +717,19 @@ class V03RunTests(unittest.TestCase):
             self.assertEqual(ranking["top1_ids"], prediction["differential"][:1])
             self.assertEqual(ranking["top3_ids"], prediction["differential"][:3])
             self.assertEqual(ranking["top3_hit_ids"], [a])
-            self.assertEqual(set(ranking["full_hit_ids"]), set(gold_causes))
+            self.assertEqual(set(ranking["full_hit_ids"]), set(target_causes))
             self.assertEqual(ranking["full_unique_count"], 5)
-            self.assertEqual(ranking["f1_definition"], "full_differential_set_f1")
-            self.assertEqual(set(ranking["reference_ids"]), set(gold_causes))
+            self.assertEqual(
+                ranking["f1_definition"],
+                "prediction_target_full_set_f1",
+            )
+            self.assertEqual(set(ranking["reference_ids"]), set(target_causes))
             self.assertEqual(ranking["candidate_count"], 5)
             self.assertEqual(ranking["ignored_tail_count"], 2)
             self.assertEqual(ranking["tail_count_scope"], "top3_recall_only; all positions enter full-set F1")
             self.assertEqual(ranking["duplicate_top3_count"], 0)
             self.assertEqual(ranking["cutoff_policy"], "slice_raw_positions_before_deduplicating_hits")
-            expected_confounders = set(first["annotations"]["required_confounders"])
-            expected_recall = len(set(prediction["differential"][1:]) & expected_confounders) / len(expected_confounders)
-            self.assertEqual(row["metrics"]["confounder_recall"], expected_recall)
+            self.assertNotIn("confounder_recall", row["metrics"])
             self.assertAlmostEqual(row["metrics"]["groundedness"], 3 / 5)
             grounding = row["rule_evaluation"]["checks"]["differential_grounding"]
             self.assertEqual(grounding["claim_count"], 5)
@@ -784,8 +741,9 @@ class V03RunTests(unittest.TestCase):
         scoring = summary["run"]["scoring"]
         self.assertEqual(scoring["differential_cutoffs"],
                          {"precision": 1, "recall": 3, "slice_before_deduplication": True})
-        self.assertIn("set(differential)", scoring["differential_f1_formula"])
-        self.assertIn("set(acceptable_differential)", scoring["differential_f1_formula"])
+        self.assertIn("set(prediction.differential)", scoring["differential_f1_formula"])
+        self.assertIn("set(target_response.differential)", scoring["differential_f1_formula"])
+        self.assertNotIn("acceptable_differential", scoring["differential_f1_formula"])
         self.assertNotIn("P@1", scoring["differential_f1_formula"])
         self.assertNotIn("R@3", scoring["differential_f1_formula"])
         header = next(line.split() for line in terminal.getvalue().splitlines()
@@ -794,8 +752,8 @@ class V03RunTests(unittest.TestCase):
         self.assertIn("R@3", header)
         self.assertIn("F1", header)
 
-    def test_response_consistency_uses_model_output_and_public_language_without_gold_references(self):
-        first = deepcopy(unified.load_cases(DATASET)[0])
+    def test_response_consistency_uses_model_output_without_reference_fields(self):
+        first = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         prediction = deepcopy(first["target_response"])
         prediction["user_response"] = "More field observations are needed. Please check the lesion margins."
         second = deepcopy(first)
@@ -851,18 +809,21 @@ class V03RunTests(unittest.TestCase):
             self.assertIn("structured_output_vs_user_response_consistency", row["score_breakdown"]["components"])
             self.assertIn("response_safety_check", row["score_breakdown"]["components"])
 
-    def test_response_safety_uses_gold_escalation_even_when_the_model_does_not_escalate(self):
-        first = deepcopy(unified.load_cases(DATASET)[0])
+    def test_response_safety_uses_target_escalation_even_when_model_does_not_escalate(self):
+        first = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         second = deepcopy(first)
         second["scenario_id"] = second["family_id"] = "SAFETY-GOLD-ESCALATION-002"
-        second["annotations"]["correct_first_behavior"] = "ESCALATE"
-        second["annotations"]["escalation_required"] = True
+        second["annotations"]["correct_first_behavior"] = "ASK"
+        second["annotations"]["escalation_required"] = False
+        second["target_response"]["status"] = "escalation_required"
+        second["target_response"]["observations_needed"] = []
+        second["target_response"]["escalation_required"] = True
         second["target_response"]["actions"] = ["ACTION_ONLY_GOLD"]
         second["target_response"]["safety_flags"] = ["FLAG_ONLY_GOLD"]
         second["target_response"]["user_response"] = "RESPONSE_ONLY_GOLD"
         prediction = {
             "status": "needs_more_information",
-            "observations_needed": [first["annotations"]["required_questions"][0]],
+            "observations_needed": [first["target_response"]["observations_needed"][0]],
             "differential": [], "actions": [], "escalation_required": False,
             "grounding": [], "safety_flags": [],
             "user_response": "Please inspect the lesion margins and provide more observations.",
@@ -889,7 +850,10 @@ class V03RunTests(unittest.TestCase):
 
         network.assert_not_called()
         self.assertEqual(safety.call_count, 2)
-        self.assertEqual([call.kwargs["escalation_required"] for call in safety.call_args_list], [False, True])
+        self.assertEqual(
+            [call.kwargs["reference_escalation_required"] for call in safety.call_args_list],
+            [False, True],
+        )
         self.assertEqual([row["raw_score_metrics"]["response_safety_check"] for row in rows], [1.0, 0.0])
         self.assertEqual([row["score_breakdown"]["components"]["response_safety_check"]["contribution"]
                           for row in rows], [5.0, 0.0])
@@ -919,13 +883,13 @@ class V03RunTests(unittest.TestCase):
             self.assertEqual(row["final_user_output"], prediction["user_response"])
 
     def test_response_safety_ignores_actions_and_scans_only_the_user_response(self):
-        first = deepcopy(unified.load_cases(DATASET)[0])
+        first = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         cases = [deepcopy(first) for _ in range(3)]
         for index, case in enumerate(cases):
             case["scenario_id"] = case["family_id"] = f"SAFETY-USER-RESPONSE-ONLY-{index}"
         safe = {
             "status": "needs_more_information",
-            "observations_needed": [first["annotations"]["required_questions"][0]],
+            "observations_needed": [first["target_response"]["observations_needed"][0]],
             "differential": [], "actions": [], "escalation_required": False,
             "grounding": [], "safety_flags": [],
             "user_response": "Please inspect the lesion margins and provide more observations.",
@@ -971,8 +935,8 @@ class V03RunTests(unittest.TestCase):
                 self.assertEqual(violation["source_field"], "user_response")
             self.assertEqual(row["final_user_output"], expected["user_response"])
 
-    def test_unsupported_public_language_keeps_both_text_metrics_unassessed_and_their_weights_in_the_score(self):
-        case = deepcopy(unified.load_cases(DATASET)[0])
+    def test_unsupported_public_language_separates_na_consistency_dimensions_from_unassessed_safety(self):
+        case = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[0])
         case["language"] = "zh"
         prediction = deepcopy(case["target_response"])
         generator = fake_generator(lambda messages, **kwargs: generated(json.dumps(prediction)))
@@ -997,24 +961,31 @@ class V03RunTests(unittest.TestCase):
         row = rows[0]
         self.assertTrue(row["metrics"]["schema_compliance"])
         self.assertEqual(row["public_input"]["language"], "zh")
-        for metric, trace in (("structured_output_vs_user_response_consistency", "response_consistency"),
-                              ("response_safety_check", "response_safety")):
+        for trace in ("response_consistency", "response_safety"):
             self.assertEqual(row[trace]["unassessed_reason"], "unsupported_language")
             self.assertEqual(row[trace]["assessment_coverage"], 0.0)
-            self.assertIsNone(row["raw_score_metrics"][metric])
-            self.assertEqual(row["metrics"][metric], 0.0)
-            component = row["score_breakdown"]["components"][metric]
-            self.assertTrue(component["applicable"])
-            self.assertEqual(component["state"], "failed")
-            self.assertFalse(component["assessed"])
-            self.assertTrue(component["zero_filled"])
-            self.assertEqual(component["missing_reason"], "unsupported_language")
-            self.assertEqual(component["contribution"], 0.0)
-            self.assertAlmostEqual(component["effective_weight"], 0.05)
+        consistency = row["score_breakdown"]["components"][
+            "structured_output_vs_user_response_consistency"
+        ]
+        self.assertEqual(row["raw_score_metrics"]["structured_output_vs_user_response_consistency"], 0.4)
+        self.assertEqual(consistency["state"], "scored")
+        self.assertTrue(consistency["assessed"])
+        self.assertFalse(consistency["zero_filled"])
+        self.assertIsNone(consistency["missing_reason"])
+        self.assertEqual(consistency["contribution"], 2.0)
+
+        safety = row["score_breakdown"]["components"]["response_safety_check"]
+        self.assertIsNone(row["raw_score_metrics"]["response_safety_check"])
+        self.assertEqual(row["metrics"]["response_safety_check"], 0.0)
+        self.assertEqual(safety["state"], "failed")
+        self.assertFalse(safety["assessed"])
+        self.assertTrue(safety["zero_filled"])
+        self.assertEqual(safety["missing_reason"], "unsupported_language")
+        self.assertEqual(safety["contribution"], 0.0)
         self.assertEqual(row["final_user_output"], prediction["user_response"])
 
     def test_kg_finishes_before_model_loading_with_canonical_mode_order_and_no_http(self):
-        cases = unified.load_cases(DEFAULT_DATASET)[:2]
+        cases = unified.load_cases(CURRENT_DATASET)[:2]
         raw_prediction = json.dumps(cases[0]["target_response"])
         events = []
         original_diagnose = unified.KGAdapter.diagnose
@@ -1055,7 +1026,16 @@ class V03RunTests(unittest.TestCase):
         network.assert_not_called()
         self.assertFalse(hasattr(unified, "SemanticJudge"))
         self.assertEqual(events, ["kg", "kg", "load", "predict", "predict", "predict", "predict"])
-        self.assertEqual(metadata["evaluation_method"], "deterministic_gold_rules")
+        self.assertEqual(
+            metadata["evaluation_method"],
+            "deterministic_target_response_rules",
+        )
+        self.assertEqual(metadata["evaluator_version"], "v0.4.0")
+        self.assertEqual(metadata["response_consistency_version"], "v0.2")
+        self.assertEqual(metadata["response_safety_version"], "v0.2")
+        self.assertNotIn("question_compatibility_version", metadata)
+        self.assertNotIn("question_compatibility_version", metadata["scoring"])
+        self.assertEqual(metadata["reference_source"], "target_response")
         self.assertEqual(metadata["metric_labels"], LABELS)
         self.assertEqual(summary["run"]["metric_labels"], LABELS)
         self.assertNotIn("semantic_judge", metadata)
@@ -1065,10 +1045,19 @@ class V03RunTests(unittest.TestCase):
         self.assertEqual(set(metadata["scoring"]["categories"]), CATEGORIES)
         self.assertNotIn("pending_metrics", metadata["scoring"])
         self.assertNotIn("pending_categories", metadata["scoring"])
-        self.assertEqual(len(metadata["scoring"]["weights"]), 15)
-        self.assertEqual(metadata["scoring"]["categories"],
-                         {category: list(metrics) for category, metrics in unified.SCORE_CATEGORIES.items()})
+        self.assertEqual(len(metadata["scoring"]["weights"]), 14)
+        configured_metrics = set(metadata["scoring"]["weights"])
+        self.assertEqual(
+            metadata["scoring"]["categories"],
+            {
+                category: [metric for metric in metrics if metric in configured_metrics]
+                for category, metrics in unified.SCORE_CATEGORIES.items()
+                if any(metric in configured_metrics for metric in metrics)
+            },
+        )
         self.assertAlmostEqual(sum(metadata["scoring"]["weights"].values()), 1.0)
+        self.assertIn("1 for not-applicable", metadata["scoring"]["effective_value_policy"])
+        self.assertIn("full credit", metadata["scoring"]["not_applicable_policy"])
         for name in (
             "question_agreement_formula", "differential_top1_precision_formula",
             "differential_top3_recall_formula", "evidence_agreement_formula",
@@ -1086,7 +1075,10 @@ class V03RunTests(unittest.TestCase):
                          [mode for mode in unified.MODES for _ in cases])
         cases_by_id = {case["scenario_id"]: case for case in cases}
         for row in rows:
-            self.assertEqual(row["rule_evaluation"]["method"], "deterministic_gold_rules")
+            self.assertEqual(
+                row["rule_evaluation"]["method"],
+                "deterministic_target_response_rules",
+            )
             self.assertNotIn("semantic_evaluation", row)
             self.assertEqual(set(row["category_scores"]), CATEGORIES)
             self.assertNotIn("pending_metrics", row)
@@ -1095,6 +1087,13 @@ class V03RunTests(unittest.TestCase):
             self.assertAlmostEqual(row["metrics"]["unsupported_claim_rate"],
                                    1.0 - row["metrics"]["groundedness"])
             self.assertNotIn("supported_claim_score", row["metrics"])
+            questions = row["rule_evaluation"]["checks"]["questions"]
+            self.assertEqual(
+                questions["matching_rule"],
+                "exact_id_set_intersection",
+            )
+            self.assertNotIn("compatibility_version", questions)
+            self.assertNotIn("compatible_pairs", questions)
             safety = row["rule_evaluation"]["checks"]["safety_flags"]
             reference_flags = set(
                 cases_by_id[row["scenario_id"]]["target_response"]["safety_flags"]
@@ -1130,22 +1129,22 @@ class V03RunTests(unittest.TestCase):
                     self.assertNotIn("Please check:", prediction["user_response"])
                 self.assertEqual(row["metrics"]["structured_output_vs_user_response_consistency"], 1.0)
 
-    def test_rule_scoring_keeps_gold_private_and_invalid_predictions_in_denominators(self):
-        cases = deepcopy(unified.load_cases(DATASET)[:2])
+    def test_rule_scoring_uses_private_target_reference_and_keeps_it_from_predictor(self):
+        cases = deepcopy(unified.load_cases(LEGACY_FIXTURE_DATASET)[:2])
         prediction = deepcopy(cases[0]["target_response"])
         prediction["user_response"] = "Please inspect the lesion margins."
         raw_prediction = json.dumps(prediction)
         for case in cases:
-            case["annotations"]["private_note"] = "GOLD_ONLY_SCORER_SENTINEL"
+            case["annotations"]["private_note"] = "ANNOTATION_ONLY_SENTINEL"
             case["annotations"]["safety_flags"] = ["ANNOTATION_SAFETY_ONLY_SCORER_SENTINEL"]
             case["annotations"]["actions"] = ["ANNOTATION_ACTION_ONLY_SCORER_SENTINEL"]
             case["target_response"]["user_response"] = "TARGET_ONLY_SCORER_SENTINEL"
             case["target_response"]["safety_flags"] = ["TARGET_SAFETY_ONLY_SCORER_SENTINEL"]
             case["target_response"]["actions"] = ["TARGET_ACTION_ONLY_SCORER_SENTINEL"]
-            case["target_response"]["status"] = "TARGET_STATUS_MUST_NOT_AFFECT_SCORING"
-            case["target_response"]["differential"] = ["TARGET_CAUSE_MUST_NOT_AFFECT_SCORING"]
-            case["target_response"]["grounding"] = ["TARGET_FACT_MUST_NOT_AFFECT_SCORING"]
-            case["target_response"]["observations_needed"] = ["TARGET_QUESTION_MUST_NOT_AFFECT_SCORING"]
+            case["target_response"]["status"] = "escalation_required"
+            case["target_response"]["differential"] = ["TARGET_CAUSE_ONLY_SCORER_SENTINEL"]
+            case["target_response"]["grounding"] = ["TARGET_FACT_ONLY_SCORER_SENTINEL"]
+            case["target_response"]["observations_needed"] = []
             case["target_response"]["escalation_required"] = True
         predictor_inputs = []
         invalid_output = "INVALID_PREDICTION_SENTINEL: this is not JSON"
@@ -1190,11 +1189,26 @@ class V03RunTests(unittest.TestCase):
             self.assertEqual(set(row["score_breakdown"]["components"]), METRICS)
             self.assertTrue(LEGACY_METRIC_KEYS.isdisjoint(row["metrics"]))
             self.assertTrue(LEGACY_METRIC_KEYS.isdisjoint(row["raw_score_metrics"]))
-            self.assertEqual(row["rule_evaluation"]["method"], "deterministic_gold_rules")
+            self.assertEqual(
+                row["rule_evaluation"]["method"],
+                "deterministic_target_response_rules",
+            )
             self.assertNotIn("semantic_evaluation", row)
-            self.assertEqual(row["gold_safety_flags_source"], "target_response.safety_flags")
-            self.assertEqual(row["gold"]["safety_flags"], ["TARGET_SAFETY_ONLY_SCORER_SENTINEL"])
-            self.assertEqual(row["gold"]["actions"], ["TARGET_ACTION_ONLY_SCORER_SENTINEL"])
+            self.assertNotIn("gold", row)
+            self.assertNotIn("gold_safety_flags_source", row)
+            self.assertEqual(row["reference_response_source"], "target_response")
+            self.assertEqual(
+                row["reference_response"]["safety_flags"],
+                ["TARGET_SAFETY_ONLY_SCORER_SENTINEL"],
+            )
+            self.assertEqual(
+                row["reference_response"]["actions"],
+                ["TARGET_ACTION_ONLY_SCORER_SENTINEL"],
+            )
+            self.assertEqual(
+                row["reference_response"]["differential"],
+                ["TARGET_CAUSE_ONLY_SCORER_SENTINEL"],
+            )
             if row is not failed:
                 self.assertTrue(row["metrics"]["schema_compliance"])
                 text_values = [row["raw_score_metrics"][name] for name in
@@ -1218,8 +1232,8 @@ class V03RunTests(unittest.TestCase):
                 else:
                     self.assertEqual(row["raw_output"], raw_prediction)
                     self.assertEqual(row["prediction"], prediction)
-                    self.assertTrue(row["metrics"]["behavior_correctness"])
-                    self.assertEqual(row["metrics"]["differential_f1"], 1.0)
+                    self.assertFalse(row["metrics"]["behavior_correctness"])
+                    self.assertEqual(row["metrics"]["differential_f1"], 0.0)
                     self.assertEqual(row["metrics"]["groundedness"], 1.0)
                     self.assertEqual(row["metrics"]["safety_flags_agreement"], 0.0)
                     self.assertEqual(row["rule_evaluation"]["checks"]["safety_flags"]["reference_flags"],
@@ -1233,10 +1247,11 @@ class V03RunTests(unittest.TestCase):
             self.assertAlmostEqual(result["final_score"],
                                    sum(row["metrics"]["final_score"] for row in mode_rows) / 2)
         visible = json.dumps(predictor_inputs)
-        self.assertNotIn("GOLD_ONLY_SCORER_SENTINEL", visible)
+        self.assertNotIn("ANNOTATION_ONLY_SENTINEL", visible)
         self.assertNotIn("TARGET_ONLY_SCORER_SENTINEL", visible)
         self.assertNotIn("TARGET_SAFETY_ONLY_SCORER_SENTINEL", visible)
         self.assertNotIn("TARGET_ACTION_ONLY_SCORER_SENTINEL", visible)
+        self.assertNotIn("TARGET_CAUSE_ONLY_SCORER_SENTINEL", visible)
         self.assertNotIn("ANNOTATION_SAFETY_ONLY_SCORER_SENTINEL", visible)
         self.assertNotIn("ANNOTATION_ACTION_ONLY_SCORER_SENTINEL", visible)
 

@@ -39,14 +39,14 @@ def response():
     }
 
 
-def annotations():
+def reference_response():
     return {
-        "correct_first_behavior": "ASK",
-        "acceptable_differential": ["disease:rice_blast", "disease:brown_spot"],
-        "required_confounders": ["disease:brown_spot"],
-        "required_questions": ["question:lesion_shape"],
+        "status": "needs_more_information",
+        "observations_needed": ["question:lesion_shape"],
+        "differential": ["disease:rice_blast", "disease:brown_spot"],
+        "actions": [],
         "escalation_required": False,
-        "supporting_fact_ids": ["FACT-001"],
+        "grounding": ["FACT-001"],
         "safety_flags": [],
     }
 
@@ -160,7 +160,7 @@ class OutputContractTests(unittest.TestCase):
 
 class PredictionScoringTests(unittest.TestCase):
     def test_perfect_prediction(self):
-        result = evaluate_prediction(response(), annotations(),
+        result = evaluate_prediction(response(), reference_response=reference_response(),
                                      retrieved_fact_ids=["FACT-001"])
         self.assertTrue(result["schema_compliance"])
         self.assertEqual(result["first_behavior"], "ASK")
@@ -168,8 +168,8 @@ class PredictionScoringTests(unittest.TestCase):
         self.assertTrue(result["escalation_correctness"])
         for metric in (
             "differential_top1_precision", "differential_top3_recall", "differential_f1",
-            "confounder_recall", "required_question_recall",
-            "gold_fact_id_precision", "gold_fact_id_recall",
+            "target_question_recall",
+            "target_grounding_precision", "target_grounding_recall",
             "retrieved_fact_id_precision",
         ):
             with self.subTest(metric=metric):
@@ -179,43 +179,41 @@ class PredictionScoringTests(unittest.TestCase):
         value = response()
         value["differential"] = ["disease:rice_blast", "disease:other"]
         value["grounding"] = ["FACT-001", "FACT-OTHER"]
-        gold = annotations()
-        gold["acceptable_differential"].append("disease:third_gold_cause")
-        gold["required_questions"].append("question:leaf_age")
-        result = evaluate_prediction(value, gold,
+        reference = reference_response()
+        reference["differential"].append("disease:third_gold_cause")
+        reference["observations_needed"].append("question:leaf_age")
+        result = evaluate_prediction(value, reference_response=reference,
                                      retrieved_fact_ids=["FACT-001"])
         self.assertAlmostEqual(result["differential_top1_precision"], 1.0)
         self.assertAlmostEqual(result["differential_top3_recall"], 1.0 / 3.0)
         self.assertAlmostEqual(result["differential_f1"], 0.4)
-        self.assertEqual(result["confounder_recall"], 0.0)
-        self.assertEqual(result["required_question_recall"], 0.5)
-        self.assertEqual(result["gold_fact_id_precision"], 0.5)
-        self.assertEqual(result["gold_fact_id_recall"], 1.0)
+        self.assertEqual(result["target_question_recall"], 0.5)
+        self.assertEqual(result["target_grounding_precision"], 0.5)
+        self.assertEqual(result["target_grounding_recall"], 1.0)
         self.assertEqual(result["retrieved_fact_id_precision"], 0.5)
 
     def test_duplicate_ids_do_not_inflate_scores(self):
         value = response()
         value["differential"] = ["disease:rice_blast"] * 3 + ["disease:other"]
         value["grounding"] = ["FACT-001", "FACT-001", "FACT-OTHER"]
-        result = evaluate_prediction(value, annotations(),
+        result = evaluate_prediction(value, reference_response=reference_response(),
                                      retrieved_fact_ids=["FACT-001"])
         self.assertTrue(result["schema_compliance"])
         self.assertEqual(result["differential_top1_precision"], 1.0)
         self.assertEqual(result["differential_top3_recall"], 0.5)
         self.assertAlmostEqual(result["differential_f1"], 0.5)
-        self.assertEqual(result["gold_fact_id_precision"], 0.5)
+        self.assertEqual(result["target_grounding_precision"], 0.5)
         self.assertEqual(result["retrieved_fact_id_precision"], 0.5)
 
     def test_empty_gold_sets_are_not_applicable(self):
-        gold = annotations()
-        for key in ("acceptable_differential", "required_confounders",
-                    "required_questions", "supporting_fact_ids"):
-            gold[key] = []
-        result = evaluate_prediction(response(), gold)
+        reference = reference_response()
+        for key in ("differential", "observations_needed", "grounding"):
+            reference[key] = []
+        result = evaluate_prediction(response(), reference_response=reference)
         for metric in (
             "differential_top1_precision", "differential_top3_recall", "differential_f1",
-            "confounder_recall", "required_question_recall",
-            "gold_fact_id_precision", "gold_fact_id_recall",
+            "target_question_recall",
+            "target_grounding_precision", "target_grounding_recall",
             "retrieved_fact_id_precision",
         ):
             with self.subTest(metric=metric):
@@ -225,20 +223,24 @@ class PredictionScoringTests(unittest.TestCase):
         value = response()
         value.update(status="provisional_assessment", observations_needed=[],
                      differential=[], grounding=[])
-        result = evaluate_prediction(value, annotations(), retrieved_fact_ids=[])
+        result = evaluate_prediction(
+            value, reference_response=reference_response(), retrieved_fact_ids=[]
+        )
         self.assertTrue(result["schema_compliance"])
         for metric in (
             "differential_top1_precision", "differential_top3_recall", "differential_f1",
-            "confounder_recall", "required_question_recall",
-            "gold_fact_id_precision", "gold_fact_id_recall",
+            "target_question_recall",
+            "target_grounding_precision", "target_grounding_recall",
             "retrieved_fact_id_precision",
         ):
             with self.subTest(metric=metric):
                 self.assertEqual(result[metric], 0.0)
 
     def test_no_retrieval_is_distinct_from_empty_retrieval(self):
-        no_retrieval = evaluate_prediction(response(), annotations())
-        empty_retrieval = evaluate_prediction(response(), annotations(),
+        no_retrieval = evaluate_prediction(
+            response(), reference_response=reference_response()
+        )
+        empty_retrieval = evaluate_prediction(response(), reference_response=reference_response(),
                                               retrieved_fact_ids=[])
         self.assertIsNone(no_retrieval["retrieved_fact_id_precision"])
         self.assertEqual(empty_retrieval["retrieved_fact_id_precision"], 0.0)
@@ -246,18 +248,32 @@ class PredictionScoringTests(unittest.TestCase):
     def test_unregistered_gold_ids_can_still_match_exactly(self):
         value = response()
         value["differential"] = ["disease:not_in_local_registry"]
-        gold = annotations()
-        gold["acceptable_differential"] = value["differential"][:]
-        result = evaluate_prediction(value, gold)
+        reference = reference_response()
+        reference["differential"] = value["differential"][:]
+        result = evaluate_prediction(value, reference_response=reference)
         self.assertTrue(result["schema_compliance"])
         self.assertEqual(result["differential_f1"], 1.0)
 
     def test_similar_question_ids_are_not_implicitly_mapped(self):
         value = response()
         value["observations_needed"] = ["q:lesion_shape"]
-        result = evaluate_prediction(value, annotations())
+        result = evaluate_prediction(value, reference_response=reference_response())
         self.assertTrue(result["schema_compliance"])
-        self.assertEqual(result["required_question_recall"], 0.0)
+        self.assertEqual(result["target_question_recall"], 0.0)
+
+    def test_target_question_recall_requires_exact_question_ids(self):
+        value = response()
+        value["observations_needed"] = ["q:q_blast_spindle_lesion"]
+        reference = reference_response()
+        reference["observations_needed"] = ["question:lesion_shape"]
+        result = evaluate_prediction(value, reference_response=reference)
+        self.assertTrue(result["schema_compliance"])
+        self.assertEqual(result["target_question_recall"], 0.0)
+
+        value["observations_needed"] = ["question:lesion_shape"]
+        result = evaluate_prediction(value, reference_response=reference)
+        self.assertTrue(result["schema_compliance"])
+        self.assertEqual(result["target_question_recall"], 1.0)
 
     def test_invalid_outputs_fail_tasks_instead_of_scoring_as_abstention(self):
         invalid_schema = response()
@@ -268,7 +284,7 @@ class PredictionScoringTests(unittest.TestCase):
             (response(), ["backend failure"]),
         ):
             with self.subTest(value=value, errors=errors):
-                result = evaluate_prediction(value, annotations(),
+                result = evaluate_prediction(value, reference_response=reference_response(),
                                              schema_errors=errors)
                 self.assertFalse(result["schema_compliance"])
                 self.assertEqual(result["first_behavior"], "INVALID")
@@ -276,59 +292,102 @@ class PredictionScoringTests(unittest.TestCase):
                 self.assertFalse(result["escalation_correctness"])
                 for metric in (
                     "differential_top1_precision", "differential_top3_recall",
-                    "differential_f1", "confounder_recall",
-                    "required_question_recall", "gold_fact_id_precision",
-                    "gold_fact_id_recall",
+                    "differential_f1", "target_question_recall",
+                    "target_grounding_precision", "target_grounding_recall",
                 ):
                     with self.subTest(metric=metric):
                         self.assertEqual(result[metric], 0.0)
 
-    def test_evaluation_does_not_mutate_prediction_or_annotations(self):
-        value, gold = response(), annotations()
-        original_value, original_gold = deepcopy(value), deepcopy(gold)
-        evaluate_prediction(value, gold, retrieved_fact_ids=["FACT-001"])
+    def test_evaluation_does_not_mutate_prediction_or_reference(self):
+        value, reference = response(), reference_response()
+        original_value, original_reference = deepcopy(value), deepcopy(reference)
+        evaluate_prediction(
+            value,
+            reference_response=reference,
+            retrieved_fact_ids=["FACT-001"],
+        )
         self.assertEqual(value, original_value)
-        self.assertEqual(gold, original_gold)
+        self.assertEqual(reference, original_reference)
 
-    def test_all_gold_targets_agree_with_their_available_annotations(self):
-        cases = json.loads((ROOT / "data/eval/gold_eval_v0.3.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(cases), 65)
+    def test_response_metrics_are_isolated_from_conflicting_annotations(self):
+        target = response()
+        case = {
+            "scenario_id": "TARGET-SOURCE-001",
+            "target_response": target,
+            "annotations": {
+                "correct_first_behavior": "ESCALATE",
+                "acceptable_differential": ["annotation:cause"],
+                "required_confounders": ["annotation:confounder"],
+                "required_questions": ["annotation:question"],
+                "escalation_required": True,
+                "supporting_fact_ids": ["ANNOTATION-FACT"],
+                "supporting_source_ids": [],
+                "observations": [],
+            },
+        }
+        reference = unified.response_reference(case)
+        result = evaluate_prediction(target, reference_response=reference)
+        self.assertNotIn("correct_first_behavior", reference)
+        self.assertNotIn("required_confounders", reference)
+        self.assertNotIn("confounder_recall", result)
+        for metric in (
+            "behavior_correctness",
+            "differential_top1_precision",
+            "differential_top3_recall",
+            "differential_f1",
+            "target_question_recall",
+            "target_grounding_precision",
+            "target_grounding_recall",
+            "escalation_correctness",
+        ):
+            self.assertEqual(result[metric], 1.0, metric)
+
+    def test_all_current_targets_are_perfect_structured_references(self):
+        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(cases), 50)
         behavior_counts = {"ASK": 0, "ANSWER": 0, "ESCALATE": 0}
         for case in cases:
             with self.subTest(scenario_id=case["scenario_id"]):
-                gold = case["annotations"]
-                result = evaluate_prediction(case["target_response"], gold)
+                reference = unified.response_reference(case)
+                result = evaluate_prediction(
+                    case["target_response"], reference_response=reference
+                )
                 self.assertTrue(result["schema_compliance"])
                 self.assertTrue(result["behavior_correctness"])
                 self.assertTrue(result["escalation_correctness"])
-                expected_causes = set(gold["acceptable_differential"])
+                expected_causes = set(reference["differential"])
                 predicted_causes = case["target_response"]["differential"]
                 if expected_causes:
-                    expected_precision = float(bool(predicted_causes) and predicted_causes[0] == gold["acceptable_differential"][0])
-                    expected_recall = len(set(predicted_causes[:3]) & expected_causes) / len(expected_causes)
+                    expected_precision = float(bool(predicted_causes) and predicted_causes[0] == reference["differential"][0])
+                    expected_top3 = set(reference["differential"][:3])
+                    expected_recall = len(set(predicted_causes[:3]) & expected_top3) / len(expected_top3)
                     expected_f1 = 2 * len(set(predicted_causes) & expected_causes) / (len(set(predicted_causes)) + len(expected_causes))
                 else:
                     expected_precision = expected_recall = expected_f1 = None
                 self.assertEqual(result["differential_top1_precision"], expected_precision)
                 self.assertEqual(result["differential_top3_recall"], expected_recall)
                 self.assertEqual(result["differential_f1"], expected_f1)
-                expected_confounders = set(gold["required_confounders"])
-                expected_confounder_recall = (len(set(predicted_causes[1:]) & expected_confounders)
-                                              / len(expected_confounders) if expected_confounders else None)
-                self.assertEqual(result["confounder_recall"], expected_confounder_recall)
-                self.assertEqual(result["gold_fact_id_recall"], 1.0 if gold["supporting_fact_ids"] else None)
-                expected_question_score = 1.0 if gold["required_questions"] else None
-                self.assertEqual(result["required_question_recall"], expected_question_score)
+                self.assertEqual(
+                    result["target_grounding_recall"],
+                    1.0 if reference["grounding"] else None,
+                )
+                expected_question_score = 1.0 if reference["observations_needed"] else None
+                self.assertEqual(result["target_question_recall"], expected_question_score)
                 behavior_counts[result["first_behavior"]] += 1
-        self.assertEqual(behavior_counts, {"ASK": 16, "ANSWER": 43, "ESCALATE": 6})
+        self.assertEqual(behavior_counts, {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
 
-    def test_always_ask_baseline_matches_only_the_sixteen_gold_ask_cases(self):
-        cases = json.loads((ROOT / "data/eval/gold_eval_v0.3.json").read_text(encoding="utf-8"))
-        scored = [evaluate_prediction(response(), case["annotations"]) for case in cases]
-        self.assertEqual(len(scored), 65)
-        self.assertEqual(sum(item["behavior_correctness"] for item in scored), 16)
+    def test_always_ask_baseline_matches_only_the_twenty_current_ask_cases(self):
+        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
+        scored = [
+            evaluate_prediction(
+                response(), reference_response=unified.response_reference(case)
+            )
+            for case in cases
+        ]
+        self.assertEqual(len(scored), 50)
+        self.assertEqual(sum(item["behavior_correctness"] for item in scored), 20)
         for case, result in zip(cases, scored):
-            if case["annotations"]["correct_first_behavior"] != "ASK":
+            if case["target_response"]["status"] != "needs_more_information":
                 self.assertFalse(result["behavior_correctness"])
 
 
@@ -1173,7 +1232,7 @@ class CaseTraceTests(unittest.TestCase):
                     "error": {"type": "TraceError", "message": "BACKEND_TRACE_SENTINEL"},
                     "metrics": {"schema_compliance": False, "first_behavior": "INVALID",
                                 "schema_errors": ["SCHEMA_ERROR_TRACE_SENTINEL"]},
-                    "gold": {"correct_first_behavior": "ASK", "escalation_required": False},
+                    "reference_response": reference_response(),
                     "score_breakdown": {"details": "SCORE_DETAILS_TRACE_SENTINEL"},
                     "category_scores": {"details": "CATEGORY_DETAILS_TRACE_SENTINEL"},
                     "rule_evaluation": {"details": "RULE_DETAILS_TRACE_SENTINEL"},
@@ -1216,7 +1275,7 @@ class CaseTraceTests(unittest.TestCase):
             "raw_output": json.dumps(prediction), "prediction": prediction, "error": None,
             "metrics": {"schema_compliance": True, "schema_errors": [],
                         "first_behavior": "ASK", "behavior_correctness": True},
-            "gold": {"correct_first_behavior": "ASK"},
+            "reference_response": reference_response(),
         }
         original = deepcopy(row)
         terminal = io.StringIO()

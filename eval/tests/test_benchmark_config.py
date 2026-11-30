@@ -54,7 +54,10 @@ class BenchmarkSelectionTests(unittest.TestCase):
         self.assertEqual({case["origin"] for case in cases}, {"sme_authored"})
         self.assertEqual(benchmark["source_origin"], "sme_authored")
         self.assertEqual(benchmark["first_behavior_counts"],
-                         dict(Counter(case["annotations"]["correct_first_behavior"] for case in cases)))
+                         dict(Counter(
+                             unified.STATUS_TO_BEHAVIOR[case["target_response"]["status"]]
+                             for case in cases
+                         )))
         self.assertEqual(benchmark["first_behavior_counts"], {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
         unified.validate_benchmark_metadata(benchmark, cases)
 
@@ -71,9 +74,9 @@ class BenchmarkSelectionTests(unittest.TestCase):
             occurrences = len(current["annotations"][field]) + len(legacy["annotations"][field])
             current["annotations"][field].append(missing_id)
             expected_coverage[key] = {
-                "unique_gold_ids": len(known) + 1,
+                "unique_annotation_ids": len(known) + 1,
                 "covered_unique_ids": len(known),
-                "gold_id_occurrences": occurrences + 1,
+                "annotation_id_occurrences": occurrences + 1,
                 "covered_occurrences": occurrences,
                 "missing_ids": [missing_id],
             }
@@ -110,7 +113,8 @@ class BenchmarkMetadataTests(unittest.TestCase):
     def setUp(self):
         self.cases = deepcopy(unified.load_cases(DATASET)[:2])
         self.behavior_counts = dict(Counter(
-            case["annotations"]["correct_first_behavior"] for case in self.cases
+            unified.STATUS_TO_BEHAVIOR[case["target_response"]["status"]]
+            for case in self.cases
         ))
 
     def test_optional_metadata_and_custom_slices_are_not_inferred_from_ids(self):
@@ -176,7 +180,8 @@ class BenchmarkRunTests(unittest.TestCase):
                 "schema_version": DEFAULT_SCHEMA_VERSION,
                 "total_cases": 2,
                 "first_behavior_counts": dict(Counter(
-                    case["annotations"]["correct_first_behavior"] for case in cases
+                    unified.STATUS_TO_BEHAVIOR[case["target_response"]["status"]]
+                    for case in cases
                 )),
                 "slices": {"custom_group_count": 2},
             }

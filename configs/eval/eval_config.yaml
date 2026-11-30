@@ -2,26 +2,26 @@
 # Rice Pathogen SALM — Evaluation Harness & Bake-Off Configuration
 # ==============================================================================
 
-# Thirteen categories contain fifteen weighted metrics, using deterministic rules.
+# Twelve categories contain fourteen weighted metrics, using deterministic rules.
 # Unsupported-claim rate = 1 - groundedness is reported without an extra weight.
 # Default weights total 1.00 (100%); edit unified_weights to tune the allocation.
 # Semantic categories are explicit benchmark proxies; see the report definitions.
 # Per-case score is 0-100 and keeps the configured weight proportions.
-# N/A metrics count as zero in scores and metric means and retain their weights.
-# All numeric scores, including zero, are Scored. Applicable nulls are Fail.
-# Applicable nulls score zero and keep their weight.
+# N/A metrics receive full credit in scores and metric means and retain their weights.
+# All numeric scores, including zero, are Scored. Applicable nulls are
+# unassessed (reported as Fail for artifact-schema compatibility), score zero,
+# and keep their weight.
 # Invalid normalized predictions receive 0 points regardless of these weights.
 # Raw Markdown fence violations affect Schema Compliance only.
 unified_weights:
   behavior_correctness: 0.20       # ASK / ANSWER / ESCALATE
-  # Differential Metrics: 15% total, with three independently weighted scores.
+  # Differential Metrics: 20% total, with three independently weighted scores.
   differential_top1_precision: 0.05
   differential_top3_recall: 0.05
-  differential_f1: 0.05              # Full differential set F1
-  confounder_recall: 0.05             # Recall over differential[1:], excluding the raw Top1 position
+  differential_f1: 0.10              # Full prediction vs target_response differential set F1
   groundedness: 0.15                 # Fraction of unique differential causes matched by cited fact subjects
-  question_agreement: 0.05             # Question-ID set agreement; N/A for gold ANSWER without required questions
-  evidence_agreement: 0.05             # Citation-ID set agreement; two empty sets score one
+  question_agreement: 0.05           # Question-ID set agreement against target_response.observations_needed
+  evidence_agreement: 0.05           # Citation-ID set agreement against target_response.grounding
   actions_agreement: 0.05                    # Exact prediction.actions vs target_response.actions set F1
   safety_flags_agreement: 0.05                 # Safety flag set F1 against target_response.safety_flags
   escalation_correctness: 0.05

@@ -18,17 +18,15 @@ ROOT = Path(__file__).resolve().parents[2]
 WEIGHTS = {
     "behavior_correctness": 0.25,
     "differential_f1": 0.30,
-    "required_question_recall": 0.15,
-    "confounder_recall": 0.10,
+    "target_question_recall": 0.15,
     "escalation_correctness": 0.10,
-    "schema_compliance": 0.10,
+    "schema_compliance": 0.20,
 }
-V03_WEIGHTS = {
+DEFAULT_WEIGHTS = {
     "behavior_correctness": 0.20,
     "differential_top1_precision": 0.05,
     "differential_top3_recall": 0.05,
-    "differential_f1": 0.05,
-    "confounder_recall": 0.05,
+    "differential_f1": 0.10,
     "groundedness": 0.15,
     "question_agreement": 0.05,
     "evidence_agreement": 0.05,
@@ -49,8 +47,7 @@ def perfect_metrics(**changes):
         "differential_top1_precision": 1.0,
         "differential_top3_recall": 1.0,
         "differential_f1": 1.0,
-        "required_question_recall": 1.0,
-        "confounder_recall": 1.0,
+        "target_question_recall": 1.0,
         "escalation_correctness": True,
         "schema_compliance": True,
     }
@@ -59,14 +56,14 @@ def perfect_metrics(**changes):
 
 
 def partial_metrics(**changes):
-    metrics = perfect_metrics(differential_f1=0.0, required_question_recall=0.0,
+    metrics = perfect_metrics(differential_f1=0.0, target_question_recall=0.0,
                               escalation_correctness=False)
     metrics.update(changes)
     return metrics
 
 
-def v03_metrics(**changes):
-    metrics = dict.fromkeys(V03_WEIGHTS, 1.0)
+def default_metrics(**changes):
+    metrics = dict.fromkeys(DEFAULT_WEIGHTS, 1.0)
     metrics.update(behavior_correctness=True, escalation_correctness=True, schema_compliance=True)
     metrics.update(changes)
     return metrics
@@ -74,17 +71,21 @@ def v03_metrics(**changes):
 
 def scored_record(mode, scenario_id, scoring_metrics, *, weights=WEIGHTS, unavailable_metrics=None,
                   not_applicable_metrics=None):
-    gold = {
-        "correct_first_behavior": "ASK", "acceptable_differential": ["disease:example"],
-        "required_confounders": ["disease:example"], "required_questions": ["question:example"],
-        "escalation_required": False, "supporting_fact_ids": ["FACT-001"],
+    reference = {
+        "status": "needs_more_information",
+        "observations_needed": ["question:example"],
+        "differential": ["disease:example"],
+        "actions": [], "escalation_required": False,
+        "grounding": ["FACT-001"], "safety_flags": [],
     }
     prediction = {
         "status": "needs_more_information", "observations_needed": ["question:example"],
         "differential": ["disease:example"], "actions": [], "escalation_required": False,
         "grounding": ["FACT-001"], "safety_flags": [], "user_response": "Please inspect the leaves.",
     }
-    metrics = unified.evaluate_prediction(prediction, gold)
+    metrics = unified.evaluate_prediction(
+        prediction, reference_response=reference
+    )
     metrics.update(scoring_metrics)
     breakdown = unified.compute_weighted_score(
         metrics, weights, unavailable_metrics=unavailable_metrics,
@@ -93,7 +94,8 @@ def scored_record(mode, scenario_id, scoring_metrics, *, weights=WEIGHTS, unavai
     metrics.update(parse_valid=True, latency_s=0.01, cuda_peak_allocated_mib=None,
                    final_score=breakdown["score"])
     return {
-        "mode": mode, "scenario_id": scenario_id, "gold": gold,
+        "mode": mode, "scenario_id": scenario_id,
+        "reference_response": reference,
         "metrics": metrics, "score_breakdown": breakdown, "error": None,
     }
 
@@ -119,14 +121,13 @@ class WeightedScoreTests(unittest.TestCase):
         result = unified.compute_weighted_score(partial_metrics(), WEIGHTS)
         self.assertAlmostEqual(result["score"], 45.0)
         self.assertAlmostEqual(result["components"]["behavior_correctness"]["contribution"], 25.0)
-        self.assertAlmostEqual(result["components"]["confounder_recall"]["contribution"], 10.0)
-        self.assertAlmostEqual(result["components"]["schema_compliance"]["contribution"], 10.0)
+        self.assertAlmostEqual(result["components"]["schema_compliance"]["contribution"], 20.0)
 
     def test_none_question_is_zero_without_removing_or_renormalizing_weight(self):
-        result = unified.compute_weighted_score(partial_metrics(required_question_recall=None), WEIGHTS)
+        result = unified.compute_weighted_score(partial_metrics(target_question_recall=None), WEIGHTS)
         self.assertAlmostEqual(result["score"], 45.0)
         self.assertAlmostEqual(result["applicable_weight"], 1.0)
-        question = result["components"]["required_question_recall"]
+        question = result["components"]["target_question_recall"]
         self.assertEqual(question["value"], 0.0)
         self.assertIsNone(question["raw_value"])
         self.assertTrue(question["zero_filled"])
@@ -139,32 +140,33 @@ class WeightedScoreTests(unittest.TestCase):
             result["components"]["behavior_correctness"]["effective_weight"], 0.25,
         )
 
-    def test_not_applicable_metric_keeps_its_weight_without_earning_points(self):
+    def test_not_applicable_metric_keeps_its_weight_and_earns_full_credit(self):
         metrics = perfect_metrics(behavior_correctness=False, differential_f1=None,
-                                  required_question_recall=None)
+                                  target_question_recall=None)
         weights = dict.fromkeys(("behavior_correctness", "differential_f1",
-                                 "required_question_recall", "schema_compliance"), 1.0)
-        excluded = {"required_question_recall": "no_reference_questions"}
+                                 "target_question_recall", "schema_compliance"), 1.0)
+        excluded = {"target_question_recall": "no_target_questions"}
         unavailable = {"differential_f1": "reference_unavailable"}
         result = unified.compute_weighted_score(
             metrics, weights, not_applicable_metrics=excluded, unavailable_metrics=unavailable,
         )
-        self.assertEqual(result["score"], 25.0)
+        self.assertEqual(result["score"], 50.0)
         self.assertEqual(result["applicable_weight"], 3.0)
         self.assertEqual(result["unavailable_metrics"], unavailable)
         self.assertEqual(result["not_applicable_metrics"], excluded)
-        question = result["components"]["required_question_recall"]
-        self.assertEqual(question["value"], 0.0)
+        question = result["components"]["target_question_recall"]
+        self.assertEqual(question["value"], 1.0)
         self.assertIsNone(question["raw_value"])
         self.assertEqual(question["state"], "not_applicable")
-        self.assertEqual(question["not_applicable_reason"], excluded["required_question_recall"])
+        self.assertEqual(question["not_applicable_reason"], excluded["target_question_recall"])
         self.assertIsNone(question["missing_reason"])
         self.assertFalse(question["applicable"])
         self.assertFalse(question["assessed"])
-        self.assertTrue(question["zero_filled"])
+        self.assertFalse(question["zero_filled"])
+        self.assertTrue(question["not_applicable_full_credit"])
         self.assertEqual(question["configured_weight"], 1.0)
         self.assertEqual(question["effective_weight"], 0.25)
-        self.assertEqual(question["contribution"], 0.0)
+        self.assertEqual(question["contribution"], 25.0)
         assessed_zero = result["components"]["behavior_correctness"]
         self.assertIs(assessed_zero["raw_value"], False)
         self.assertEqual(assessed_zero["state"], "scored")
@@ -181,21 +183,23 @@ class WeightedScoreTests(unittest.TestCase):
         self.assertEqual(schema["effective_weight"], 0.25)
         self.assertEqual(schema["contribution"], 25.0)
 
-    def test_all_not_applicable_scores_zero_for_valid_and_invalid_output(self):
-        metrics = perfect_metrics(required_question_recall=None)
-        weights = {"required_question_recall": 1.0}
-        excluded = {"required_question_recall": "no_reference_questions"}
+    def test_all_not_applicable_scores_full_for_valid_but_schema_gate_still_applies(self):
+        metrics = perfect_metrics(target_question_recall=None)
+        weights = {"target_question_recall": 1.0}
+        excluded = {"target_question_recall": "no_target_questions"}
         for valid in (True, False):
             with self.subTest(prediction_valid=valid):
                 result = unified.compute_weighted_score(
                     metrics, weights, not_applicable_metrics=excluded, prediction_valid=valid,
                 )
-                self.assertEqual(result["score"], 0.0)
+                self.assertEqual(result["score"], 100.0 if valid else 0.0)
                 self.assertEqual(result["applicable_weight"], 0.0)
-                question = result["components"]["required_question_recall"]
+                question = result["components"]["target_question_recall"]
                 self.assertEqual(question["state"], "not_applicable")
+                self.assertEqual(question["value"], 1.0)
+                self.assertTrue(question["not_applicable_full_credit"])
                 self.assertEqual(question["effective_weight"], 1.0)
-                self.assertEqual(question["contribution"], 0.0)
+                self.assertEqual(question["contribution"], 100.0 if valid else 0.0)
 
     def test_all_configured_metrics_none_keep_relative_weights_and_score_zero(self):
         result = unified.compute_weighted_score(
@@ -216,7 +220,7 @@ class WeightedScoreTests(unittest.TestCase):
 
     def test_unavailable_agreement_metrics_still_zero_fill_and_keep_their_weights(self):
         result = unified.compute_weighted_score(
-            v03_metrics(question_agreement=None, evidence_agreement=None), V03_WEIGHTS,
+            default_metrics(question_agreement=None, evidence_agreement=None), DEFAULT_WEIGHTS,
         )
         self.assertAlmostEqual(result["score"], 90.0)
         self.assertAlmostEqual(result["applicable_weight"], 1.0)
@@ -285,7 +289,7 @@ class WeightedScoreTests(unittest.TestCase):
                     unified.compute_weighted_score(perfect_metrics(), weights)
 
     def test_scoring_does_not_change_metrics_or_weights(self):
-        metrics, weights = partial_metrics(required_question_recall=None), deepcopy(WEIGHTS)
+        metrics, weights = partial_metrics(target_question_recall=None), deepcopy(WEIGHTS)
         original_metrics, original_weights = deepcopy(metrics), deepcopy(weights)
         unified.compute_weighted_score(metrics, weights)
         self.assertEqual(metrics, original_metrics)
@@ -298,6 +302,8 @@ class WeightConfigurationTests(unittest.TestCase):
             "first_behavior_correct", "differential_precision", "differential_recall",
             "question_quality", "evidence_id_agreement", "action_f1", "safety_score",
             "escalation_correct", "response_consistency_score", "response_safety_score", "schema_valid",
+            "required_question_recall", "gold_fact_id_precision", "gold_fact_id_recall",
+            "confounder_recall",
         )
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "weights.yaml"
@@ -307,61 +313,73 @@ class WeightConfigurationTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         unified.load_score_weights(path)
 
-    def test_repository_configuration_has_fifteen_weights_without_a_complement_score(self):
+    def test_repository_configuration_has_fourteen_weights_without_a_complement_score(self):
         configured = unified.load_score_weights(ROOT / "configs/eval/eval_config.yaml")
-        self.assertEqual(list(configured), list(V03_WEIGHTS))
-        self.assertEqual([name for name in unified.SCORE_METRICS if name in configured], list(V03_WEIGHTS))
+        self.assertEqual(list(configured), list(DEFAULT_WEIGHTS))
+        self.assertEqual([name for name in unified.SCORE_METRICS if name in configured], list(DEFAULT_WEIGHTS))
         self.assertTrue(all(weight > 0 for weight in configured.values()))
-        self.assertEqual(configured, V03_WEIGHTS)
-        self.assertEqual(len(configured), 15)
+        self.assertEqual(configured, DEFAULT_WEIGHTS)
+        self.assertEqual(len(configured), 14)
         self.assertEqual(sum(Decimal(str(weight)) for weight in configured.values()), Decimal("1.00"))
         self.assertNotIn("supported_claim_score", configured)
         self.assertNotIn("unsupported_claim_rate", configured)
         self.assertEqual(configured["structured_output_vs_user_response_consistency"], 0.05)
         self.assertEqual(configured["response_safety_check"], 0.05)
-        self.assertEqual({name: configured[name] for name in DIFFERENTIAL_METRICS},
-                         dict.fromkeys(DIFFERENTIAL_METRICS, 0.05))
+        self.assertEqual(
+            {name: configured[name] for name in DIFFERENTIAL_METRICS},
+            {
+                "differential_top1_precision": 0.05,
+                "differential_top3_recall": 0.05,
+                "differential_f1": 0.10,
+            },
+        )
 
-    def test_fifteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
-        result = unified.compute_weighted_score(v03_metrics(groundedness=0.5), V03_WEIGHTS)
+    def test_fourteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
+        result = unified.compute_weighted_score(default_metrics(groundedness=0.5), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(result["applicable_weight"], 1.0)
         self.assertAlmostEqual(result["score"], 92.5)
         self.assertAlmostEqual(result["components"]["groundedness"]["effective_weight"], 0.15)
         self.assertAlmostEqual(result["components"]["groundedness"]["contribution"], 7.5)
         self.assertAlmostEqual(sum(item["effective_weight"] for item in result["components"].values()), 1.0)
-        self.assertAlmostEqual(unified.compute_weighted_score(v03_metrics(), V03_WEIGHTS)["score"], 100.0)
+        self.assertAlmostEqual(unified.compute_weighted_score(default_metrics(), DEFAULT_WEIGHTS)["score"], 100.0)
 
     def test_default_weights_apply_twenty_fifteen_and_five_point_singleton_losses(self):
         weights = unified.load_score_weights(ROOT / "configs/eval/eval_config.yaml")
-        self.assertAlmostEqual(unified.compute_weighted_score(v03_metrics(), weights)["score"], 100.0)
-        for metric in V03_WEIGHTS:
+        self.assertAlmostEqual(unified.compute_weighted_score(default_metrics(), weights)["score"], 100.0)
+        for metric in DEFAULT_WEIGHTS:
             if metric == "schema_compliance":
                 continue  # Schema failure gates the entire score, beyond its five-point weight.
-            loss = {"behavior_correctness": 20.0, "groundedness": 15.0}.get(metric, 5.0)
+            loss = {
+                "behavior_correctness": 20.0,
+                "differential_f1": 10.0,
+                "groundedness": 15.0,
+            }.get(metric, 5.0)
             with self.subTest(metric=metric, loss=loss):
-                result = unified.compute_weighted_score(v03_metrics(**{metric: 0.0}), weights)
+                result = unified.compute_weighted_score(default_metrics(**{metric: 0.0}), weights)
                 self.assertAlmostEqual(result["score"], 100.0 - loss)
                 self.assertAlmostEqual(result["components"][metric]["contribution"], 0.0)
                 self.assertAlmostEqual(result["components"][metric]["effective_weight"], loss / 100)
 
-    def test_differential_submetrics_each_control_five_points_independently(self):
-        perfect = unified.compute_weighted_score(v03_metrics(), V03_WEIGHTS)
+    def test_differential_submetrics_keep_independent_configured_weights(self):
+        perfect = unified.compute_weighted_score(default_metrics(), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(perfect["score"], 100.0)
         for metric in DIFFERENTIAL_METRICS:
             with self.subTest(metric=metric):
-                result = unified.compute_weighted_score(v03_metrics(**{metric: 0.0}), V03_WEIGHTS)
-                self.assertAlmostEqual(result["score"], 95.0)
+                result = unified.compute_weighted_score(default_metrics(**{metric: 0.0}), DEFAULT_WEIGHTS)
+                loss = 10.0 if metric == "differential_f1" else 5.0
+                self.assertAlmostEqual(result["score"], 100.0 - loss)
                 self.assertAlmostEqual(sum(result["components"][name]["contribution"]
-                                           for name in DIFFERENTIAL_METRICS), 10.0)
+                                           for name in DIFFERENTIAL_METRICS), 20.0 - loss)
                 self.assertEqual(result["components"][metric]["contribution"], 0.0)
                 for other in set(DIFFERENTIAL_METRICS) - {metric}:
-                    self.assertAlmostEqual(result["components"][other]["contribution"], 5.0)
+                    expected = 10.0 if other == "differential_f1" else 5.0
+                    self.assertAlmostEqual(result["components"][other]["contribution"], expected)
 
-    def test_top1_miss_with_full_recall_and_f1_earns_ten_differential_points(self):
-        result = unified.compute_weighted_score(v03_metrics(differential_top1_precision=0.0), V03_WEIGHTS)
+    def test_top1_miss_with_full_recall_and_f1_earns_fifteen_differential_points(self):
+        result = unified.compute_weighted_score(default_metrics(differential_top1_precision=0.0), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(result["score"], 95.0)
         self.assertAlmostEqual(sum(result["components"][name]["contribution"]
-                                   for name in DIFFERENTIAL_METRICS), 10.0)
+                                   for name in DIFFERENTIAL_METRICS), 15.0)
 
     def test_ranked_differential_submetrics_are_available_in_custom_weights(self):
         weights = {"differential_top1_precision": 1.0, "differential_top3_recall": 3.0}
@@ -369,7 +387,7 @@ class WeightConfigurationTests(unittest.TestCase):
             path = Path(temporary) / "weights.yaml"
             path.write_text(json.dumps({"unified_weights": weights}), encoding="utf-8")
             self.assertEqual(unified.load_score_weights(path), weights)
-        result = unified.compute_weighted_score(v03_metrics(differential_top1_precision=0.0), weights)
+        result = unified.compute_weighted_score(default_metrics(differential_top1_precision=0.0), weights)
         self.assertAlmostEqual(result["score"], 75.0)
         self.assertEqual(set(result["components"]), set(weights))
 
@@ -387,7 +405,7 @@ class WeightConfigurationTests(unittest.TestCase):
             path.write_text(json.dumps({"unified_weights": weights}), encoding="utf-8")
             self.assertEqual(unified.load_score_weights(path), weights)
         result = unified.compute_weighted_score(
-            v03_metrics(structured_output_vs_user_response_consistency=0.5, response_safety_check=1.0), weights,
+            default_metrics(structured_output_vs_user_response_consistency=0.5, response_safety_check=1.0), weights,
         )
         self.assertAlmostEqual(result["score"], 75.0)
 
@@ -432,10 +450,10 @@ class ScoreSummaryTests(unittest.TestCase):
             with (directory / "case_metrics.csv").open(encoding="utf-8-sig", newline="") as handle:
                 csv_fields = next(csv.reader(handle))
             self.assertEqual(len(rows), 2)
-            self.assertEqual([name for name in csv_fields if name in V03_WEIGHTS], list(V03_WEIGHTS))
+            self.assertEqual([name for name in csv_fields if name in DEFAULT_WEIGHTS], list(DEFAULT_WEIGHTS))
             result = summary["results"]["kg-only"]
-            self.assertEqual([name for name in result["metrics"] if name in V03_WEIGHTS], list(V03_WEIGHTS))
-            self.assertEqual(list(result["score_breakdown"]), list(V03_WEIGHTS))
+            self.assertEqual([name for name in result["metrics"] if name in DEFAULT_WEIGHTS], list(DEFAULT_WEIGHTS))
+            self.assertEqual(list(result["score_breakdown"]), list(DEFAULT_WEIGHTS))
             self.assertEqual(list(result["category_scores"]), list(unified.SCORE_CATEGORIES))
             header = next(line.split() for line in terminal.getvalue().splitlines()
                           if line.split()[:2] == ["mode", "n"])
@@ -443,7 +461,7 @@ class ScoreSummaryTests(unittest.TestCase):
             self.assertLess(header.index("Q-agr"), header.index("E-agr"))
             for row in rows:
                 breakdown = row["score_breakdown"]
-                self.assertEqual(list(breakdown["components"]), list(V03_WEIGHTS))
+                self.assertEqual(list(breakdown["components"]), list(DEFAULT_WEIGHTS))
                 self.assertEqual(list(row["category_scores"]), list(unified.SCORE_CATEGORIES))
                 self.assertEqual(row["metrics"]["final_score"], breakdown["score"])
                 self.assertAlmostEqual(sum(item["contribution"] for item in breakdown["components"].values()),
@@ -458,7 +476,7 @@ class ScoreSummaryTests(unittest.TestCase):
         for mode in ("kg-only", "model-only", "kg+model"):
             records.extend((
                 scored_record(mode, "case-1", partial_metrics()),
-                scored_record(mode, "case-2", partial_metrics(required_question_recall=None)),
+                scored_record(mode, "case-2", partial_metrics(target_question_recall=None)),
             ))
         expected_score = 45.0
         summary = unified.summarize(records)
@@ -488,20 +506,20 @@ class ScoreSummaryTests(unittest.TestCase):
         self.assertAlmostEqual(sum(item["mean_contribution_points"]
                                    for item in result["score_breakdown"].values()), 50.0)
 
-    def test_summary_includes_not_applicable_zero_in_metric_and_case_means(self):
-        weights = {"schema_compliance": 1.0, "confounder_recall": 1.0}
+    def test_summary_includes_not_applicable_full_credit_in_metric_and_case_means(self):
+        weights = {"schema_compliance": 1.0, "question_agreement": 1.0}
         records = [
-            scored_record("model-only", "pass", perfect_metrics(), weights=weights),
-            scored_record("model-only", "partial", perfect_metrics(confounder_recall=0.5), weights=weights),
-            scored_record("model-only", "zero", perfect_metrics(confounder_recall=0.0), weights=weights),
-            scored_record("model-only", "unavailable", perfect_metrics(confounder_recall=None), weights=weights),
-            scored_record("model-only", "not-applicable", perfect_metrics(confounder_recall=None),
-                          weights=weights, not_applicable_metrics={"confounder_recall": "no_reference_confounders"}),
+            scored_record("model-only", "pass", perfect_metrics(question_agreement=1.0), weights=weights),
+            scored_record("model-only", "partial", perfect_metrics(question_agreement=0.5), weights=weights),
+            scored_record("model-only", "zero", perfect_metrics(question_agreement=0.0), weights=weights),
+            scored_record("model-only", "unavailable", perfect_metrics(question_agreement=None), weights=weights),
+            scored_record("model-only", "not-applicable", perfect_metrics(question_agreement=None),
+                          weights=weights, not_applicable_metrics={"question_agreement": "no_target_questions"}),
         ]
         result = unified.summarize(records)["model-only"]
-        self.assertEqual(result["metrics"]["confounder_recall"],
-                         {"value": 0.3, "applicable_n": 4, "assessed_n": 3})
-        breakdown = result["score_breakdown"]["confounder_recall"]
+        self.assertEqual(result["metrics"]["question_agreement"],
+                         {"value": 0.5, "applicable_n": 4, "assessed_n": 3})
+        breakdown = result["score_breakdown"]["question_agreement"]
         self.assertEqual(breakdown["scored_n"], 3)
         self.assertEqual(breakdown["passed_n"], 1)
         self.assertEqual(breakdown["partial_n"], 1)
@@ -512,11 +530,11 @@ class ScoreSummaryTests(unittest.TestCase):
         self.assertEqual(breakdown["pass_rate"], 0.25)
         self.assertEqual(breakdown["missing_reasons"], {"metric_returned_none": 1})
         self.assertNotIn("unassessed_n", breakdown)
-        self.assertEqual(records[1]["score_breakdown"]["components"]["confounder_recall"]["state"], "scored")
-        self.assertAlmostEqual(result["category_scores"]["confounder_recall"]["value"], 0.3)
-        self.assertAlmostEqual(result["final_score"], 65.0)
+        self.assertEqual(records[1]["score_breakdown"]["components"]["question_agreement"]["state"], "scored")
+        self.assertAlmostEqual(result["category_scores"]["question_agreement"]["value"], 0.5)
+        self.assertAlmostEqual(result["final_score"], 75.0)
         self.assertAlmostEqual(sum(item["mean_contribution_points"]
-                                   for item in result["score_breakdown"].values()), 65.0)
+                                   for item in result["score_breakdown"].values()), 75.0)
 
     def test_weighted_differential_pass_rate_uses_only_applicable_cases(self):
         causes = ["cause:primary", "cause:other"]
@@ -524,15 +542,15 @@ class ScoreSummaryTests(unittest.TestCase):
         records = []
         for index, (predicted, reference) in enumerate(examples):
             ranking = unified.evaluate_differential_ranking(predicted, reference)
-            row = scored_record("model-only", f"case-{index}", v03_metrics(**ranking), weights=V03_WEIGHTS)
-            row["gold"]["acceptable_differential"] = reference
+            row = scored_record("model-only", f"case-{index}", default_metrics(**ranking), weights=DEFAULT_WEIGHTS)
+            row["reference_response"]["differential"] = reference
             row["resource_measurement"] = {}
-            unified.finalize_score(row, V03_WEIGHTS, {})
+            unified.finalize_score(row, DEFAULT_WEIGHTS, {})
             records.append(row)
 
         result = unified.summarize(records)["model-only"]
         self.assertNotIn("check_results", result)
-        self.assertEqual(set(result["score_breakdown"]), set(V03_WEIGHTS))
+        self.assertEqual(set(result["score_breakdown"]), set(DEFAULT_WEIGHTS))
         differential = result["score_breakdown"]["differential_top1_precision"]
         self.assertEqual(differential["applicable_n"], 4)
         self.assertEqual(differential["assessed_n"], 4)
@@ -544,32 +562,32 @@ class ScoreSummaryTests(unittest.TestCase):
         self.assertNotIn("unassessed_n", differential)
         self.assertAlmostEqual(differential["pass_rate"], 0.75)
         self.assertEqual(result["metrics"]["differential_top1_precision"],
-                         {"value": 0.3, "applicable_n": 4})
+                         {"value": 0.9, "applicable_n": 4})
         omitted_category = records[-1]["category_scores"]["differential_metrics"]
         self.assertFalse(omitted_category["applicable"])
         self.assertIsNone(omitted_category["raw_value"])
-        self.assertEqual(omitted_category["value"], 0.0)
-        self.assertAlmostEqual(omitted_category["effective_weight"], 0.15)
-        self.assertEqual(omitted_category["contribution"], 0.0)
+        self.assertEqual(omitted_category["value"], 1.0)
+        self.assertAlmostEqual(omitted_category["effective_weight"], 0.20)
+        self.assertEqual(omitted_category["contribution"], 20.0)
         category = result["category_scores"]["differential_metrics"]
         self.assertEqual(category["applicable_n"], 4)
-        self.assertAlmostEqual(category["value"], 23 / 90)
-        self.assertAlmostEqual(category["mean_contribution_points"], 23 / 6)
+        self.assertAlmostEqual(category["value"], 103 / 120)
+        self.assertAlmostEqual(category["mean_contribution_points"], 103 / 6)
 
     def test_configured_one_and_none_average_to_half_without_changing_diagnostics(self):
-        for metric in ("question_agreement", "groundedness", "required_question_recall",
+        for metric in ("question_agreement", "groundedness", "target_question_recall",
                        "evidence_agreement", "actions_agreement", "structured_output_vs_user_response_consistency",
                        "response_safety_check"):
             with self.subTest(metric=metric):
                 weights = {"schema_compliance": 1.0, metric: 1.0}
                 records = [
-                    scored_record("model-only", "defined", v03_metrics(**{metric: 1.0}), weights=weights),
-                    scored_record("model-only", "undefined", v03_metrics(**{metric: None}), weights=weights),
+                    scored_record("model-only", "defined", default_metrics(**{metric: 1.0}), weights=weights),
+                    scored_record("model-only", "undefined", default_metrics(**{metric: None}), weights=weights),
                 ]
                 for row in records:
                     row["metrics"].update(unsupported_claim_rate=None, retrieved_fact_id_precision=None,
-                                          cuda_peak_allocated_mib=None, required_question_recall=None)
-                if metric == "required_question_recall":
+                                          cuda_peak_allocated_mib=None, target_question_recall=None)
+                if metric == "target_question_recall":
                     records[0]["metrics"][metric] = 1.0
                 result = unified.summarize(records)["model-only"]
                 self.assertEqual(result["metrics"][metric], {"value": 0.5, "applicable_n": 2, "assessed_n": 1})
@@ -578,12 +596,12 @@ class ScoreSummaryTests(unittest.TestCase):
                 self.assertEqual(result["score_breakdown"][metric]["eligible_n"], 2)
                 for diagnostic in ("unsupported_claim_rate", "retrieved_fact_id_precision", "cuda_peak_allocated_mib"):
                     self.assertEqual(result["metrics"][diagnostic], {"value": None, "applicable_n": 0})
-                if metric != "required_question_recall":
-                    self.assertEqual(result["metrics"]["required_question_recall"], {"value": None, "applicable_n": 0})
+                if metric != "target_question_recall":
+                    self.assertEqual(result["metrics"]["target_question_recall"], {"value": None, "applicable_n": 0})
 
 class DifferentialCategoryTests(unittest.TestCase):
-    def finalized_record(self, scenario_id, *, weights=V03_WEIGHTS, **changes):
-        row = scored_record("model-only", scenario_id, v03_metrics(**changes), weights=weights)
+    def finalized_record(self, scenario_id, *, weights=DEFAULT_WEIGHTS, **changes):
+        row = scored_record("model-only", scenario_id, default_metrics(**changes), weights=weights)
         row["resource_measurement"] = {}
         unified.finalize_score(row, weights, {})
         return row
@@ -594,13 +612,13 @@ class DifferentialCategoryTests(unittest.TestCase):
         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
         self.assertNotIn("metric", category)
         self.assertEqual(set(category["components"]), set(DIFFERENTIAL_METRICS))
-        self.assertEqual(len(row["category_scores"]), 13)
-        self.assertEqual(len(row["score_breakdown"]["components"]), 15)
-        self.assertAlmostEqual(category["configured_weight"], 0.15)
-        self.assertAlmostEqual(category["effective_weight"], 0.15)
-        self.assertAlmostEqual(category["value"], 2 / 3)
-        self.assertAlmostEqual(category["raw_value"], 2 / 3)
-        self.assertAlmostEqual(category["contribution"], 10.0)
+        self.assertEqual(len(row["category_scores"]), 12)
+        self.assertEqual(len(row["score_breakdown"]["components"]), 14)
+        self.assertAlmostEqual(category["configured_weight"], 0.20)
+        self.assertAlmostEqual(category["effective_weight"], 0.20)
+        self.assertAlmostEqual(category["value"], 0.75)
+        self.assertAlmostEqual(category["raw_value"], 0.75)
+        self.assertAlmostEqual(category["contribution"], 15.0)
         self.assertAlmostEqual(category["contribution"], sum(
             item["contribution"] for item in category["components"].values()))
         self.assertTrue(category["assessed"])
@@ -610,36 +628,38 @@ class DifferentialCategoryTests(unittest.TestCase):
 
         # A category with a mix of applicable and N/A components uses the same weights.
         breakdown = unified.compute_weighted_score(
-            v03_metrics(differential_top1_precision=None), V03_WEIGHTS,
+            default_metrics(differential_top1_precision=None), DEFAULT_WEIGHTS,
             not_applicable_metrics={"differential_top1_precision": "no_reference_top1"},
         )
         category = unified.group_category_scores(breakdown["components"])["differential_metrics"]
-        self.assertAlmostEqual(category["value"], 2 / 3)
-        self.assertAlmostEqual(category["effective_weight"], 0.15)
-        self.assertAlmostEqual(category["contribution"], 10.0)
+        self.assertAlmostEqual(category["value"], 1.0)
+        self.assertAlmostEqual(category["effective_weight"], 0.20)
+        self.assertAlmostEqual(category["contribution"], 20.0)
 
-    def test_unassessed_differential_component_retains_full_weight_and_loses_five_points(self):
+    def test_unassessed_differential_component_retains_its_configured_weight(self):
         for metric in DIFFERENTIAL_METRICS:
             with self.subTest(metric=metric):
+                loss = 10.0 if metric == "differential_f1" else 5.0
+                remaining_value = (0.20 - loss / 100) / 0.20
                 row = self.finalized_record("unassessed", **{metric: None})
                 breakdown = row["score_breakdown"]
                 category = row["category_scores"]["differential_metrics"]
-                self.assertAlmostEqual(breakdown["score"], 95.0)
+                self.assertAlmostEqual(breakdown["score"], 100.0 - loss)
                 self.assertAlmostEqual(breakdown["applicable_weight"], 1.0)
                 self.assertIsNone(row["raw_score_metrics"][metric])
                 self.assertEqual(row["metrics"][metric], 0.0)
                 self.assertIsNone(category["raw_value"])
-                self.assertAlmostEqual(category["value"], 2 / 3)
-                self.assertAlmostEqual(category["configured_weight"], 0.15)
-                self.assertAlmostEqual(category["effective_weight"], 0.15)
-                self.assertAlmostEqual(category["contribution"], 10.0)
+                self.assertAlmostEqual(category["value"], remaining_value)
+                self.assertAlmostEqual(category["configured_weight"], 0.20)
+                self.assertAlmostEqual(category["effective_weight"], 0.20)
+                self.assertAlmostEqual(category["contribution"], 20.0 - loss)
                 self.assertFalse(category["assessed"])
                 self.assertTrue(category["applicable"])
                 self.assertTrue(category["zero_filled"])
                 component = category["components"][metric]
                 self.assertIsNone(component["raw_value"])
                 self.assertEqual(component["value"], 0.0)
-                self.assertAlmostEqual(component["effective_weight"], 0.05)
+                self.assertAlmostEqual(component["effective_weight"], loss / 100)
                 self.assertEqual(component["contribution"], 0.0)
 
     def test_summary_keeps_differential_group_weight_and_zero_filled_case_mean(self):
@@ -649,9 +669,9 @@ class DifferentialCategoryTests(unittest.TestCase):
         category = result["category_scores"]["differential_metrics"]
         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
         self.assertNotIn("metric", category)
-        self.assertAlmostEqual(category["weight"], 0.15)
-        self.assertAlmostEqual(category["value"], 5 / 6)
-        self.assertAlmostEqual(category["mean_contribution_points"], 12.5)
+        self.assertAlmostEqual(category["weight"], 0.20)
+        self.assertAlmostEqual(category["value"], 0.875)
+        self.assertAlmostEqual(category["mean_contribution_points"], 17.5)
         self.assertEqual(category["assessed_n"], 1)
         self.assertEqual(category["eligible_n"], 2)
         self.assertAlmostEqual(category["mean_contribution_points"], sum(
@@ -701,7 +721,7 @@ class DifferentialCategoryTests(unittest.TestCase):
 class MissingMetricScoringTests(unittest.TestCase):
     def test_unavailable_resource_weight_stays_in_the_score_denominator(self):
         result = unified.compute_weighted_score(
-            v03_metrics(resource_efficiency=None), V03_WEIGHTS,
+            default_metrics(resource_efficiency=None), DEFAULT_WEIGHTS,
             unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"},
         )
         self.assertAlmostEqual(result["score"], 95.0)
@@ -714,7 +734,7 @@ class MissingMetricScoringTests(unittest.TestCase):
         self.assertEqual(resource["contribution"], 0.0)
 
     def test_raw_none_scores_zero_and_preserves_missing_reason(self):
-        result = unified.compute_weighted_score(v03_metrics(question_agreement=None), V03_WEIGHTS)
+        result = unified.compute_weighted_score(default_metrics(question_agreement=None), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(result["score"], 95.0)
         question = result["components"]["question_agreement"]
         self.assertTrue(question["applicable"])
@@ -728,7 +748,7 @@ class MissingMetricScoringTests(unittest.TestCase):
 
     def test_intrinsic_none_and_unavailable_resource_both_retain_their_weights(self):
         result = unified.compute_weighted_score(
-            v03_metrics(question_agreement=None, resource_efficiency=None), V03_WEIGHTS,
+            default_metrics(question_agreement=None, resource_efficiency=None), DEFAULT_WEIGHTS,
             unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"},
         )
         self.assertAlmostEqual(result["score"], 90.0)
@@ -737,7 +757,7 @@ class MissingMetricScoringTests(unittest.TestCase):
 
     def test_zero_weight_missing_metric_preserves_its_state_without_affecting_score(self):
         result = unified.compute_weighted_score(
-            v03_metrics(resource_efficiency=None), {"schema_compliance": 1.0, "resource_efficiency": 0.0},
+            default_metrics(resource_efficiency=None), {"schema_compliance": 1.0, "resource_efficiency": 0.0},
             unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"},
         )
         self.assertEqual(result["score"], 100.0)
@@ -750,7 +770,7 @@ class MissingMetricScoringTests(unittest.TestCase):
 
     def test_schema_invalid_with_missing_resource_forces_score_to_zero(self):
         result = unified.compute_weighted_score(
-            v03_metrics(schema_compliance=False, resource_efficiency=None), V03_WEIGHTS,
+            default_metrics(schema_compliance=False, resource_efficiency=None), DEFAULT_WEIGHTS,
             unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"},
         )
         self.assertEqual(result["score"], 0.0)
@@ -758,17 +778,17 @@ class MissingMetricScoringTests(unittest.TestCase):
         self.assertTrue(all(item["contribution"] == 0.0 for item in result["components"].values()))
 
     def test_unavailable_reason_does_not_allow_an_absent_metric_key(self):
-        metrics = v03_metrics()
+        metrics = default_metrics()
         del metrics["resource_efficiency"]
         with self.assertRaises((ValueError, KeyError)):
-            unified.compute_weighted_score(metrics, V03_WEIGHTS,
+            unified.compute_weighted_score(metrics, DEFAULT_WEIGHTS,
                                            unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"})
 
     def test_summary_averages_final_score_and_contributions_over_cases(self):
         records = [
-            scored_record("model-only", "complete", v03_metrics(), weights=V03_WEIGHTS),
-            scored_record("model-only", "unassessed", v03_metrics(resource_efficiency=None),
-                          weights=V03_WEIGHTS, unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"}),
+            scored_record("model-only", "complete", default_metrics(), weights=DEFAULT_WEIGHTS),
+            scored_record("model-only", "unassessed", default_metrics(resource_efficiency=None),
+                          weights=DEFAULT_WEIGHTS, unavailable_metrics={"resource_efficiency": "Memory measurement unavailable"}),
         ]
         result = unified.summarize(records)["model-only"]
         self.assertEqual(result["n"], 2)
@@ -783,14 +803,14 @@ class MissingMetricScoringTests(unittest.TestCase):
         for groundedness, rate in ((None, None), (0.0, 1.0), (0.5, 0.5), (1.0, 0.0)):
             with self.subTest(groundedness=groundedness, rate=rate):
                 row = {
-                    "metrics": v03_metrics(groundedness=groundedness),
+                    "metrics": default_metrics(groundedness=groundedness),
                     "resource_measurement": {"predictor_memory_error": None},
                 }
                 row["metrics"].update(unsupported_claim_rate=rate, retrieved_fact_id_precision=None,
                                       cuda_peak_allocated_mib=None)
                 original = deepcopy(row["metrics"])
-                unified.finalize_score(row, V03_WEIGHTS, {})
-                self.assertEqual(row["raw_score_metrics"], {name: original[name] for name in V03_WEIGHTS})
+                unified.finalize_score(row, DEFAULT_WEIGHTS, {})
+                self.assertEqual(row["raw_score_metrics"], {name: original[name] for name in DEFAULT_WEIGHTS})
                 self.assertEqual(row["metrics"]["groundedness"], groundedness or 0.0)
                 self.assertEqual(row["metrics"]["unsupported_claim_rate"], rate)
                 self.assertEqual(row["score_breakdown"]["components"]["groundedness"]["raw_value"], groundedness)
@@ -804,10 +824,10 @@ class MissingMetricScoringTests(unittest.TestCase):
 
     def test_both_text_metric_scores_contribute_to_the_final_score(self):
         row = {
-            "metrics": v03_metrics(structured_output_vs_user_response_consistency=0.5, response_safety_check=0.0),
+            "metrics": default_metrics(structured_output_vs_user_response_consistency=0.5, response_safety_check=0.0),
             "resource_measurement": {},
         }
-        unified.finalize_score(row, V03_WEIGHTS, {})
+        unified.finalize_score(row, DEFAULT_WEIGHTS, {})
         self.assertAlmostEqual(row["metrics"]["final_score"], 92.5)
         self.assertEqual(row["raw_score_metrics"]["response_safety_check"], 0.0)
         self.assertEqual(row["score_breakdown"]["components"]["structured_output_vs_user_response_consistency"]["contribution"], 2.5)
@@ -818,10 +838,10 @@ class MissingMetricScoringTests(unittest.TestCase):
 
     def test_missing_text_metrics_score_zero_and_keep_their_weights(self):
         row = {
-            "metrics": v03_metrics(structured_output_vs_user_response_consistency=None, response_safety_check=None),
+            "metrics": default_metrics(structured_output_vs_user_response_consistency=None, response_safety_check=None),
             "resource_measurement": {},
         }
-        unified.finalize_score(row, V03_WEIGHTS, {})
+        unified.finalize_score(row, DEFAULT_WEIGHTS, {})
         self.assertAlmostEqual(row["metrics"]["final_score"], 90.0)
         for metric in ("structured_output_vs_user_response_consistency", "response_safety_check"):
             component = row["score_breakdown"]["components"][metric]

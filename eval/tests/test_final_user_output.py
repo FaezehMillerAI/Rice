@@ -22,8 +22,11 @@ def example_row(**changes):
         "scenario_id": "case-output-001", "family_id": "family-output-001", "mode": "model-only",
         "prediction": {"user_response": "Final response."}, "raw_output": "RAW_OUTPUT_SENTINEL",
         "metrics": {"schema_compliance": True, "final_score": 42.0}, "error": None,
-        "gold": {"user_response": "GOLD_ONLY_SENTINEL"},
-        "target_response": {"user_response": "TARGET_ONLY_SENTINEL"},
+        "annotations": {"private_note": "ANNOTATION_ONLY_SENTINEL"},
+        "reference_response": {
+            "status": "needs_more_information",
+            "observations_needed": ["TARGET_REFERENCE_ONLY_SENTINEL"],
+        },
     }
     row.update(changes)
     return row
@@ -96,7 +99,7 @@ class FinalUserOutputTests(unittest.TestCase):
                     self.assertEqual(row["final_output_status"], "inference_error" if error else "raw_output")
                     self.assertIsNone(row["prediction"])
 
-    def test_parsed_missing_or_blank_response_never_falls_back_to_raw_or_gold(self):
+    def test_parsed_missing_or_blank_response_never_falls_back_to_reference(self):
         for prediction in ({}, {"user_response": ""}, {"user_response": " \n\t"},
                            {"user_response": None}, {"user_response": 123}):
             with self.subTest(prediction=prediction):
@@ -107,7 +110,7 @@ class FinalUserOutputTests(unittest.TestCase):
         self.assertIsNone(row["final_user_output"])
         self.assertEqual(row["final_output_status"], "inference_error")
 
-    def test_no_output_and_kg_raw_output_do_not_expose_gold_or_target(self):
+    def test_no_output_and_kg_raw_output_do_not_expose_private_references(self):
         for mode, raw in (("kg-only", "KG_RAW_JSON_SENTINEL"), ("model-only", None),
                           ("kg+model", ""), ("model-only", 123)):
             for error in (None, {"type": "Failure"}):
@@ -130,8 +133,8 @@ class FinalUserOutputTests(unittest.TestCase):
                               row["final_output_source"], row["final_output_status"]):
                     self.assertIn(value, printed)
                 self.assertIn(row["final_user_output"] or "<no user response>", printed)
-                self.assertNotIn("GOLD_ONLY_SENTINEL", printed)
-                self.assertNotIn("TARGET_ONLY_SENTINEL", printed)
+                self.assertNotIn("ANNOTATION_ONLY_SENTINEL", printed)
+                self.assertNotIn("TARGET_REFERENCE_ONLY_SENTINEL", printed)
                 self.assertEqual(row, original)
 
 

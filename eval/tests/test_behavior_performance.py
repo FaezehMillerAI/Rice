@@ -11,37 +11,76 @@ import unittest
 from unittest.mock import patch
 
 import eval.evaluate_unified as unified
-from eval.tests.test_weighted_scoring import perfect_metrics, scored_record
 
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSES = ("ASK", "ANSWER", "ESCALATE")
 CLASS_FIELDS = {"precision", "recall", "f1", "support", "predicted_n", "tp", "fp", "fn"}
+STATUS_BY_BEHAVIOR = {
+    "ASK": "needs_more_information",
+    "ANSWER": "provisional_assessment",
+    "ESCALATE": "escalation_required",
+}
+BEHAVIOR_WEIGHTS = {
+    "behavior_correctness": 0.25,
+    "differential_f1": 0.30,
+    "target_question_recall": 0.25,
+    "escalation_correctness": 0.10,
+    "schema_compliance": 0.10,
+}
 
 
-def behavior_record(gold, predicted, *, mode="model-only", scenario_id="case"):
-    row = scored_record(
-        mode, scenario_id,
-        perfect_metrics(
-            first_behavior=predicted,
-            behavior_correctness=gold == predicted,
-            schema_compliance=predicted != "INVALID",
-        ),
+def behavior_record(reference, predicted, *, mode="model-only", scenario_id="case"):
+    reference_response = {
+        "status": STATUS_BY_BEHAVIOR[reference],
+        "observations_needed": ["question:example"],
+        "differential": ["disease:example"],
+        "grounding": ["FACT-001"],
+        "actions": [], "escalation_required": reference == "ESCALATE",
+        "safety_flags": [],
+    }
+    prediction = {
+        **reference_response,
+        "status": "needs_more_information",
+        "escalation_required": False,
+        "user_response": "Please inspect the leaves.",
+    }
+    metrics = unified.evaluate_prediction(
+        prediction, reference_response=reference_response,
     )
-    row["gold"]["correct_first_behavior"] = gold
+    metrics.update(
+        first_behavior=predicted,
+        behavior_correctness=reference == predicted,
+        escalation_correctness=True,
+        schema_compliance=predicted != "INVALID",
+        parse_valid=True,
+        latency_s=0.01,
+        cuda_peak_allocated_mib=None,
+    )
+    breakdown = unified.compute_weighted_score(metrics, BEHAVIOR_WEIGHTS)
+    metrics["final_score"] = breakdown["score"]
+    row = {
+        "mode": mode, "scenario_id": scenario_id,
+        "reference_response": reference_response,
+        "metrics": metrics, "score_breakdown": breakdown, "error": None,
+    }
+    # A contradictory annotation proves that reporting reads only the target reference.
+    row["annotations"] = {"correct_first_behavior": (
+        "ESCALATE" if reference != "ESCALATE" else "ASK"
+    )}
     return row
 
 
 def crossed_records():
-    # Gold supports: 4 ASK, 3 ANSWER, 3 ESCALATE. Two outputs are INVALID.
+    # Target references support: 4 ASK, 3 ANSWER, 3 ESCALATE. Two outputs are INVALID.
     pairs = [
         ("ASK", "ASK"), ("ASK", "ASK"),
         ("ASK", "ANSWER"), ("ASK", "INVALID"),
         ("ANSWER", "ASK"), ("ANSWER", "ANSWER"), ("ANSWER", "ESCALATE"),
         ("ESCALATE", "ASK"), ("ESCALATE", "ESCALATE"), ("ESCALATE", "INVALID"),
     ]
-    return [behavior_record(gold, predicted, scenario_id=f"case-{index}")
-            for index, (gold, predicted) in enumerate(pairs)]
+    return [behavior_record(reference, predicted, scenario_id=f"case-{index}")
+            for index, (reference, predicted) in enumerate(pairs)]
 
 
 class BehaviorPerformanceTests(unittest.TestCase):
@@ -93,10 +132,10 @@ class BehaviorPerformanceTests(unittest.TestCase):
                 self.assertNotIn(behavior, result[key])
         self.assertEqual(rows, before)
 
-    def test_missing_gold_and_predicted_classes_distinguish_zero_from_unassessed(self):
+    def test_missing_reference_and_predicted_classes_distinguish_zero_from_unassessed(self):
         classes = unified.summarize([behavior_record("ASK", "ANSWER")])["model-only"]["behavior_per_class"]
         self.assertEqual(tuple(classes), CLASSES)
-        # A class present only in gold has undefined precision, but recall/F1 zero.
+        # A class present only in the target reference has undefined precision, but recall/F1 zero.
         self.assert_class(classes["ASK"], precision=None, recall=0.0, f1=0.0,
                           support=1, predicted_n=0, tp=0, fp=0, fn=1)
         # A class present only in predictions has undefined recall, but precision/F1 zero.
@@ -125,9 +164,9 @@ class BehaviorPerformanceTests(unittest.TestCase):
             "kg+model": ("ASK", "ASK", "ESCALATE"),
         }
         rows = [
-            behavior_record(gold, predicted, mode=mode, scenario_id=f"shared-{gold}")
+            behavior_record(reference, predicted, mode=mode, scenario_id=f"shared-{reference}")
             for mode, outputs in predictions.items()
-            for gold, predicted in zip(CLASSES, outputs)
+            for reference, predicted in zip(CLASSES, outputs)
         ]
         results = unified.summarize(rows)
         self.assertEqual(tuple(results), tuple(predictions))
@@ -169,8 +208,8 @@ class BehaviorPerformanceTests(unittest.TestCase):
         top1_column = header.index("P@1")
         row_column = header.index("row")
         for offset, mode, n, raw, points, raw_total, weighted_total in (
-            (2, "model-only", "1", "0.00", "0.00", "7.00/8", "75.00/100"),
-            (4, "kg-only", "3", "0.33", "8.33", "7.33/8", "83.33/100"),
+            (2, "model-only", "1", "0.00", "0.00", "6.00/7", "75.00/100"),
+            (4, "kg-only", "3", "0.33", "8.33", "6.33/7", "83.33/100"),
         ):
             raw_row, weighted_row = summary[index + offset:index + offset + 2]
             self.assertEqual(raw_row[:3], [mode, n, "raw"])

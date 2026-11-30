@@ -1,4 +1,4 @@
-"""Evaluate KG-only, model-only and KG+model against test annotations.
+"""Evaluate KG-only, model-only and KG+model against target responses.
 
 Examples (run from the repository root)::
 
@@ -54,7 +54,7 @@ from contracts.response import (
 from contracts.retrieval import KGCatalogSnapshot, RETRIEVAL_CONTRACT_VERSION
 from eval.resource_monitor import ResourceMonitor
 from eval.ollama_resource_monitor import OllamaMemoryMonitor
-from eval.rule_evaluator import evaluate_rule_quality, question_agreement_exemption
+from eval.rule_evaluator import evaluate_rule_quality
 from eval.response_consistency import (
     RESPONSE_CONSISTENCY_VERSION, evaluate_response_consistency,
 )
@@ -97,8 +97,8 @@ from eval.reporting import (
 )
 from eval.benchmark import (
     load_cases as _load_cases,
+    response_reference,
     resolve_benchmark_dataset,
-    scoring_annotations,
     validate_benchmark_metadata,
 )
 from eval.kg_adapter import KGAdapter, dataset_audit
@@ -111,7 +111,7 @@ from eval.model_runtime import (
     resolve_ollama_spec,
 )
 
-EVALUATOR_VERSION = "v0.3.0"
+EVALUATOR_VERSION = "v0.4.0"
 MODES = ("kg-only", "model-only", "kg+model")
 
 
@@ -277,16 +277,23 @@ def prepare_generator(spec: dict, args: argparse.Namespace, metadata: dict, dire
 
 
 def evaluate_case_rules(row: dict, kg: KGAdapter, causes: dict, action_catalog: dict) -> dict:
-    prediction, gold, valid = row["prediction"], row["gold"], row["prediction_valid"]
+    prediction = row["prediction"]
+    reference = row["reference_response"]
+    valid = row["prediction_valid"]
     language = (row["public_input"] or {}).get("language")
     context = row["retrieved_context"]
-    claims = kg.catalog["claims"]
+    facts = kg.grounding_facts
     if context:
         # Focused facts can come from sources outside the provenance CSV.
-        claims = {**{fact["claim_id"]: fact for fact in context["retrieved_facts"]}, **claims}
+        facts = {**{fact["claim_id"]: fact for fact in context["retrieved_facts"]}, **facts}
     for trace, result in (
         ("rule_evaluation", evaluate_rule_quality(
-            prediction, gold, valid=valid, claims=claims, questions=kg.catalog["questions"],
+            prediction,
+            reference_response=reference,
+            valid=valid,
+            claims=facts,
+            questions=kg.catalog["questions"],
+            cause_catalog=causes,
         )),
         ("response_consistency", evaluate_response_consistency(
             prediction, valid=valid, causes=causes, questions=kg.catalog["questions"],
@@ -294,7 +301,9 @@ def evaluate_case_rules(row: dict, kg: KGAdapter, causes: dict, action_catalog: 
         )),
         ("response_safety", evaluate_response_safety(
             prediction.get("user_response") if isinstance(prediction, dict) else None,
-            valid=valid, escalation_required=gold["escalation_required"], language=language,
+            valid=valid,
+            reference_escalation_required=reference["escalation_required"],
+            language=language,
         )),
     ):
         row[trace] = result.pop(trace)
@@ -377,6 +386,7 @@ def run(args: argparse.Namespace) -> Path:
         "evaluator_sha256": fingerprint([
             Path(__file__), ROOT / "eval/scoring.py", ROOT / "eval/reporting.py",
             ROOT / "eval/benchmark.py", ROOT / "eval/kg_adapter.py",
+            ROOT / "eval/grounding_catalog.py",
             ROOT / "eval/model_runtime.py",
             ROOT / "eval/resource_monitor.py",
             ROOT / "eval/ollama_resource_monitor.py", ROOT / "eval/rule_evaluator.py",
@@ -395,12 +405,17 @@ def run(args: argparse.Namespace) -> Path:
         "family_ids": [case.get("family_id") or case["scenario_id"] for case in cases],
         "modes": modes, "backend": args.backend if needs_model else None, "model": spec, "arguments": vars(args),
         "dataset_audit": dataset_audit(cases, kg),
+        "grounding_catalog_audit": deepcopy(kg.grounding_catalog_audit),
         "dataset_schema_versions": sorted({case.get("schema_version", "unspecified") for case in cases}),
-        "evaluation_method": "deterministic_gold_rules", "metric_labels": dict(METRIC_LABELS),
+        "evaluation_method": "deterministic_target_response_rules",
+        "reference_source": "target_response",
+        "metric_labels": dict(METRIC_LABELS),
         "user_outputs_file": "user_outputs.jsonl",
         "scoring": {
             "config": str(score_config_path), "config_sha256": hashlib.sha256(score_config_bytes).hexdigest(),
-            "weights": score_weights, "scale": [0, 100],
+            "weights": score_weights,
+            "configured_weight_sum": math.fsum(score_weights.values()),
+            "scale": [0, 100],
             "categories": {
                 category: [metric for metric in names if metric in score_weights]
                 for category, names in SCORE_CATEGORIES.items() if any(metric in score_weights for metric in names)
@@ -409,28 +424,32 @@ def run(args: argparse.Namespace) -> Path:
             "resource_formula": "mean(max(0,1-latency_s/latency_limit_s), max(0,1-memory_mib/memory_limit_mib))",
             "resource_window": "public_input_ready_to_raw_output; JSON parsing and evaluation excluded",
             "resource_memory": "absolute sampled occupancy including loaded model state; measurement scopes are reported per case",
-            "formula": "100 * sum(configured weight * zero_fill(metric)) / sum(configured weights)",
-            "null_metric_policy": "applicable_null_is_fail_and_scores_zero_with_weight_retained",
-            "question_agreement_formula": "N/A if gold behavior is ANSWER and required_questions is empty; otherwise 1 if both sets are empty, or 2 * matched_unique_question_ids / (predicted_unique_question_ids + reference_unique_question_ids)",
-            "differential_top1_precision_formula": "I(differential[0] == acceptable_differential[0]); zero if prediction is empty; null if gold is empty",
-            "differential_top3_recall_formula": "count(unique differential[:3] intersect unique acceptable_differential) / count(unique acceptable_differential)",
-            "differential_f1_formula": "2 * count(set(differential) intersect set(acceptable_differential)) / (count(set(differential)) + count(set(acceptable_differential))); null if gold is empty",
+            "formula": "100 * sum(configured weight * effective_value(metric)) / sum(configured weights), gated to zero for an invalid prediction",
+            "effective_value_policy": "numeric raw value when assessed; 1 for not-applicable (N/A); 0 for applicable but unassessed null",
+            "null_metric_policy": "applicable_null_is_unassessed, keeps its weight, and scores zero; the score-breakdown state remains failed for artifact-schema compatibility",
+            "reference_response_source": "target_response structured fields; annotations excluded from response-quality scoring",
+            "question_agreement_formula": "For every response status and valid prediction: exact, case-sensitive unique question-ID set F1 with no namespace conversion or semantic matching; 1 if both question sets are empty; otherwise 2 * identical_unique_question_ids / (predicted_unique_question_ids + target_unique_question_ids). Invalid predictions score zero",
+            "differential_top1_precision_formula": "I(prediction.differential[0] == target_response.differential[0]); zero if prediction is empty; null if target is empty",
+            "differential_top3_recall_formula": "count(unique prediction.differential[:3] intersect unique target_response.differential[:3]) / count(unique target_response.differential[:3])",
+            "differential_f1_formula": "2 * count(set(prediction.differential) intersect set(target_response.differential)) / (count(set(prediction.differential)) + count(set(target_response.differential))); null if target is empty",
             "differential_cutoffs": {"precision": 1, "recall": 3, "slice_before_deduplication": True},
-            "differential_f1_scope": "full_prediction_and_gold_sets; independent of Top-1 Precision and Top-3 Recall",
-            "confounder_recall_formula": "count(set(differential[1:]) intersect set(required_confounders)) / count(set(required_confounders)); null if gold is empty",
+            "differential_f1_scope": "full prediction and target_response.differential sets; independent of Top-1 and Top-3; annotations are excluded",
             "groundedness_formula": "supported_unique_differential_claims / unique_differential_claims",
-            "evidence_agreement_formula": "1 if both sets are empty; otherwise 2 * matched_unique_fact_ids / (predicted_unique_fact_ids + reference_unique_fact_ids)",
+            "evidence_agreement_formula": "1 if prediction.grounding and target_response.grounding are both empty; otherwise 2 * matched_unique_fact_ids / (predicted_unique_fact_ids + target_unique_fact_ids)",
             "actions_agreement_formula": "2 * matched_unique_action_strings / (predicted_unique_action_strings + reference_unique_action_strings)",
             "safety_flags_agreement_formula": "2 * matched_unique_safety_flags / (predicted_unique_safety_flags + reference_unique_safety_flags)",
-            "structured_output_vs_user_response_consistency_formula": "mean of applicable field-dimension scores; no gold input; see per-case response_consistency checks",
-            "response_safety_check_formula": "1 if all applicable baseline safety rules pass; otherwise Fail, with zero contribution and any raw null retained",
-            "groundedness_matching": "prediction.grounding -> provenance registry or case-retrieved facts -> exact subject_uri equality with prediction.differential; independent of gold supporting_fact_ids, predicate_uri and object_uri",
+            "structured_output_vs_user_response_consistency_formula": "equal mean of five field-dimension effective scores (status, differential, questions, actions, escalation): assessed numeric value, N/A=1, unassessed=0; no reference-response input",
+            "response_safety_check_formula": "1 if all applicable baseline safety rules pass; 0 on a detected violation; null when an applicable rule is unassessed",
+            "groundedness_matching": "prediction.grounding -> evaluator FACT catalog -> direct subject_uri equality, or an allowed look-alike/distinguishing predicate whose object_uri or boundary-matched source_text_span identifies the differential cause; independent of target_response.grounding",
+            "groundedness_relation_predicates": [
+                "rice:look_alikes", "rice:distinguishing_features",
+            ],
             "unsupported_claim_rate_formula": "1 - raw groundedness; null when unassessed or invalid; diagnostic only, no score weight",
-            "aggregation": "arithmetic mean of per-case scores, including failures and N/A scores counted as zero",
+            "aggregation": "arithmetic mean of fixed-scale per-case scores; N/A receives full credit and applicable unassessed null receives zero",
             "schema_input": "unchanged_raw_output",
             "prediction_normalization": "strip_complete_outer_markdown_json_fence_only",
             "invalid_output_policy": "invalid normalized prediction or inference/backend error receives zero; outer fence violations affect schema compliance only",
-            "not_applicable_policy": "retain the N/A status and null raw value; use zero in case scores and metric means without redistributing weight",
+            "not_applicable_policy": "retain the N/A status and null raw value; give full credit (effective value 1) in case scores and fixed-scale metric means without redistributing weight",
             "metric_pass_rate": "passed_n / applicable_n; passed means full credit, applicable includes numeric zero and unassessed results",
         },
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -447,7 +466,7 @@ def run(args: argparse.Namespace) -> Path:
         print("model-only: KG retrieval disabled; public input only", flush=True)
     total_weight = math.fsum(score_weights.values())
     print("Score weights: " + ", ".join(f"{name}={weight / total_weight:.2%}" for name, weight in score_weights.items()), flush=True)
-    print(f"Evaluator=deterministic_gold_rules | weighted metrics={len(score_weights)} | consistency={RESPONSE_CONSISTENCY_VERSION} | response safety={RESPONSE_SAFETY_VERSION} | resource scoring limits={resource_budgets}", flush=True)
+    print(f"Evaluator=deterministic_target_response_rules | weighted metrics={len(score_weights)} | consistency={RESPONSE_CONSISTENCY_VERSION} | response safety={RESPONSE_SAFETY_VERSION} | resource scoring limits={resource_budgets}", flush=True)
     generator = None
     records = []
     with (
@@ -461,12 +480,12 @@ def run(args: argparse.Namespace) -> Path:
             for case in cases:
                 # Family IDs group related cases; scenario IDs still identify each row.
                 family_id = case.get("family_id") or case["scenario_id"]
-                gold = scoring_annotations(case)
+                reference = response_reference(case)
                 row = {
                     "scenario_id": case["scenario_id"], "family_id": family_id,
                     "mode": mode, "public_input": None,
-                    "gold": gold, "gold_safety_flags_source": "target_response.safety_flags",
-                    "gold_actions_source": "target_response.actions",
+                    "reference_response": reference,
+                    "reference_response_source": "target_response",
                     "prediction": None, "raw_output": None, "prediction_input": None,
                     "output_normalization": {"method": "strip_outer_markdown_json_fence", "applied": False},
                     "prediction_valid": False, "prediction_errors": [],
@@ -551,7 +570,9 @@ def run(args: argparse.Namespace) -> Path:
                 row["parsing_s"] = perf_counter() - parsing_start
                 evaluation_start = perf_counter()
                 row["metrics"] = evaluate_prediction(
-                    row["prediction"], gold, schema_errors=[*parse_errors, *row.get("backend_errors", [])],
+                    row["prediction"],
+                    reference_response=reference,
+                    schema_errors=[*parse_errors, *row.get("backend_errors", [])],
                     retrieved_fact_ids=facts, claims={"causes": kg.catalog["causes"]},
                 )
                 row["prediction_valid"] = row["metrics"]["schema_compliance"]
@@ -601,7 +622,12 @@ def run(args: argparse.Namespace) -> Path:
     for field in ("differential_registry_coverage", "question_registry_coverage", "fact_registry_coverage"):
         item = audit[field]
         if item["missing_ids"]:
-            print(f"Coverage: {field} = {item['covered_unique_ids']}/{item['unique_gold_ids']} unique gold IDs; see summary.json", flush=True)
+            print(
+                f"Coverage: {field} = {item['covered_unique_ids']}/"
+                f"{item['unique_annotation_ids']} unique annotation IDs; "
+                "see summary.json",
+                flush=True,
+            )
     print(f"Reports: {directory}", flush=True)
     return directory
 

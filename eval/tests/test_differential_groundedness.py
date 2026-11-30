@@ -1,4 +1,4 @@
-"""Grounding IDs support differential claims through exact registry subjects."""
+"""Grounding IDs support differential claims through direct or typed relations."""
 
 from copy import deepcopy
 import csv
@@ -11,13 +11,14 @@ from eval.rule_evaluator import evaluate_rule_quality
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GOLD = {
-    "correct_first_behavior": "ANSWER",
-    "required_questions": [],
-    "acceptable_differential": ["cause:a", "cause:b"],
-    "supporting_fact_ids": ["fact:a", "fact:b"],
-    "safety_flags": [],
+REFERENCE_RESPONSE = {
+    "status": "provisional_assessment",
+    "observations_needed": [],
+    "differential": ["cause:a", "cause:b"],
+    "grounding": ["fact:a", "fact:b"],
+    "actions": [], "escalation_required": False, "safety_flags": [],
 }
+REFERENCE_FIELDS = tuple(REFERENCE_RESPONSE)
 REGISTRY = {
     "fact:a": {
         "subject_uri": "cause:a", "predicate_uri": "rice:presentsAs",
@@ -40,11 +41,18 @@ def response(**changes):
     return result
 
 
-def evaluate(prediction=None, annotations=None, registry=REGISTRY, *, valid=True):
+def evaluate(
+    prediction=None, reference_response=None, registry=REGISTRY, *, valid=True,
+    cause_catalog=None,
+):
     return evaluate_rule_quality(
         response() if prediction is None else prediction,
-        GOLD if annotations is None else annotations,
-        valid=valid, claims=registry,
+        reference_response=(
+            REFERENCE_RESPONSE if reference_response is None else reference_response
+        ),
+        valid=valid,
+        claims=registry,
+        cause_catalog=cause_catalog,
     )
 
 
@@ -71,7 +79,14 @@ class DifferentialGroundednessTests(unittest.TestCase):
         })
         self.assertEqual(detail["grounding_fact_ids"], ["fact:a", "fact:b"])
         self.assertTrue(detail["uses_predicted_grounding"])
-        self.assertEqual(detail["matching_rule"], "subject_uri_equals_differential_id")
+        self.assertEqual(
+            detail["matching_rule"],
+            "direct_subject_or_typed_relation_with_cause_identity",
+        )
+        self.assertEqual(detail["supporting_fact_matches_by_claim"]["cause:a"], [{
+            "fact_id": "fact:a", "relation": "direct_subject",
+            "matched_via": "subject_uri", "matched_label": "cause:a",
+        }])
         self.assertNotIn("reference_fact_ids", detail)
         self.assertNotIn("support_predicates", detail)
         self.assertTrue(detail["registry_available"])
@@ -144,6 +159,135 @@ class DifferentialGroundednessTests(unittest.TestCase):
         self.assertEqual(result["groundedness"], 0.0)
         self.assertEqual(check(result)["supporting_fact_ids_by_claim"]["cause:a"], [])
 
+    def test_allowed_typed_relations_support_explicitly_mentioned_causes(self):
+        bls = "disease:bacterial_leaf_streak"
+        stem_rot = "disease:stem_rot"
+        registry = {
+            "fact:bls": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:look_alikes", "object_uri": "",
+                "source_text_span": "Often mistaken for bacterial leaf streak.",
+            },
+            "fact:stem-rot": {
+                "subject_uri": "disease:sheath_blight",
+                "predicate_uri": "rice:distinguishing_features", "object_uri": "",
+                "source_text_span": "Stem rot causes different basal symptoms.",
+            },
+        }
+        result = evaluate(
+            response(differential=[bls, stem_rot], grounding=list(registry)),
+            registry=registry,
+            cause_catalog={
+                bls: {"canonical_name": "Bacterial leaf streak"},
+                stem_rot: {"canonical_name": "Stem rot"},
+            },
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        matches = check(result)["supporting_fact_matches_by_claim"]
+        self.assertEqual(matches[bls], [{
+            "fact_id": "fact:bls", "relation": "look_alike",
+            "matched_via": "source_text_span",
+            "matched_label": "Bacterial leaf streak",
+        }])
+        self.assertEqual(matches[stem_rot], [{
+            "fact_id": "fact:stem-rot", "relation": "distinguishing_feature",
+            "matched_via": "source_text_span", "matched_label": "Stem rot",
+        }])
+
+    def test_typed_relation_object_uri_can_identify_the_related_cause(self):
+        cause = "disease:bacterial_leaf_streak"
+        result = evaluate(
+            response(differential=[cause], grounding=["fact:relation"]),
+            registry={"fact:relation": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:look_alikes", "object_uri": cause,
+                "source_text_span": "No human-readable label is required.",
+            }},
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        self.assertEqual(
+            check(result)["supporting_fact_matches_by_claim"][cause][0]["matched_via"],
+            "object_uri",
+        )
+
+    def test_relation_requires_both_an_allowed_predicate_and_cause_identity(self):
+        cause = "disease:bacterial_leaf_streak"
+        records = {
+            "unrelated_text": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:look_alikes",
+                "source_text_span": "Often confused with brown spot.",
+            },
+            "wrong_predicate": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:conditions",
+                "source_text_span": "Bacterial leaf streak may co-occur.",
+            },
+            "substring_only": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:distinguishing_features",
+                "source_text_span": "Bacterial leaf streaking is not the same label.",
+            },
+        }
+        for fact_id, record in records.items():
+            with self.subTest(fact_id=fact_id):
+                result = evaluate(
+                    response(differential=[cause], grounding=[fact_id]),
+                    registry={fact_id: record},
+                )
+                self.assertEqual(result["groundedness"], 0.0)
+
+    def test_relation_can_use_a_catalog_alias_without_substring_guessing(self):
+        cause = "disease:bacterial_leaf_streak"
+        registry = {"fact:bls": {
+            "subject_uri": "disease:bacterial_leaf_blight",
+            "predicate_uri": "rice:look_alikes",
+            "source_text_span": "PCR can distinguish BLS from bacterial blight.",
+        }}
+        prediction = response(differential=[cause], grounding=["fact:bls"])
+        self.assertEqual(evaluate(prediction, registry=registry)["groundedness"], 0.0)
+        result = evaluate(
+            prediction, registry=registry,
+            cause_catalog={cause: {
+                "canonical_name": "Bacterial leaf streak",
+                "skos_pref_label": "Bacterial leaf streak",
+                "skos_alt_labels": ["BLS"],
+            }},
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        self.assertEqual(
+            check(result)["supporting_fact_matches_by_claim"][cause][0]["matched_label"],
+            "BLS",
+        )
+
+    def test_relation_text_match_fails_closed_without_cause_metadata(self):
+        cause = "disease:bacterial_leaf_streak"
+        result = evaluate(
+            response(differential=[cause], grounding=["fact:bls"]),
+            registry={"fact:bls": {
+                "subject_uri": "disease:bacterial_leaf_blight",
+                "predicate_uri": "rice:look_alikes",
+                "source_text_span": "Often confused with bacterial leaf streak.",
+            }},
+        )
+        self.assertEqual(result["groundedness"], 0.0)
+
+    def test_one_fact_can_directly_support_its_subject_and_relate_a_second_cause(self):
+        blb = "disease:bacterial_leaf_blight"
+        bls = "disease:bacterial_leaf_streak"
+        result = evaluate(
+            response(differential=[blb, bls], grounding=["fact:comparison"]),
+            registry={"fact:comparison": {
+                "subject_uri": blb, "predicate_uri": "rice:look_alikes",
+                "source_text_span": "Often mistaken for bacterial leaf streak.",
+            }},
+            cause_catalog={bls: {"canonical_name": "Bacterial leaf streak"}},
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        matches = check(result)["supporting_fact_matches_by_claim"]
+        self.assertEqual(matches[blb][0]["relation"], "direct_subject")
+        self.assertEqual(matches[bls][0]["relation"], "look_alike")
+
     def test_matching_is_exact_and_does_not_guess_from_fact_id_names(self):
         registry = {"fact:looks_like_cause_b": REGISTRY["fact:a"]}
         result = evaluate(
@@ -161,28 +305,28 @@ class DifferentialGroundednessTests(unittest.TestCase):
         self.assertEqual(result["groundedness"], 0.5)
         self.assertEqual(check(result)["unknown_grounding_fact_ids"], ["fact:missing"])
 
-    def test_facts_outside_gold_support_when_model_cites_a_matching_subject(self):
+    def test_facts_outside_target_grounding_support_when_model_cites_a_matching_subject(self):
         result = evaluate(
             response(differential=["cause:b"], grounding=["fact:b"]),
-            {**GOLD, "supporting_fact_ids": ["fact:a"]},
+            {**REFERENCE_RESPONSE, "grounding": ["fact:a"]},
         )
         self.assertEqual(result["groundedness"], 1.0)
         self.assertEqual(result["unsupported_claim_rate"], 0.0)
         self.assertEqual(check(result)["supported_claim_ids"], ["cause:b"])
         self.assertEqual(result["evidence_agreement"], 0.0)
 
-    def test_gold_support_facts_and_cause_labels_do_not_replace_model_citation_matching(self):
-        for gold_facts in ([], ["fact:a"], ["fact:b"], ["fact:fictional"]):
-            with self.subTest(gold_facts=gold_facts):
+    def test_target_grounding_and_differential_do_not_replace_model_citation_matching(self):
+        for reference_facts in ([], ["fact:a"], ["fact:b"], ["fact:fictional"]):
+            with self.subTest(reference_facts=reference_facts):
                 result = evaluate(
                     response(differential=["cause:a"], grounding=["fact:a"]),
-                    {**GOLD, "acceptable_differential": [], "supporting_fact_ids": gold_facts},
+                    {**REFERENCE_RESPONSE, "differential": [], "grounding": reference_facts},
                 )
                 self.assertEqual(result["groundedness"], 1.0)
                 self.assertEqual(result["unsupported_claim_rate"], 0.0)
         result = evaluate(
             response(differential=["cause:c"], grounding=["fact:a", "fact:b"]),
-            {**GOLD, "acceptable_differential": ["cause:c"]},
+            {**REFERENCE_RESPONSE, "differential": ["cause:c"]},
         )
         self.assertEqual(result["groundedness"], 0.0)
         self.assertEqual(result["unsupported_claim_rate"], 1.0)
@@ -240,20 +384,22 @@ class DifferentialGroundednessTests(unittest.TestCase):
                 self.assertIsNone(result["unsupported_claim_rate"])
                 self.assertEqual(check(result)["claim_count"], 0)
                 self.assertEqual(check(result)["supported_claim_count"], 0)
-        result = evaluate_rule_quality(None, GOLD, valid=True, claims=REGISTRY)
+        result = evaluate_rule_quality(
+            None, reference_response=REFERENCE_RESPONSE, valid=True, claims=REGISTRY,
+        )
         self.assertEqual(result["groundedness"], 0.0)
         self.assertIsNone(result["unsupported_claim_rate"])
 
     def test_evaluation_does_not_mutate_inputs_or_reuse_their_lists_in_trace(self):
-        prediction, gold, registry = deepcopy((response(), GOLD, REGISTRY))
-        before = deepcopy((prediction, gold, registry))
-        result = evaluate(prediction, gold, registry)
-        self.assertEqual((prediction, gold, registry), before)
+        prediction, reference, registry = deepcopy((response(), REFERENCE_RESPONSE, REGISTRY))
+        before = deepcopy((prediction, reference, registry))
+        result = evaluate(prediction, reference, registry)
+        self.assertEqual((prediction, reference, registry), before)
         detail = check(result)
         detail["claim_ids"].append("cause:changed")
         detail["grounding_fact_ids"].clear()
         detail["supporting_fact_ids_by_claim"]["cause:a"].clear()
-        self.assertEqual((prediction, gold, registry), before)
+        self.assertEqual((prediction, reference, registry), before)
 
 
 class RealRegistryGroundednessTests(unittest.TestCase):
@@ -263,15 +409,17 @@ class RealRegistryGroundednessTests(unittest.TestCase):
             cls.registry = {row["claim_id"]: row for row in csv.DictReader(stream)}
         cls.cases = json.loads((ROOT / "data/eval/gold_eval_v0.3.json").read_text(encoding="utf-8"))
 
-    def score_case_reference(self, case, *, grounding=None, gold_facts=None):
-        annotations = deepcopy(case["annotations"])
-        annotations["safety_flags"] = case["target_response"]["safety_flags"]
-        if gold_facts is not None:
-            annotations["supporting_fact_ids"] = gold_facts
+    def score_case_reference(self, case, *, grounding=None, reference_facts=None):
+        reference = {
+            field: deepcopy(case["target_response"][field])
+            for field in REFERENCE_FIELDS
+        }
+        if reference_facts is not None:
+            reference["grounding"] = reference_facts
         prediction = deepcopy(case["target_response"])
         if grounding is not None:
             prediction["grounding"] = grounding
-        return evaluate(prediction, annotations, self.registry)
+        return evaluate(prediction, reference, self.registry)
 
     def test_first_real_case_all_three_differential_claims_have_matching_model_citations(self):
         result = self.score_case_reference(self.cases[0])
@@ -291,10 +439,12 @@ class RealRegistryGroundednessTests(unittest.TestCase):
         self.assertAlmostEqual(result["unsupported_claim_rate"], 1 / 3)
         self.assertEqual(check(result)["unsupported_claim_ids"], ["disorder:water_stress"])
 
-    def test_real_gold_fact_selection_does_not_change_model_groundedness(self):
-        for gold_facts in ([], ["claim:claim_bspot_001"], ["claim:unavailable"]):
-            with self.subTest(gold_facts=gold_facts):
-                result = self.score_case_reference(self.cases[0], gold_facts=gold_facts)
+    def test_target_fact_selection_does_not_change_model_groundedness(self):
+        for reference_facts in ([], ["claim:claim_bspot_001"], ["claim:unavailable"]):
+            with self.subTest(reference_facts=reference_facts):
+                result = self.score_case_reference(
+                    self.cases[0], reference_facts=reference_facts,
+                )
                 self.assertEqual(result["groundedness"], 1.0)
                 self.assertEqual(result["unsupported_claim_rate"], 0.0)
 
@@ -321,7 +471,10 @@ class RealRegistryGroundednessTests(unittest.TestCase):
         for retrieved_context, expected in ((context, 1.0), (None, 0.0)):
             with self.subTest(has_context=retrieved_context is not None):
                 row = {
-                    "gold": unified.scoring_annotations(case),
+                    "reference_response": {
+                        field: deepcopy(case["target_response"][field])
+                        for field in REFERENCE_FIELDS
+                    },
                     "prediction": prediction,
                     "prediction_valid": True,
                     "public_input": public,
@@ -335,7 +488,7 @@ class RealRegistryGroundednessTests(unittest.TestCase):
     def test_mismatched_model_fact_does_not_silently_use_registrywide_facts(self):
         case = next(case for case in self.cases if case["scenario_id"] == "case-diff-blb-001")
         result = self.score_case_reference(case)
-        self.assertEqual(case["annotations"]["supporting_fact_ids"], ["claim:claim_wstress_001"])
+        self.assertEqual(case["target_response"]["grounding"], ["claim:claim_wstress_001"])
         self.assertEqual(result["groundedness"], 0.0)
         self.assertEqual(check(result)["supported_claim_ids"], [])
 

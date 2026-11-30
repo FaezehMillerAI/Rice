@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import eval.evaluate_unified as unified
 from eval.tests.test_resource_window import FakeRSSMonitor, ManualClock
-from eval.tests.test_v03_evaluation import fake_generator, fake_resource_monitor, generated, reports
+from eval.tests.test_evaluation_integration import fake_generator, fake_resource_monitor, generated, reports
 from eval.tests.test_weighted_scoring import perfect_metrics
 
 
