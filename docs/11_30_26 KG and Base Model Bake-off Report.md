@@ -1,6 +1,10 @@
 # KG and Base Model Bake-off Report
 
-**Date:** 2026-11-28  **Status:** KG and Base-model benchmark snapshot  **Evaluation set:** `data/eval/scenarios_gold_test.json`
+**Date:** 2026-11-30
+
+**Status:** knowledge graph and base model bake-off
+
+**Evaluation set:** `data/eval/scenarios_gold_test.json`
 
 ## 1. Scope
 
@@ -29,15 +33,15 @@ flowchart TD
         KM --> O
     end
     O --> V["JSON parsing"]
-    V --> E["Deterministic evaluator: 10 weighted metrics"]
+    V --> E["Deterministic evaluator: 15 weighted metrics"]
     G --> E
     E --> S["Scores + saved reports"]
 ```
 
 ## 2. Executive summary
 
-- `kg-only` achieved the highest composite score: **56.02**.
-- The strongest `kg+model` systems were **Qwen3-4B (50.60)** and **Qwen3.5-4B (50.15)**.
+- `kg-only` achieved the highest composite score: 56.02.
+- The strongest `kg+model` systems were Qwen3-4B (50.60) and Qwen3.5-4B (50.15).
 - Adding KG context improved four of the six base models, but reduced the scores of Qwen2.5-1.5B and Llama-3.2-3B. KG context is therefore useful only when the model can reliably follow the retrieval prompt and output contract.
 - Most model-based runs over-predicted `ASK` and rarely produced `ESCALATE`.
 - The current retriever always returned max five facts in the audited 50-case KG run, and all five facts were associated with the first-ranked candidate in every case. It also returned exactly three questions per case.
@@ -84,7 +88,7 @@ All runs completed all 50 requested cases without inference errors.
 
 ### 3.4 Score interpretation
 
-The final score is a weighted 0–100 end-to-end pipeline score. The largest components are behavior correctness (20%), groundedness (15%), and the three differential metrics (15% combined). The remaining categories each contribute 5%.
+The final score is a weighted 0-100 end-to-end pipeline score. The largest components are behavior correctness (20%), groundedness (15%), and the three differential metrics (15% combined). The remaining categories each contribute 5%.
 
 ## 4. Main results
 
@@ -92,7 +96,7 @@ The final score is a weighted 0–100 end-to-end pipeline score. The largest com
 
 #### 4.1.1 Raw unweighted metric scores
 
-Each metric is reported on its original 0–1 scale. `Raw /15` is the sum of the 15 metric means, so every metric has equal influence and the maximum is 15. The evaluator's existing policy is retained: not-applicable and invalid results contribute zero rather than redistributing weight.
+Each metric is reported on its original 0–1 scale. `Raw /15` is the sum of the 15 metric means, so every metric has equal influence and the maximum is 15. The evaluator's existing policy is retained: not-applicable and invalid results contribute zero rather than redistributing weight. The specific details are outlined in the document (11_06_26 Evaluation Metrics-v0.2.0-Fei.md) we discussed last time.
 
 Abbreviations: `Beh` = behavior correctness; `P@1` = differential top-1 precision; `R@3` = differential top-3 recall; `Diff-F1` = differential F1; `Conf-R` = confounder recall; `Gnd` = groundedness; `Q-Agr` = question agreement; `E-Agr` = evidence agreement; `A-Agr` = actions agreement; `SF-Agr` = safety-flag agreement; `Esc` = escalation correctness; `Cons` = structured-output/user-response consistency; `Safe` = response safety; and `Res` = resource efficiency.
 
@@ -114,7 +118,7 @@ Abbreviations: `Beh` = behavior correctness; `P@1` = differential top-1 precisio
 
 #### 4.1.2 Weighted contribution scores
 
-Each metric below is expressed as its contribution in percentage points after applying `configs/eval/eval_config.yaml`: behavior has a maximum contribution of 20 points, groundedness 15 points, and every other metric 5 points. `Weighted /100` is the official final score.
+Each metric below is expressed as its contribution in percentage points after applying `configs/eval/eval_config.yaml`: behavior has a maximum contribution of 20 points, groundedness 15 points, and every other metric 5 points. `Weighted /100` is the final score.
 
 | Mode       | Base model   |   Beh |  P@1 |  R@3 | Diff-F1 | Conf-R |  Gnd | Q-Agr | E-Agr | A-Agr | SF-Agr |  Esc | Cons | Safe | Schema |  Res | Weighted /100 |
 | ---------- | ------------ | ----: | ---: | ---: | ------: | -----: | ---: | ----: | ----: | ----: | -----: | ---: | ---: | ---: | -----: | ---: | ------------: |
@@ -132,7 +136,7 @@ Each metric below is expressed as its contribution in percentage points after ap
 | kg+model   | Qwen2.5-1.5B |  6.40 | 1.40 | 1.10 |    1.42 |   0.25 | 3.30 |  0.00 |  0.06 |  0.10 |   3.00 | 3.10 | 2.88 | 3.10 |   2.20 | 3.15 |         31.46 |
 | kg+model   | Llama-3.2-3B |  1.20 | 0.20 | 0.14 |    0.15 |   0.00 | 0.00 |  0.00 |  0.00 |  0.30 |   0.50 | 0.30 | 0.28 | 0.30 |   0.60 | 0.49 |          4.46 |
 
-Bold totals identify the strongest result within each mode. Equal weighting and the weighting produce a small ranking change in `model-only`: SmolLM3-3B has the highest raw total, while Qwen3.5-4B has the highest weighted score because behavior correctness receives four times the weight of most individual metrics.
+Bold totals identify the best result within each mode. Unweighted and the weighted scores produce a small ranking change in `model-only`: SmolLM3-3B has the highest raw total, while Qwen3.5-4B has the highest weighted score because behavior correctness receives four times the weight of most individual metrics.
 
 ### 4.2 Effect of adding KG context
 
@@ -145,7 +149,7 @@ Bold totals identify the strongest result within each mode. Equal weighting and 
 | Qwen2.5-1.5B |      32.41 |    31.46 |  **-0.95** |
 | Llama-3.2-3B |      12.80 |     4.46 |  **-8.34** |
 
-The mean gain hides substantial model dependence. Qwen3-4B and Qwen3.5-4B used the retrieved context effectively, whereas the smaller Qwen2.5 model and Llama produced more contract-invalid or behaviorally incorrect responses after KG context was added.
+Qwen3-4B and Qwen3.5-4B used the retrieved context effectively, whereas the smaller Qwen2.5 model and Llama produced more contract-invalid or behaviorally incorrect responses after KG context was added.
 
 ## 5. Behavior analysis
 

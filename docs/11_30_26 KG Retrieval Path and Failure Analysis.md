@@ -1,10 +1,10 @@
 # KG Retrieval Path and Failure Analysis
 
-**Date:** 2026-11-28 **Status:** Investigation report  **Evaluation set:** `data/eval/scenarios_gold_test.json`
+**Date:** 2026-11-30 **Status:** Investigation report  **Evaluation set:** `data/eval/scenarios_gold_test.json`
 
 **Scope:** Complete `kg-only` and `kg+model` base-model experiments
 
-## 1. Executive summary
+## 1. Summary
 
 The current `kg-only` and `kg+model` modes do not run the same KG function. They share observation normalization, candidate scoring, and question ranking, but diverge after those steps:
 
@@ -34,7 +34,7 @@ The central conclusion is that model choice changes JSON reliability and how lit
 
 ### 2.1 Complete experiments
 
-All complete runs evaluated the same 50 SME-authored cases, in the same order, using dataset SHA-256 `aac2e8db7c7312ca310e52bc854f3331f2937678c6b24b5b48991b849eb7484b` and Git revision `120148f4e2442d968fc60924a276a1a77127af6c`.
+All complete runs evaluated the same 50 SME-authored cases.
 
 | Mode       | Base model   | Cases | Normalized-valid outputs | Composite score /100 | Artifact directory                                           |
 | ---------- | ------------ | ----: | -----------------------: | -------------------: | ------------------------------------------------------------ |
@@ -138,7 +138,7 @@ The produced candidate distribution is also highly concentrated:
 
 The first-ranked cause equals the first-listed gold cause in 25 of 50 cases. A more permissive check finds that it belongs anywhere in the acceptable gold differential in 41 of 50 cases. This means the current scorer often finds one plausible cause, but it does not cover the full differential reliably.
 
-### 4.2 Observation normalization is lexical rather than context-aware
+### 4.2 Observation normalization is lexical instead of context-aware
 
 `normalize_observations()` uses broad text patterns in `engine/diagnostic_engine.py:100-186`. A direct audit of the complete normalizer state maps and the serialized `kg-only` outputs found:
 
@@ -374,29 +374,20 @@ The retriever correctly ranks rice blast in a village-wide, suddenly severe outb
 
 ## 8. Recommended correction order
 
-### Priority 0: safety and semantic correctness
+### Priority 0: Safety and input correctness
 
-1. Add a pre-diagnostic safety/domain router for human pesticide exposure, medical symptoms, dosage requests, and other non-crop emergencies. Do not depend on crop symptom normalization to catch these cases.
-2. Replace broad substring matching with boundary-aware phrase rules or a tested concept mapper. Add explicit positive, negative, and context-disambiguation tests for every supported observation.
-3. Make escalation rules structured and test them against both positive and negative examples. Words such as “panicle” should not independently imply escalation.
+1. Route human exposure, medical symptoms, dosage requests, and non-crop emergencies before crop diagnosis.
+2. Use tested observation rules and structured escalation triggers. Generic terms such as “panicle” must not trigger escalation by themselves.
 
-### Priority 1: retrieval coverage and evidence quality
+### Priority 1: Retrieval quality
 
-4. Replace the seven hard-coded profiles with a registry-driven or data-driven candidate catalog that covers every cause intended by the evaluation set.
-5. Change fact allocation so the evidence budget covers multiple candidates. Rank observation relevance before, or jointly with, candidate rank and reserve at least one slot for plausible alternatives.
-6. Rank questions by expected discrimination between the current candidates, not by static metadata multiplied by a global candidate count. Return no question when current evidence is already sufficient.
-7. Canonicalize question, fact, action, and safety IDs at the contract/catalog boundary. Add one explicit legacy-to-canonical mapping rather than evaluator-specific conversions.
+1. Replace the seven hard-coded profiles with a registry covering all supported causes, using canonical IDs.
+2. Select facts and questions for the current candidates. Cover plausible alternatives and return no question when evidence is sufficient.
 
-### Priority 2: align the `kg+model` decision interface
+### Priority 2: `kg+model` integration and evaluation
 
-8. Decide whether `kg+model` should receive a retrieval-only contract or a diagnostic-decision contract. If it remains retrieval-only, add structured candidate scores/confidence, severity/safety signals, and canonical action options so the model can make the expected response decision.
-9. Avoid automatically presenting three suggested questions in every case. The context should distinguish “possible checks” from “questions required before answering.”
-10. Compact duplicated context fields and test the same prompt against each supported model's chat template and JSON behavior.
-
-### Priority 3: evaluate layers separately
-
-11. Add retrieval-only metrics for observation extraction, candidate recall, question relevance, fact precision/recall, evidence diversity, and safety-signal recall before model generation.
-12. Keep end-to-end scores, but report them beside retrieval metrics and model-contract validity. This prevents a malformed model response from being mistaken for a KG defect and prevents a correct JSON wrapper from hiding a poor retrieval.
+1. Provide candidate scores, confidence, safety signals, and distinguish required questions from optional checks.
+2. Evaluate retrieval quality separately from model-output validity and end-to-end performance.
 
 ## 9. Interpretation and limitations
 
@@ -408,8 +399,4 @@ The retriever correctly ranks rice blast in a village-wide, suddenly severe outb
 
 ## 10. Final conclusion
 
-The current KG layer provides useful signal, the first candidate belongs to the acceptable gold differential in 41 of 50 cases, but its failures are systematic rather than random. The dominant problems are limited candidate coverage, brittle text normalization, generic question selection, mixed identifier contracts, and evidence concentrated entirely on the first candidate.
-
-`kg-only` adds a second class of problems through its deterministic escalation, status, action, and claim-grounding rules. `kg+model` avoids those exact rules but exposes a different gap: it gives the model retrieval content without a structured decision or safety signal, and the models strongly copy the supplied candidates, questions, and facts. Its outputs also overwhelmingly choose `ASK`, but the nearly identical `model-only` rate means this behavior cannot currently be attributed to KG.
-
-The next reliable milestone is therefore not simply a different base model. It is a corrected and separately testable KG interface, followed by a rerun of the same seven complete experiments so that improvements can be attributed to retrieval changes rather than model variation.
+The KG provides useful diagnostic signal, the top-ranked cause is acceptable in 41 of 50 cases, but it is not yet reliable enough for end-to-end diagnosis. Its main failures are systematic: incomplete candidate coverage, brittle observation and negation handling, generic questions, top-1-only evidence, inconsistent identifiers, and missing safety and confidence signals. These errors affect the two paths differently: `kg-only` adds rule-based status and escalation failures, while `kg+model` largely copies the same incomplete context and inherits the base models’ broader `ASK` bias. The next work should therefore prioritize safety routing and input normalization, complete and canonicalize retrieval, diversify evidence across candidates, return questions only when necessary, and evaluate retrieval separately from model generation.
