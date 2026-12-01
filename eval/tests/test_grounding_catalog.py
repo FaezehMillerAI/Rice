@@ -107,16 +107,57 @@ class GroundingFactCatalogTests(unittest.TestCase):
         self.assertEqual(len(self.cases), 50)
         self.assertEqual(cited_occurrences, 509)
         self.assertEqual(unknown, set())
-        self.assertAlmostEqual(sum(scores) / len(scores), 7 / 8)
+        self.assertAlmostEqual(sum(scores) / len(scores), 539 / 600)
         self.assertEqual(distribution, Counter({
-            1.0: 38,
-            0.5: 4,
+            1.0: 41,
+            0.5: 3,
             1 / 3: 3,
-            2 / 3: 3,
+            2 / 3: 1,
             0.75: 1,
             0.0: 1,
         }))
         self.assertEqual(zero_cases, ["SCN-000098"])
+
+    def test_gold_relation_text_compatibility_matches_are_auditable(self):
+        expected = {
+            "SCN-000061": (
+                "pest:stem_borer",
+                {("FACT_143", "source_text_span_compact_label")},
+            ),
+            "SCN-000063": (
+                "pest:stem_borer",
+                {("FACT_143", "source_text_span_compact_label")},
+            ),
+            "SCN-000083": (
+                "disease:rice_blast",
+                {
+                    ("FACT_380", "source_text_span_crop_prefix_omission"),
+                    ("FACT_381", "source_text_span_crop_prefix_omission"),
+                },
+            ),
+        }
+        cases = {case["scenario_id"]: case for case in self.cases}
+        for scenario_id, (cause_id, expected_matches) in expected.items():
+            with self.subTest(scenario_id=scenario_id):
+                case = cases[scenario_id]
+                result = evaluate_rule_quality(
+                    deepcopy(case["target_response"]),
+                    reference_response=response_reference(case),
+                    valid=True,
+                    claims=self.kg.grounding_facts,
+                    questions=self.kg.catalog["questions"],
+                    cause_catalog=self.kg.catalog["causes"],
+                )
+                matches = result["rule_evaluation"]["checks"][
+                    "differential_grounding"
+                ]["supporting_fact_matches_by_claim"][cause_id]
+                self.assertLessEqual(
+                    expected_matches,
+                    {
+                        (match["fact_id"], match["matched_via"])
+                        for match in matches
+                    },
+                )
 
 
 if __name__ == "__main__":

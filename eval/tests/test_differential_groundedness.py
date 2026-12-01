@@ -260,6 +260,88 @@ class DifferentialGroundednessTests(unittest.TestCase):
             "BLS",
         )
 
+    def test_relation_accepts_exact_compact_spelling_of_a_multiword_label(self):
+        cause = "pest:stem_borer"
+        result = evaluate(
+            response(differential=[cause], grounding=["fact:stem-borer"]),
+            registry={"fact:stem-borer": {
+                "subject_uri": "disease:sheath_blight",
+                "predicate_uri": "rice:look_alikes",
+                "source_text_span": "Symptoms similar to stemborer.",
+            }},
+            cause_catalog={cause: {"canonical_name": "Stem borer"}},
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        self.assertEqual(
+            check(result)["supporting_fact_matches_by_claim"][cause],
+            [{
+                "fact_id": "fact:stem-borer", "relation": "look_alike",
+                "matched_via": "source_text_span_compact_label",
+                "matched_label": "Stem borer",
+            }],
+        )
+
+    def test_relation_accepts_rice_label_with_generic_crop_prefix_omitted(self):
+        cause = "disease:rice_blast"
+        result = evaluate(
+            response(differential=[cause], grounding=["fact:blast"]),
+            registry={"fact:blast": {
+                "subject_uri": "pest:stem_borer",
+                "predicate_uri": "rice:distinguishing_features",
+                "source_text_span": "If blast caused the whitehead, the stem will not slide out.",
+            }},
+            cause_catalog={cause: {"canonical_name": "Rice blast"}},
+        )
+        self.assertEqual(result["groundedness"], 1.0)
+        self.assertEqual(
+            check(result)["supporting_fact_matches_by_claim"][cause],
+            [{
+                "fact_id": "fact:blast", "relation": "distinguishing_feature",
+                "matched_via": "source_text_span_crop_prefix_omission",
+                "matched_label": "Rice blast",
+            }],
+        )
+
+    def test_relation_compatibility_forms_remain_token_and_predicate_bounded(self):
+        cases = (
+            (
+                "pest:stem_borer", "Stem borer", "rice:look_alikes",
+                "Symptoms resemble stemborerlike damage.",
+            ),
+            (
+                "disease:rice_blast", "Rice blast", "rice:look_alikes",
+                "The plants recovered after blastoff.",
+            ),
+            (
+                "pest:stem_borer", "Stem borer", "rice:symptoms",
+                "Symptoms resemble stemborer damage.",
+            ),
+            (
+                "disease:rice_blast", "Rice blast", "rice:symptoms",
+                "The symptom may indicate blast.",
+            ),
+            (
+                "pest:stem_borer", "Stem borer", "rice:look_alike",
+                "Symptoms resemble stemborer damage.",
+            ),
+            (
+                "disease:rice_blast", "Rice blast", "RICE:LOOK_ALIKES",
+                "The whitehead resembles blast damage.",
+            ),
+        )
+        for cause, label, predicate, text in cases:
+            with self.subTest(cause=cause, predicate=predicate, text=text):
+                result = evaluate(
+                    response(differential=[cause], grounding=["fact:test"]),
+                    registry={"fact:test": {
+                        "subject_uri": "cause:other",
+                        "predicate_uri": predicate,
+                        "source_text_span": text,
+                    }},
+                    cause_catalog={cause: {"canonical_name": label}},
+                )
+                self.assertEqual(result["groundedness"], 0.0)
+
     def test_relation_text_match_fails_closed_without_cause_metadata(self):
         cause = "disease:bacterial_leaf_streak"
         result = evaluate(

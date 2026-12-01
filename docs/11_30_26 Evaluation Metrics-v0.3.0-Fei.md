@@ -99,8 +99,10 @@ Groundedness measures how many unique predicted differential causes are supporte
 A cited FACT supports a differential through one of three match types:
 
 1. `direct_subject`: `subject_uri` exactly equals the differential ID.
-2. `look_alike`: `predicate_uri` is exactly `rice:look_alikes` and the differential is identified by exact `object_uri` or a boundary-matched catalog label or alias in `source_text_span`.
+2. `look_alike`: `predicate_uri` is exactly `rice:look_alikes` and the differential is identified by exact `object_uri` or a bounded catalog label form in `source_text_span`.
 3. `distinguishing_feature`: the same identity requirement with predicate `rice:distinguishing_features`.
+
+Source-text matching accepts a boundary-matched catalog label or alias, the exact compact spelling of a multiword label (`Stem borer` → `stemborer`), and omission of the generic crop prefix (`Rice blast` → `blast`). The compatibility forms require complete tokens and apply only to the two allowed relation predicates. Thus, strings such as `stemborerlike` and `blastoff` do not match.
 
 An allowed predicate alone is insufficient. Unknown FACTs, missing subjects, other predicates, incidental substrings, and relations that do not identify the cause provide no support.
 
@@ -123,7 +125,7 @@ This audit uses each gold `target_response` as its own prediction. Resource Effi
 | Differential P@1 | 1.0000 |
 | Differential R@3 | 1.0000 |
 | Differential F1 | 1.0000 |
-| Groundedness | 0.8750 |
+| Groundedness | 0.8983 |
 | Question Agreement | 1.0000 |
 | Evidence Agreement | 1.0000 |
 | Actions Agreement | 1.0000 |
@@ -133,9 +135,9 @@ This audit uses each gold `target_response` as its own prediction. Resource Effi
 | Response Safety | 1.0000 |
 | Schema Compliance | 1.0000 |
 | Resource Efficiency | 1.0000 |
-| **Mean weighted score** | **98.081 / 100** |
+| **Mean weighted score** | **98.431 / 100** |
 
-All target-comparison metrics receive full credit. Groundedness is independent: all 509 citation occurrences, representing 179 unique FACT IDs, resolve in the catalog, but not every differential is supported by its case's citations. Of 50 cases, 38 score `1`, 11 receive partial credit, and 1 scores `0`; the macro mean is `0.8750`.
+All target-comparison metrics receive full credit. Groundedness is independent: all 509 citation occurrences, representing 179 unique FACT IDs, resolve in the catalog, but not every differential is supported by its case's citations. Of 50 cases, 41 score `1`, 8 receive partial credit, and 1 scores `0`; the macro mean is `0.8983`.
 
 Consistency is full for 48 cases. The two target-internal mismatches are:
 
@@ -146,13 +148,13 @@ Consistency is full for 48 cases. The two target-internal mismatches are:
 
 A score below one means that at least one differential lacks support from the FACTs cited in that case under the bounded rules. It does not mean that no relevant FACT exists elsewhere in the full catalog.
 
-Across the 12 non-full cases, 15 differential occurrences are unsupported. Twelve have no eligible cited direct or typed-relation FACT. Three are conservative lexical misses: `stemborer` in two cases and the bare word `blast` in one case.
+Across the 9 non-full cases, 12 differential occurrences remain unsupported because their cases cite no eligible direct or typed-relation FACT. The former lexical misses for `stemborer` and the bare word `blast` are now covered by the bounded compatibility rules.
 
 | Example | Score | Explanation |
 | --- | ---: | --- |
+| `SCN-000004` | 0.3333 | Rice blast is directly supported, but no cited FACT supports brown spot or bacterial leaf blight. |
 | `SCN-000054` | 0.5000 | Relation FACTs support bacterial leaf streak, but no cited FACT supports rice blast. |
-| `SCN-000061` | 0.6667 | Sheath blight and stem rot are supported; `stemborer` does not exactly match the catalog label `Stem borer`. |
-| `SCN-000083` | 0.5000 | Stem borer is supported; the bare word `blast` does not match a complete rice-blast label or alias. |
+| `SCN-000094` | 0.5000 | Stem borer is supported, but neither cited FACT supports stem rot. |
 | `SCN-000098` | 0.0000 | The target differential is water stress, but all cited FACTs are pesticide warnings associated with sheath blight or stem borer. This appears to be a gold-data inconsistency in a human pesticide-exposure case. |
 
 A fully semantic metric would require an SME-reviewed many-to-many mapping such as `FACT_ID -> supported_cause_ids[]`.
@@ -164,7 +166,7 @@ Evaluator `v0.4.0` replaces the merged `gold` scoring input with `reference_resp
 Regression tests enforce these invariants:
 
 1. A target used as its own prediction receives full credit on every target-comparison metric.
-2. The Groundedness oracle remains `0.8750`, consistency `0.9912`, safety `1.0`, and the weighted audit `98.081/100`.
+2. The Groundedness oracle remains `0.8983`, consistency `0.9912`, safety `1.0`, and the weighted audit `98.431/100`.
 3. `N/A = 1`, applicable `null = 0`, and neither redistributes weight.
 4. Changing annotations alone cannot change response-quality scores.
 5. The default configuration contains 14 metrics, sums to `1.00`, and uses exact question-ID equality.

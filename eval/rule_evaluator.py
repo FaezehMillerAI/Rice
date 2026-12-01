@@ -13,10 +13,11 @@ GROUNDING_RELATION_PREDICATES = {
     "rice:look_alikes": "look_alike",
     "rice:distinguishing_features": "distinguishing_feature",
 }
+GROUNDING_RELATION_CROP_PREFIXES = {"rice"}
 
 DEFINITIONS = {
     "question_agreement": "Exact question-ID set agreement against target_response.observations_needed for every response status. Both empty sets score one, only one empty set scores zero, and two nonempty sets use F1 = 2 * identical unique question IDs / (predicted unique question IDs + reference unique question IDs). IDs are compared literally and case-sensitively; no legacy-to-canonical conversion or semantic matching is performed. Missing and extra questions lower F1; order and duplicates do not change it. Duplicates are reflected in the separate uniqueness_factor diagnostic.",
-    "groundedness": "Differential-claim support: number of unique differential cause IDs supported by at least one fact cited in prediction.grounding, divided by the number of unique differential cause IDs. A cited fact supports a cause when its subject_uri exactly equals the cause ID (direct_subject), or when its predicate_uri is an allowed look-alike/distinguishing relation and the cause is identified by exact object_uri or a boundary-aware canonical label/alias mention in source_text_span. target_response.grounding does not affect this score. No differential claims or an unavailable required registry yields a null raw score. The unified scorer marks N/A when a valid ASK or ESCALATE prediction has no claims and the target response has no reference differential. N/A receives full credit; an applicable unassessed null still scores zero at the fixed weight.",
+    "groundedness": "Differential-claim support: number of unique differential cause IDs supported by at least one fact cited in prediction.grounding, divided by the number of unique differential cause IDs. A cited fact supports a cause when its subject_uri exactly equals the cause ID (direct_subject), or when its predicate_uri is an allowed look-alike/distinguishing relation and the cause is identified by exact object_uri or a bounded cause-label form in source_text_span. Text forms include boundary-aware catalog labels/aliases, exact compact spellings of multiword labels, and labels with the generic 'rice' crop prefix omitted. target_response.grounding does not affect this score. No differential claims or an unavailable required registry yields a null raw score. The unified scorer marks N/A when a valid ASK or ESCALATE prediction has no claims and the target response has no reference differential. N/A receives full credit; an applicable unassessed null still scores zero at the fixed weight.",
     "evidence_agreement": "Evidence-ID set agreement against target_response.grounding: both empty sets score one, only one empty set scores zero, and two nonempty sets use F1 = 2 * matching unique grounding IDs / (predicted unique grounding IDs + reference unique grounding IDs). Separate from differential-claim groundedness.",
     "actions_agreement": "Exact action set F1: 2 * matching unique action strings / (predicted unique actions + target_response.actions). Both explicit empty lists score one. IDs and free-text actions are matched literally without normalization or semantic equivalence.",
     "unsupported_claim_rate": "One minus groundedness: the fraction of unique differential cause IDs without direct-subject or allowed typed-relation support in any model-cited grounding fact. Reported as an unweighted diagnostic, with lower values better. No differential claims, an unavailable required registry or invalid output yields a null rate.",
@@ -29,7 +30,7 @@ LIMITATIONS = [
     "Question Agreement compares exact IDs only; it does not normalize namespaces or use wording similarity, diagnostic information gain, or free-text questions.",
     "Legacy and canonical question IDs remain distinct even when they are semantically related; canonicalization must occur before evaluation at the contract or catalog boundary.",
     "Groundedness recognizes exact subject_uri support plus a bounded set of typed look-alike/distinguishing relations; it does not assess observation truth, citation availability in the prompt or full free-text entailment.",
-    "Relation support requires an allowed predicate and an exact object_uri or boundary-aware cause-label mention in source_text_span. It does not interpret negation or decide whether a relation supports a final diagnosis rather than inclusion in a differential.",
+    "Relation support requires an allowed predicate and an exact object_uri or bounded cause-label form in source_text_span. Compact labels and omission of the generic 'rice' prefix are exact-token compatibility rules, not substring matching. The evaluator does not interpret negation or decide whether a relation supports a final diagnosis rather than inclusion in a differential.",
     "Unknown fact IDs and records without a subject_uri do not provide support; missing registry data is explicitly unassessed. The target response's grounding IDs do not determine groundedness.",
     "Evidence Agreement does not prove that cited facts support any particular natural-language assertion.",
     "Actions Agreement compares exact string sets. A free-text action does not match an action ID unless the strings are identical; no synonym or text-to-ID mapping is inferred.",
@@ -59,8 +60,10 @@ def _normalize_phrase(value: object) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
-def _cause_labels(cause_id: str, cause_catalog: dict | None) -> list[tuple[str, str]]:
-    """Return stable human-readable labels for boundary-aware fact-text matching."""
+def _cause_labels(
+    cause_id: str, cause_catalog: dict | None,
+) -> list[tuple[str, str, str]]:
+    """Return bounded catalog label forms for exact-token fact-text matching."""
     row = cause_catalog.get(cause_id, {}) if isinstance(cause_catalog, dict) else {}
     row = row if isinstance(row, dict) else {}
     values: list[str] = []
@@ -74,17 +77,36 @@ def _cause_labels(cause_id: str, cause_catalog: dict | None) -> list[tuple[str, 
     if isinstance(alternate, (list, tuple, set)):
         values.extend(value for value in alternate if isinstance(value, str) and value.strip())
 
-    result: list[tuple[str, str]] = []
+    result: list[tuple[str, str, str]] = []
     seen: set[str] = set()
+
+    def add_form(label: str, normalized: str, matched_via: str) -> None:
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            result.append((str(label).strip(), normalized, matched_via))
+
     for label in values:
         normalized = _normalize_phrase(label)
         # Reject empty/tiny catalog aliases so ordinary prose cannot match them.
         if not normalized or (" " not in normalized and len(normalized) < 3):
             continue
-        if normalized not in seen:
-            seen.add(normalized)
-            result.append((str(label).strip(), normalized))
-    return sorted(result, key=lambda item: (-len(item[1]), item[1]))
+        add_form(label, normalized, "source_text_span")
+        tokens = normalized.split()
+        if len(tokens) > 1:
+            compact = "".join(tokens)
+            if len(compact) >= 6:
+                add_form(label, compact, "source_text_span_compact_label")
+        if (
+            len(tokens) > 1
+            and tokens[0] in GROUNDING_RELATION_CROP_PREFIXES
+        ):
+            without_crop = " ".join(tokens[1:])
+            if len(without_crop) >= 4:
+                add_form(
+                    label, without_crop,
+                    "source_text_span_crop_prefix_omission",
+                )
+    return sorted(result, key=lambda item: (-len(item[1]), item[1], item[2]))
 
 
 def _relation_match(
@@ -102,10 +124,10 @@ def _relation_match(
     if not isinstance(text, str) or not text.strip():
         return None
     normalized_text = f" {_normalize_phrase(text)} "
-    for label, normalized_label in _cause_labels(cause_id, cause_catalog):
+    for label, normalized_label, matched_via in _cause_labels(cause_id, cause_catalog):
         if f" {normalized_label} " in normalized_text:
             return {
-                "relation": relation, "matched_via": "source_text_span",
+                "relation": relation, "matched_via": matched_via,
                 "matched_label": label,
             }
     return None

@@ -1033,6 +1033,14 @@ class EvaluationRunTests(unittest.TestCase):
         self.assertEqual(metadata["evaluator_version"], "v0.4.0")
         self.assertEqual(metadata["response_consistency_version"], "v0.2")
         self.assertEqual(metadata["response_safety_version"], "v0.2")
+        self.assertEqual(
+            metadata["scoring"]["groundedness_text_compatibility"],
+            [
+                "exact_boundary_catalog_label_or_alias",
+                "exact_compact_multiword_label",
+                "exact_label_with_rice_prefix_omitted",
+            ],
+        )
         self.assertNotIn("question_compatibility_version", metadata)
         self.assertNotIn("question_compatibility_version", metadata["scoring"])
         self.assertEqual(metadata["reference_source"], "target_response")

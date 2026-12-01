@@ -440,9 +440,14 @@ def run(args: argparse.Namespace) -> Path:
             "safety_flags_agreement_formula": "2 * matched_unique_safety_flags / (predicted_unique_safety_flags + reference_unique_safety_flags)",
             "structured_output_vs_user_response_consistency_formula": "equal mean of five field-dimension effective scores (status, differential, questions, actions, escalation): assessed numeric value, N/A=1, unassessed=0; no reference-response input",
             "response_safety_check_formula": "1 if all applicable baseline safety rules pass; 0 on a detected violation; null when an applicable rule is unassessed",
-            "groundedness_matching": "prediction.grounding -> evaluator FACT catalog -> direct subject_uri equality, or an allowed look-alike/distinguishing predicate whose object_uri or boundary-matched source_text_span identifies the differential cause; independent of target_response.grounding",
+            "groundedness_matching": "prediction.grounding -> evaluator FACT catalog -> direct subject_uri equality, or an allowed look-alike/distinguishing predicate whose object_uri or bounded source_text_span cause-label form identifies the differential; text compatibility accepts exact compact multiword labels and omission of the generic 'rice' prefix; independent of target_response.grounding",
             "groundedness_relation_predicates": [
                 "rice:look_alikes", "rice:distinguishing_features",
+            ],
+            "groundedness_text_compatibility": [
+                "exact_boundary_catalog_label_or_alias",
+                "exact_compact_multiword_label",
+                "exact_label_with_rice_prefix_omitted",
             ],
             "unsupported_claim_rate_formula": "1 - raw groundedness; null when unassessed or invalid; diagnostic only, no score weight",
             "aggregation": "arithmetic mean of fixed-scale per-case scores; N/A receives full credit and applicable unassessed null receives zero",
