@@ -17,7 +17,7 @@ from typing import Any
 from contracts.response import RESPONSE_CONTRACT_VERSION
 from contracts.retrieval import RETRIEVAL_CONTRACT_VERSION
 from .data_preparation import build_examples, load_scenarios
-from engine.prompting import SYSTEM_PROMPT_VERSION
+from engine.prompting import SYSTEM_PROMPT_SHA256, SYSTEM_PROMPT_VERSION
 from engine.retriever import KGRetriever, WORKSPACE_ROOT
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -279,6 +279,7 @@ def launch_background(args, config, paths) -> dict[str, Any]:
         "retrieval_contract_version": RETRIEVAL_CONTRACT_VERSION,
         "response_contract_version": RESPONSE_CONTRACT_VERSION,
         "system_prompt_version": config["system_prompt"]["version"],
+        "system_prompt_sha256": config["system_prompt"]["sha256"],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if os.name == "nt":
@@ -299,7 +300,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     retriever = KGRetriever()
     retrieval_revision = get_retrieval_revision()
     config["retrieval"] = {"version": retriever.version, "git_revision": retrieval_revision}
-    config["system_prompt"] = {"version": SYSTEM_PROMPT_VERSION}
+    config["system_prompt"] = {
+        "version": SYSTEM_PROMPT_VERSION,
+        "sha256": SYSTEM_PROMPT_SHA256,
+    }
     config["contracts"] = {
         "retrieval": RETRIEVAL_CONTRACT_VERSION,
         "response": RESPONSE_CONTRACT_VERSION,
@@ -325,6 +329,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "retrieval_contract_version": RETRIEVAL_CONTRACT_VERSION,
         "response_contract_version": RESPONSE_CONTRACT_VERSION,
         "system_prompt_version": SYSTEM_PROMPT_VERSION,
+        "system_prompt_sha256": SYSTEM_PROMPT_SHA256,
         "output_dir": str(paths["directory"]),
         "splits": {name: len(rows) for name, rows in examples.items()},
         "label": "assistant target_response JSON tokens; prompt labels are -100",

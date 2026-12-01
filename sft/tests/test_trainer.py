@@ -256,6 +256,7 @@ class TrainerTests(unittest.TestCase):
         version = "v9.8-test"
         revision = "3" * 40
         prompt_version = "v3.7-test"
+        prompt_sha256 = "3" * 64
         original_retrieve = KGRetriever.retrieve
         context_fields = {
             "normalized_observations", "candidate_causes", "supporting_evidence",
@@ -283,6 +284,7 @@ class TrainerTests(unittest.TestCase):
                 patch.object(KGRetriever, "version", version),
                 patch("sft.trainer.get_retrieval_revision", return_value=revision),
                 patch("sft.trainer.SYSTEM_PROMPT_VERSION", prompt_version),
+                patch("sft.trainer.SYSTEM_PROMPT_SHA256", prompt_sha256),
                 patch.object(KGRetriever, "retrieve", autospec=True,
                              side_effect=original_retrieve) as retrieve,
                 patch("sft.trainer.load_tokenizer") as tokenizer,
@@ -299,6 +301,7 @@ class TrainerTests(unittest.TestCase):
             self.assertEqual(summary["retrieval_contract_version"], "v0.3")
             self.assertEqual(summary["response_contract_version"], "v0.2")
             self.assertEqual(summary["system_prompt_version"], prompt_version)
+            self.assertEqual(summary["system_prompt_sha256"], prompt_sha256)
             self.assertEqual(retrieve.call_count, 2)
             self.assertIs(retrieve.call_args_list[0].args[0], retrieve.call_args_list[1].args[0])
             paths = resolve_output_paths(config)
@@ -307,8 +310,12 @@ class TrainerTests(unittest.TestCase):
             self.assertEqual(preview["summary"]["retrieval_version"], version)
             self.assertEqual(preview["summary"]["retrieval_revision"], revision)
             self.assertEqual(preview["summary"]["system_prompt_version"], prompt_version)
+            self.assertEqual(preview["summary"]["system_prompt_sha256"], prompt_sha256)
             self.assertEqual(saved_config["retrieval"], {"version": version, "git_revision": revision})
-            self.assertEqual(saved_config["system_prompt"], {"version": prompt_version})
+            self.assertEqual(saved_config["system_prompt"], {
+                "version": prompt_version,
+                "sha256": prompt_sha256,
+            })
             self.assertEqual(saved_config["contracts"], {
                 "retrieval": "v0.3",
                 "response": "v0.2",

@@ -98,7 +98,11 @@ SFT imports `engine.KGRetriever` from the same repository checkout, which also s
 
 The trainer uses one retriever instance for both training and validation data and prints its version at startup. The foreground, background, and preview summaries include `retrieval_version` and `retrieval_revision`. The trainer records these as `retrieval.version` and `retrieval.git_revision` in `run_config.json`, including dry runs. The revision is the Git `HEAD` of the checkout that supplied the retriever, or `null` if Git cannot resolve it.
 
-`SYSTEM_PROMPT_VERSION` in this checkout's `engine/prompting.py` identifies the shared SFT and evaluation system prompt, currently `v0.3`. Update this constant when the prompt changes. Startup prints `System prompt version: v0.3`; foreground and background summaries include `system_prompt_version`. Dry runs and training save it in `sample_preview.json` as `summary.system_prompt_version` and in `run_config.json` as `system_prompt.version`. The version is run metadata and is not inserted into the model's prompt text or output JSON.
+`SYSTEM_PROMPT_VERSION` in this checkout's `engine/prompting.py` identifies the active shared SFT and evaluation system prompt, currently `v0.4`. Exact expanded records for `v0.2`, `v0.3`, and `v0.4` are retained in `engine/prompt_versions.py`; existing records are immutable, and a prompt change must add a new version. Startup prints `System prompt version: v0.4`; foreground and background summaries include `system_prompt_version` and `system_prompt_sha256`. Dry runs and training save both values in `sample_preview.json` and under `system_prompt` in `run_config.json`. See `docs/PROMPT_VERSION_HISTORY.md` for the version history and replay instructions. The version is run metadata and is not inserted into the model's prompt text or output JSON.
+
+The current 40/10 SFT targets contain grounding IDs that are not all present in each example's retrieved `evidence_fact_ids`. This is a supervision-versus-context mismatch in the existing data, independent of the v0.4 decision-policy change. Align the target grounding with the retrieved evidence before treating a new SFT run as a valid grounding experiment.
+
+The shared v0.4 prompt avoids mode-specific decision branches. Current SFT preparation always calls the retriever and supplies its context, while model-only evaluation omits the retrieval block.
 
 ```python
 from sft.data_preparation import build_examples
@@ -142,7 +146,8 @@ Training uses teacher forcing: `input_ids` contains the prompt followed by the r
 | File | Purpose |
 | --- | --- |
 | `engine/retriever.py` | Shared `KGRetriever`, public-case and context types, and nine-field retrieval |
-| `engine/prompting.py` | Shared public-field selection, system prompt and prompt construction |
+| `engine/prompting.py` | Active version selection, shared public-field selection, and prompt construction |
+| `engine/prompt_versions.py` | Immutable expanded prompt history and exact-version replay |
 | `data_preparation.py` | Scenario loading and prompt/completion preparation |
 | `trainer.py` | Tokenization, label masking, and LoRA/QLoRA training |
 | `sweep.py` | Matrix expansion, path preflight, serial execution, manifests, and completion markers |

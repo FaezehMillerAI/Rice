@@ -14,6 +14,7 @@ import warnings
 
 import eval.evaluate_unified as unified
 import engine.retriever as retriever_module
+from engine.prompt_versions import get_system_prompt
 
 from eval.evaluate_unified import (
     evaluate_prediction,
@@ -911,7 +912,7 @@ class UnifiedRunTests(unittest.TestCase):
         public = {"input": {"user_text": "Public crop observations."}, "language": "en", "region_id": None}
         marker = "\n\nretrieved context:\n"
         messages = unified.build_prompt(public)
-        self.assertNotIn("retrieved context", messages[0]["content"].lower())
+        self.assertNotIn(marker, messages[1]["content"])
         self.assertEqual(json.loads(messages[1]["content"].removeprefix("User query:\n")), public)
         self.assertEqual(unified.build_prompt(public, None), messages)
         empty_context = {key: [] for key in (
@@ -946,6 +947,7 @@ class UnifiedRunTests(unittest.TestCase):
             args = unified.build_parser().parse_args([
                 "--dataset", str(dataset), "--output-dir", str(report_dir), "--modes", "model-only",
                 "--backend", "transformers", "--model", "qwen2.5-1.5b", "--device", "cpu", "--limit", "1",
+                "--prompt-version", "v0.3",
             ])
             self.assertTrue(args.warmup)
             terminal = io.StringIO()
@@ -967,6 +969,7 @@ class UnifiedRunTests(unittest.TestCase):
         self.assertEqual(generator.generate.call_args_list[0].kwargs["max_new_tokens"], 16)
         for generation in generator.generate.call_args_list:
             messages = generation.args[0]
+            self.assertEqual(messages[0]["content"], get_system_prompt("v0.3"))
             content = messages[1]["content"]
             self.assertTrue(content.startswith("User query:\n"))
             payload = json.loads(content.removeprefix("User query:\n"))
@@ -984,6 +987,11 @@ class UnifiedRunTests(unittest.TestCase):
             self.assertIsNone(records[0][field])
         self.assertEqual(records[0]["retrieval_s"], 0.0)
         self.assertIsNone(metadata["retrieval_version"])
+        self.assertEqual(metadata["system_prompt_version"], "v0.3")
+        self.assertEqual(
+            metadata["system_prompt_sha256"],
+            "3b72874a46f1f757e02efbcb093f72f601ed4bda7f769e88a8bc3f700fc6bf42",
+        )
         self.assertFalse(metadata["kg_enabled_by_mode"]["model-only"])
         self.assertIn("retrieval=disabled", terminal.getvalue())
 
@@ -1205,7 +1213,13 @@ class UnifiedRunTests(unittest.TestCase):
 
 class CaseTraceTests(unittest.TestCase):
     def test_step_output_is_disabled_by_default_and_enabled_explicitly(self):
-        self.assertFalse(unified.build_parser().parse_args([]).show_steps)
+        defaults = unified.build_parser().parse_args([])
+        self.assertFalse(defaults.show_steps)
+        self.assertEqual(defaults.prompt_version, "v0.4")
+        self.assertEqual(
+            unified.build_parser().parse_args(["--prompt-version", "v0.3"]).prompt_version,
+            "v0.3",
+        )
         self.assertTrue(unified.build_parser().parse_args(["--show-steps"]).show_steps)
 
     def test_trace_includes_pipeline_and_errors_without_scoring_details_or_mutation(self):

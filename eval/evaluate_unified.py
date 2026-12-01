@@ -42,6 +42,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.retriever import KGRetriever, to_compact_target_response
 from engine.prompting import SYSTEM_PROMPT_VERSION, build_prompt, select_public_case
+from engine.prompt_versions import SYSTEM_PROMPTS, get_system_prompt_record
 from contracts.response import (
     LIST_FIELDS,
     RESPONSE_CONTRACT_VERSION,
@@ -217,6 +218,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--adapter", help="Explicit local PEFT adapter directory; base may be inferred from adapter_config.json")
     parser.add_argument("--config", help="Optional YAML model registry override; built-in aliases are used by default")
     parser.add_argument("--score-config", default="configs/eval/eval_config.yaml", help="YAML with score weights and resource_budgets")
+    parser.add_argument(
+        "--prompt-version",
+        choices=tuple(SYSTEM_PROMPTS),
+        default=SYSTEM_PROMPT_VERSION,
+        help="Recorded system-prompt release (default: current active version)",
+    )
     parser.add_argument("--latency-budget-s", type=float, help="Override the latency scoring limit from score config")
     parser.add_argument("--memory-budget-mib", type=float, help="Override the predictor memory scoring limit from score config")
     parser.add_argument("--output-dir", help="New report directory; defaults to outputs/eval/unified/TIMESTAMP")
@@ -266,7 +273,10 @@ def prepare_generator(spec: dict, args: argparse.Namespace, metadata: dict, dire
         }
         warmup_start = perf_counter()
         try:
-            generator.generate(build_prompt(public), max_new_tokens=min(16, args.max_new_tokens))
+            generator.generate(
+                build_prompt(public, prompt_version=args.prompt_version),
+                max_new_tokens=min(16, args.max_new_tokens),
+            )
         except Exception as exc:
             write_json(directory / "load_error.json", {"phase": "warmup", "error_type": type(exc).__name__, "error": str(exc)})
             raise
@@ -370,8 +380,11 @@ def run(args: argparse.Namespace) -> Path:
     if directory.exists() and any(directory.iterdir()):
         raise ValueError(f"Report directory is not empty: {directory}")
     directory.mkdir(parents=True, exist_ok=True)
+    prompt_record = get_system_prompt_record(args.prompt_version)
     metadata = {
-        "evaluator_version": EVALUATOR_VERSION, "system_prompt_version": SYSTEM_PROMPT_VERSION,
+        "evaluator_version": EVALUATOR_VERSION,
+        "system_prompt_version": prompt_record.version,
+        "system_prompt_sha256": prompt_record.sha256,
         "response_contract_version": RESPONSE_CONTRACT_VERSION,
         "retrieval_contract_version": (
             RETRIEVAL_CONTRACT_VERSION
@@ -391,7 +404,8 @@ def run(args: argparse.Namespace) -> Path:
             ROOT / "eval/resource_monitor.py",
             ROOT / "eval/ollama_resource_monitor.py", ROOT / "eval/rule_evaluator.py",
             ROOT / "eval/model_registry.py", ROOT / "eval/response_consistency.py", ROOT / "eval/response_safety.py",
-            ROOT / "engine/prompting.py", ROOT / "contracts/response.py",
+            ROOT / "engine/prompting.py", ROOT / "engine/prompt_versions.py",
+            ROOT / "contracts/response.py",
             ROOT / "contracts/retrieval.py",
         ]),
         "retriever_sha256": fingerprint([ROOT / "engine/retriever.py", ROOT / "engine/diagnostic_engine.py"]),
@@ -466,7 +480,7 @@ def run(args: argparse.Namespace) -> Path:
     if spec:
         name = spec.get("base_model", spec.get("ollama_model"))
         print(f"Backend={args.backend} | model={name} | variant={spec['variant']} | adapter={spec['adapter']}", flush=True)
-    print(f"Prompt={SYSTEM_PROMPT_VERSION} | retrieval={metadata['retrieval_version'] or 'disabled'}", flush=True)
+    print(f"Prompt={prompt_record.version} | retrieval={metadata['retrieval_version'] or 'disabled'}", flush=True)
     if "model-only" in modes:
         print("model-only: KG retrieval disabled; public input only", flush=True)
     total_weight = math.fsum(score_weights.values())
@@ -527,7 +541,11 @@ def run(args: argparse.Namespace) -> Path:
                         else:
                             context = None
                             row["retrieval_s"] = 0.0
-                        row["messages"] = build_prompt(public, context)
+                        row["messages"] = build_prompt(
+                            public,
+                            context,
+                            prompt_version=args.prompt_version,
+                        )
                         row.update(generator.generate(row["messages"]))
                 except Exception as exc:
                     row["error"] = {"type": type(exc).__name__, "message": str(exc)}

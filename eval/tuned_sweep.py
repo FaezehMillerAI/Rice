@@ -84,6 +84,7 @@ def _evaluation_code_paths() -> list[Path]:
         PROJECT_ROOT / "engine/catalog.py",
         PROJECT_ROOT / "engine/diagnostic_engine.py",
         PROJECT_ROOT / "engine/prompting.py",
+        PROJECT_ROOT / "engine/prompt_versions.py",
         PROJECT_ROOT / "engine/retriever.py",
         PROJECT_ROOT / "contracts/response.py",
         PROJECT_ROOT / "contracts/retrieval.py",

@@ -42,6 +42,7 @@ class BackgroundTests(unittest.TestCase):
             version = "v0.2-test"
             revision = "1" * 40
             prompt_version = "v4.2-test"
+            prompt_sha256 = "4" * 64
             launched = {
                 "pid": 43210, "output_dir": str(directory),
                 "retrieval_version": version, "retrieval_revision": revision,
@@ -53,6 +54,7 @@ class BackgroundTests(unittest.TestCase):
                 patch.object(KGRetriever, "version", version),
                 patch("sft.trainer.get_retrieval_revision", return_value=revision),
                 patch("sft.trainer.SYSTEM_PROMPT_VERSION", prompt_version),
+                patch("sft.trainer.SYSTEM_PROMPT_SHA256", prompt_sha256),
                 patch("sft.trainer.launch_background", return_value=launched) as launch,
                 patch("sft.trainer.prepare_data") as prepare,
                 patch("sft.trainer.load_tokenizer") as tokenizer,
@@ -70,7 +72,10 @@ class BackgroundTests(unittest.TestCase):
             self.assertIs(passed_args, args)
             self.assertIs(passed_config, config)
             self.assertEqual(passed_config["retrieval"], {"version": version, "git_revision": revision})
-            self.assertEqual(passed_config["system_prompt"], {"version": prompt_version})
+            self.assertEqual(passed_config["system_prompt"], {
+                "version": prompt_version,
+                "sha256": prompt_sha256,
+            })
             self.assertEqual(passed_config["contracts"], {
                 "retrieval": RETRIEVAL_CONTRACT_VERSION,
                 "response": RESPONSE_CONTRACT_VERSION,
@@ -99,7 +104,7 @@ class BackgroundTests(unittest.TestCase):
                 config = {
                     "model_name": "qwen3-4b",
                     "retrieval": {"version": "v9.8-test", "git_revision": "2" * 40},
-                    "system_prompt": {"version": "v3.7-test"},
+                    "system_prompt": {"version": "v3.7-test", "sha256": "3" * 64},
                 }
                 process = Mock(return_value=SimpleNamespace(pid=43210))
                 process_api = SimpleNamespace(
@@ -145,6 +150,7 @@ class BackgroundTests(unittest.TestCase):
                     "retrieval_contract_version": RETRIEVAL_CONTRACT_VERSION,
                     "response_contract_version": RESPONSE_CONTRACT_VERSION,
                     "system_prompt_version": "v3.7-test",
+                    "system_prompt_sha256": "3" * 64,
                 })
                 printed = terminal.getvalue()
                 self.assertIn('"retrieval_version": "v9.8-test"', printed)
@@ -199,7 +205,10 @@ class BackgroundTests(unittest.TestCase):
                     self.assertIsInstance(retriever, KGRetriever)
                     prepare.assert_called_once_with(config, retriever=retriever)
                     self.assertEqual(config["retrieval"], {"version": retriever.version, "git_revision": None})
-                    self.assertEqual(config["system_prompt"], {"version": trainer.SYSTEM_PROMPT_VERSION})
+                    self.assertEqual(config["system_prompt"], {
+                        "version": trainer.SYSTEM_PROMPT_VERSION,
+                        "sha256": trainer.SYSTEM_PROMPT_SHA256,
+                    })
                     tokenizer.assert_not_called()
                     model.assert_not_called()
                     if worker:

@@ -1031,6 +1031,11 @@ class EvaluationRunTests(unittest.TestCase):
             "deterministic_target_response_rules",
         )
         self.assertEqual(metadata["evaluator_version"], "v0.4.0")
+        self.assertEqual(metadata["system_prompt_version"], "v0.4")
+        self.assertEqual(
+            metadata["system_prompt_sha256"],
+            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
+        )
         self.assertEqual(metadata["response_consistency_version"], "v0.2")
         self.assertEqual(metadata["response_safety_version"], "v0.2")
         self.assertEqual(

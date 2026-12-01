@@ -43,7 +43,17 @@ from contracts.retrieval import (
     make_retrieved_context,
     validate_retrieved_context,
 )
-from engine.prompting import SYSTEM_PROMPT, build_prompt
+from engine.prompting import (
+    SYSTEM_PROMPT,
+    SYSTEM_PROMPT_SHA256,
+    SYSTEM_PROMPT_VERSION,
+    build_prompt,
+)
+from engine.prompt_versions import (
+    SYSTEM_PROMPT_HISTORY,
+    SYSTEM_PROMPTS,
+    get_system_prompt,
+)
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -374,6 +384,64 @@ class RetrievalContractTests(unittest.TestCase):
 
 
 class ModelResponseContractTests(unittest.TestCase):
+    def test_system_prompt_history_preserves_v03_and_activates_v04(self):
+        self.assertEqual(tuple(SYSTEM_PROMPT_HISTORY), ("v0.2", "v0.3", "v0.4"))
+        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.4")
+        self.assertEqual(SYSTEM_PROMPT, SYSTEM_PROMPTS["v0.4"])
+        self.assertEqual(
+            SYSTEM_PROMPT_SHA256,
+            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
+        )
+        self.assertEqual(SYSTEM_PROMPTS["v0.2"], SYSTEM_PROMPTS["v0.3"])
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.3"].sha256,
+            "3b72874a46f1f757e02efbcb093f72f601ed4bda7f769e88a8bc3f700fc6bf42",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.4"].response_contract_version,
+            "v0.2",
+        )
+
+    def test_versioned_prompt_can_replay_v03(self):
+        public = {
+            "input": {
+                "user_text": "Rice leaves are yellow.",
+                "growth_stage_id": None,
+                "production_system_id": None,
+                "cultivar_id": None,
+            },
+            "language": "en",
+            "region_id": None,
+        }
+        current = build_prompt(public)
+        historical = build_prompt(public, prompt_version="v0.3")
+        self.assertEqual(current[0]["content"], get_system_prompt("v0.4"))
+        self.assertEqual(historical[0]["content"], get_system_prompt("v0.3"))
+        self.assertEqual(current[1], historical[1])
+        with self.assertRaisesRegex(ValueError, "Unknown system prompt version"):
+            build_prompt(public, prompt_version="v9.9")
+
+    def test_v04_contains_balanced_decision_policy(self):
+        for text in (
+            "Use the public case and supplied evidence to choose a cautious first response",
+            'Use "escalation_required"',
+            "available information calls for urgent safety or expert intervention",
+            'use "provisional_assessment"',
+            "a leading cause is sufficiently supported",
+            "no key unanswered observation would materially change the assessment",
+            'use "needs_more_information" and ask for the key missing observation',
+            '"needs_more_information" requires at least one',
+            "use [] when no supporting fact ID is supplied",
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, SYSTEM_PROMPT)
+
+        self.assertNotIn("GROUNDING:", SYSTEM_PROMPT)
+        self.assertNotIn("INPUT SOURCES:", SYSTEM_PROMPT)
+        self.assertNotIn("DECISION SAFEGUARDS:", SYSTEM_PROMPT)
+        self.assertNotIn("normalized_observations are", SYSTEM_PROMPT)
+        self.assertNotIn("this is model-only inference", SYSTEM_PROMPT)
+
     def test_response_round_trips_between_canonical_and_wire_shapes(self):
         canonical = response()
         encoded = encode_model_response(canonical)
@@ -393,9 +461,12 @@ class ModelResponseContractTests(unittest.TestCase):
             set(RESPONSE_JSON_SCHEMA["properties"]),
             set(RESPONSE_WIRE_FIELD_ORDER),
         )
-        self.assertIn(MODEL_RESPONSE_INSTRUCTIONS, SYSTEM_PROMPT)
+        self.assertIn(MODEL_RESPONSE_INSTRUCTIONS, get_system_prompt("v0.3"))
         field_line = ", ".join(RESPONSE_WIRE_FIELD_ORDER) + "."
         self.assertIn(field_line, MODEL_RESPONSE_INSTRUCTIONS)
+        self.assertIn(field_line, SYSTEM_PROMPT)
+        for field in RESPONSE_WIRE_FIELD_ORDER:
+            self.assertIn(f"- {field}:", SYSTEM_PROMPT)
 
     def test_factory_uses_canonical_order_and_copies_lists(self):
         value = response()

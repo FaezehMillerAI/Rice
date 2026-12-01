@@ -3,25 +3,20 @@
 import json
 from typing import Any
 
-from contracts.response import MODEL_RESPONSE_INSTRUCTIONS
 from contracts.retrieval import (
     PublicCase,
     RetrievedContext,
     encode_retrieved_context,
 )
-
-SYSTEM_PROMPT_VERSION = "v0.3"
-
-_DIAGNOSTIC_INSTRUCTIONS = (
-    "You are a rice crop diagnostic assistant. Use the public case and any "
-    "supplied evidence to choose a cautious first response. Ask for "
-    "distinguishing observations when the cause is uncertain."
+from .prompt_versions import (
+    get_system_prompt,
+    get_system_prompt_record,
 )
-SYSTEM_PROMPT = (
-    _DIAGNOSTIC_INSTRUCTIONS
-    + "\n\n"
-    + MODEL_RESPONSE_INSTRUCTIONS
-)
+
+SYSTEM_PROMPT_VERSION = "v0.4"
+SYSTEM_PROMPT = get_system_prompt(SYSTEM_PROMPT_VERSION)
+SYSTEM_PROMPT_SHA256 = get_system_prompt_record(SYSTEM_PROMPT_VERSION).sha256
+
 
 def select_public_case(case: dict[str, Any]) -> PublicCase:
     """Copy only inference-available fields; discard all labels and metadata."""
@@ -39,9 +34,12 @@ def select_public_case(case: dict[str, Any]) -> PublicCase:
 
 
 def build_prompt(
-    public_case: PublicCase, retrieval: RetrievedContext | None = None
+    public_case: PublicCase,
+    retrieval: RetrievedContext | None = None,
+    *,
+    prompt_version: str | None = None,
 ) -> list[dict[str, str]]:
-    """Build public-only input when retrieval is None; otherwise append context."""
+    """Build a current or explicitly versioned prompt from public-only input."""
     user_content = "User query:\n" + json.dumps(public_case, ensure_ascii=False, indent=2)
     if retrieval is not None:
         payload = encode_retrieved_context(retrieval)
@@ -51,6 +49,9 @@ def build_prompt(
             indent=2,
         )
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": get_system_prompt(prompt_version) if prompt_version else SYSTEM_PROMPT,
+        },
         {"role": "user", "content": user_content},
     ]

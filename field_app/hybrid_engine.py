@@ -30,6 +30,7 @@ from contracts.retrieval import (
 from engine.retriever import KGRetriever, to_compact_target_response
 from engine.diagnostic_engine import DiagnosticEngine
 from engine.prompting import (
+    SYSTEM_PROMPT_SHA256,
     SYSTEM_PROMPT_VERSION,
     build_prompt,
     select_public_case,
@@ -223,6 +224,7 @@ class HybridFieldEngine:
             ),
             "response_contract_version": RESPONSE_CONTRACT_VERSION,
             "system_prompt_version": SYSTEM_PROMPT_VERSION,
+            "system_prompt_sha256": SYSTEM_PROMPT_SHA256,
             "normalization": normalization,
         }
         return parsed, latency, delivery_checks, inference, raw_text
@@ -305,6 +307,7 @@ class HybridFieldEngine:
                 ),
                 "response_contract_version": RESPONSE_CONTRACT_VERSION,
                 "system_prompt_version": SYSTEM_PROMPT_VERSION,
+                "system_prompt_sha256": SYSTEM_PROMPT_SHA256,
             },
             "raw_output": None,
             "diagnostic_payload": compact,

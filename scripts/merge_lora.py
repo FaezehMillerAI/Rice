@@ -248,6 +248,7 @@ def merge_adapter(
         "retrieval_contract_version": RETRIEVAL_CONTRACT_VERSION,
         "retrieval_version": retrieval_config.get("version"),
         "system_prompt_version": prompt_config.get("version"),
+        "system_prompt_sha256": prompt_config.get("sha256"),
         "dependencies": _library_versions(dependencies),
     }
     if dry_run:

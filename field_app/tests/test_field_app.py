@@ -13,6 +13,7 @@ from contracts.response import (
     RESPONSE_JSON_SCHEMA,
     RESPONSE_WIRE_FIELD_ORDER,
 )
+from engine.prompting import SYSTEM_PROMPT
 from field_app.field_cli import format_payload
 from field_app.hybrid_engine import HybridFieldEngine
 from field_app.telemetry_logger import FieldPilotTelemetryLogger
@@ -173,7 +174,7 @@ class FieldEngineTests(unittest.TestCase):
         request_payload = json.loads(calls[0][0].data)
         self.assertEqual(request_payload["model"], "rice-qwen3-4b:q4_k_m")
         self.assertIsInstance(request_payload["format"], dict)
-        self.assertEqual(request_payload["system"].splitlines()[0], "You are a rice crop diagnostic assistant. Use the public case and any supplied evidence to choose a cautious first response. Ask for distinguishing observations when the cause is uncertain.")
+        self.assertEqual(request_payload["system"], SYSTEM_PROMPT)
 
     def test_invalid_explicit_observation_state_fails_before_model_or_kg(self):
         engine, kg, calls = self.make_engine()

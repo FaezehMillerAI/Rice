@@ -25,7 +25,7 @@ ollama create -> local model tag
 field_app: KG retrieval -> Ollama -> contract -> verifier -> KG fallback
 ~~~
 
-- **SFT:** Uses the shared KG retriever and Prompt v0.3 to build training inputs, then trains a LoRA adapter with teacher forcing.
+- **SFT:** Uses the shared KG retriever and Prompt v0.4 to build training inputs, then trains a LoRA adapter with teacher forcing. Exact previous prompt releases remain archived for provenance.
 - **Evaluation:** Compares KG-only, base-model, and tuned-model results on the same benchmark. It preserves raw model output, does not repair JSON, and does not use the deployment fallback.
 - **Deployment:** Merges the adapter, converts the merged model to GGUF, and serves it through Ollama. If the model output is invalid, the field application falls back to the deterministic KG path.
 
@@ -163,6 +163,8 @@ The evaluator supports three modes:
 - `model-only`: Gives the model only the public case fields.
 - `kg+model`: Gives the model the public case fields and KG retrieval context.
 
+Prompt v0.4 uses the same minimal decision policy and output contract in both model modes. In `model-only`, the retrieval block is omitted; in `kg+model`, retrieved evidence is included.
+
 ### 4.1 KG Baseline
 
 ~~~bash
@@ -183,6 +185,8 @@ uv run --locked python -u -m eval.evaluate_unified \
 ~~~
 
 Remove `--limit 1 --show-steps` for a full evaluation.
+
+The active prompt is `v0.4`. Add `--prompt-version v0.3` to replay the previous system-prompt condition with the same evaluator; `run_config.json` records the selected version and exact prompt SHA-256. Existing adapters trained under `v0.3` should use `--prompt-version v0.3` to match their original prompt condition; evaluating them under `v0.4` is a deliberate prompt-transfer comparison. Full run reproduction also requires the recorded Git revision, dataset, retriever and evaluator versions, model revision, and runtime arguments. See `docs/PROMPT_VERSION_HISTORY.md` for the immutable history.
 
 ### 4.3 Tuned Adapter
 
@@ -332,7 +336,7 @@ The field application:
 
 1. Checks the Ollama server and exact model tag.
 2. Reads the farmer description and growth stage from the terminal.
-3. Retrieves KG context and builds Prompt v0.3.
+3. Retrieves KG context and builds Prompt v0.4.
 4. Calls Ollama with the full response JSON schema as an output constraint.
 5. Applies the response contract and current verifier.
 6. Falls back to the deterministic KG path if the model path fails.
