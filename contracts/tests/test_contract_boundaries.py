@@ -22,6 +22,7 @@ from contracts.response import (
     validate_response,
 )
 from contracts.retrieval import (
+    CandidateScore,
     CauseCatalogEntry,
     EvidenceRecord,
     ExplicitObservation,
@@ -32,9 +33,11 @@ from contracts.retrieval import (
     QuestionCatalogEntry,
     RETRIEVAL_CONTRACT_VERSION,
     RETRIEVAL_FIELD_ORDER,
+    RecommendedAction,
     RetrievedFact,
     RetrievedContext,
     SuggestedQuestion,
+    TriageSignal,
     decode_retrieved_context,
     empty_retrieved_context,
     encode_retrieved_context,
@@ -89,11 +92,12 @@ def retrieved_context():
         contradicting_evidence=[],
         missing_observations=["obs:lesion_margin_shape"],
         suggested_questions=[{
-            "question_id": "q:q_lesion_margin",
+            "question_id": "question:leaf_stripes",
             "target_observation_id": "obs:lesion_margin_shape",
-            "canonical_text": "Are the lesion margins wavy?",
-            "farmer_friendly_phrasing": "Do the leaf edges look wavy?",
+            "canonical_text": "Are there wet-looking stripes with wavy edges on the leaves?",
+            "farmer_friendly_phrasing": "Are there wet-looking stripes with wavy edges on the leaves?",
             "rationale": "The margin shape distinguishes likely causes.",
+            "requirement": "required",
         }],
         retrieved_facts=[{
             "claim_id": "FACT_050",
@@ -153,21 +157,32 @@ class RetrievalContractTests(unittest.TestCase):
         ):
             self.assertFalse((root / old_path).exists(), old_path)
 
-    def test_v03_nested_types_and_catalog_snapshot_have_explicit_fields(self):
-        self.assertEqual(RETRIEVAL_CONTRACT_VERSION, "v0.3")
+    def test_v04_nested_types_and_catalog_snapshot_have_explicit_fields(self):
+        self.assertEqual(RETRIEVAL_CONTRACT_VERSION, "v0.4")
         for record, fields in (
             (NormalizedObservation, {"concept_id", "state"}),
+            (CandidateScore, {
+                "cause_id", "score", "confidence",
+                "supporting_count", "contradicting_count",
+            }),
             (EvidenceRecord, {
                 "cause_id", "observation_id", "evidence_type",
                 "condition_truth_state", "explanation",
             }),
             (SuggestedQuestion, {
                 "question_id", "target_observation_id", "canonical_text",
-                "farmer_friendly_phrasing", "rationale",
+                "farmer_friendly_phrasing", "rationale", "requirement",
             }),
             (RetrievedFact, {
                 "claim_id", "subject_uri", "predicate_uri", "object_uri",
                 "source_id", "source_section", "source_text_span",
+            }),
+            (TriageSignal, {
+                "recommended_status", "confidence", "escalation_required",
+                "safety_flags", "rationale",
+            }),
+            (RecommendedAction, {
+                "action_id", "description", "action_type",
             }),
             (CauseCatalogEntry, {
                 "id", "canonical_name", "skos_pref_label", "skos_alt_labels",
@@ -320,6 +335,9 @@ class RetrievalContractTests(unittest.TestCase):
             ("unknown question target", lambda value: value["suggested_questions"][0].update(target_observation_id="obs:other"), "absent from missing_observations"),
             ("fact ID mismatch", lambda value: value["evidence_fact_ids"].clear(), "claim IDs must equal"),
             ("source ID mismatch", lambda value: value["evidence_source_ids"].clear(), "source IDs must be present"),
+            ("candidate score mismatch", lambda value: value["candidate_scores"][0].update(cause_id="disease:other"), "candidate_scores cause IDs must match"),
+            ("triage escalation mismatch", lambda value: value["triage_signal"].update(escalation_required=True), "disagrees with recommended_status"),
+            ("invalid question requirement", lambda value: value["suggested_questions"][0].update(requirement="mandatory"), "must be required or optional"),
         )
         for name, mutate, expected in mutations:
             with self.subTest(name=name):

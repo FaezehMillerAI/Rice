@@ -152,13 +152,11 @@ class KGUserResponseTests(unittest.TestCase):
         self.assert_compact_fields(result, original)
         self.assertEqual(result["status"], "escalation_required")
         self.assertTrue(result["escalation_required"])
-        self.assertEqual(result["safety_flags"], [
-            "trigger:rapid_uncontrolled_spread", "trigger:panicle_infection",
-        ])
-        self.assertEqual(result["actions"], ["action:escalate_to_pathologist"])
+        self.assertEqual(result["safety_flags"], ["safety:rapid_crop_loss"])
+        self.assertEqual(result["actions"], ["action:refer_to_extension_officer"])
         self.assertNotIn("PRINCIPLE_ACTIONS_ONLY_NO_CHEMICAL_DOSAGES", result["safety_flags"])
         self.assertNotIn("action:", result["user_response"])
-        self.assertNotIn("trigger:", result["user_response"])
+        self.assertNotIn("safety:", result["user_response"])
         self.assertIsNot(result["safety_flags"], original["escalation"]["triggers"])
         self.assertEqual(original, before)
 

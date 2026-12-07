@@ -28,4 +28,84 @@ disease:brown_spot,sign:water_test_cloudy_streaming,Contradicting,state:TRUE,Bac
 disease:brown_spot,symptom:spindle_shaped_lesion,Contradicting,state:TRUE,Spindle-shaped lesions with gray centers indicate blast not brown spot.
 disease:brown_spot,symptom:neck_rot_blackened_node,Contradicting,state:TRUE,Blackened broken panicle necks indicate neck blast not brown spot.
 disease:brown_spot,symptom:oval_brown_spots,Contradicting,state:FALSE,Explicit absence of oval brown spots rules out brown spot.
+disease:bacterial_leaf_blight,symptom:wavy_lesion_margins,Supporting,state:TRUE,Wavy yellow-white stripes along leaf margins are characteristic of bacterial leaf blight.
+disease:bacterial_leaf_blight,symptom:water_soaked_leaf_stripes,Supporting,state:TRUE,Water-soaked leaf stripes starting near tips or margins support bacterial leaf blight.
+disease:bacterial_leaf_blight,symptom:lesions_tip_to_base,Supporting,state:TRUE,Stripes progressing from leaf tips downward toward the base support bacterial leaf blight.
+disease:bacterial_leaf_blight,symptom:wilting,Supporting,state:TRUE,Sudden seedling or plant wilting (kresek) can occur in severe bacterial leaf blight.
+disease:bacterial_leaf_blight,sign:yellowish_ooze_from_cut_leaf,Supporting,state:TRUE,Yellowish bacterial ooze when squeezing cut leaves confirms vascular bacterial infection.
+disease:bacterial_leaf_blight,sign:turbid_liquid_water_test,Supporting,state:TRUE,Cloudy turbid stream from cut lesions in water confirms bacterial leaf blight.
+disease:bacterial_leaf_blight,sign:bacterial_ooze_droplets,Supporting,state:TRUE,Milky bacterial ooze droplets on young lesions support bacterial leaf blight.
+disease:bacterial_leaf_blight,sign:dead_shoot_pulls_out_easily,Contradicting,state:FALSE,Firmly attached wilted shoots argue against stem borer and support bacterial kresek wilt.
+disease:bacterial_leaf_blight,symptom:wavy_lesion_margins,Contradicting,state:FALSE,Absence of wavy lesion margins argues against bacterial leaf blight and points toward bacterial leaf streak.
+disease:bacterial_leaf_blight,sign:yellowish_ooze_from_cut_leaf,Contradicting,state:FALSE,Absence of yellowish ooze from squeezed cut leaves argues against bacterial leaf blight.
+disease:bacterial_leaf_blight,symptom:sheath_lesions,Contradicting,state:TRUE,Oval greenish-grey lesions on leaf sheaths indicate sheath blight rather than bacterial leaf blight.
+disease:bacterial_leaf_blight,symptom:diamond_shaped_lesions,Contradicting,state:TRUE,Diamond-shaped lesions with grey centers indicate rice blast rather than bacterial leaf blight.
+disease:bacterial_leaf_streak,symptom:narrow_translucent_streaks,Supporting,state:TRUE,Narrow translucent interveinal streaks without wavy edges are characteristic of bacterial leaf streak.
+disease:bacterial_leaf_streak,symptom:water_soaked_leaf_stripes,Supporting,state:TRUE,Wet-looking leaf streaks support bacterial leaf streak when confined between veins.
+disease:bacterial_leaf_streak,sign:bacterial_ooze_droplets,Supporting,state:TRUE,Small yellow or milky bacterial ooze beads on streaks support bacterial leaf streak.
+disease:bacterial_leaf_streak,symptom:wavy_lesion_margins,Supporting,state:FALSE,Absence of wavy lesion margins helps distinguish bacterial leaf streak from bacterial leaf blight.
+disease:bacterial_leaf_streak,symptom:wavy_lesion_margins,Contradicting,state:TRUE,Wavy marginal stripes indicate bacterial leaf blight rather than bacterial leaf streak.
+disease:bacterial_leaf_streak,symptom:wilting,Contradicting,state:TRUE,Rapid systemic plant wilting is not typical of bacterial leaf streak.
+disease:rice_blast,symptom:diamond_shaped_lesions,Supporting,state:TRUE,Diamond or spindle-shaped lesions with pointed ends are diagnostic for leaf blast.
+disease:rice_blast,symptom:lesion_pointed_ends,Supporting,state:TRUE,Lesions pointed at both ends distinguish rice blast from round brown spot lesions.
+disease:rice_blast,symptom:lesion_grey_centre_brown_border,Supporting,state:TRUE,Whitish-grey centers with reddish-brown borders support rice blast.
+disease:rice_blast,symptom:neck_node_lesion,Supporting,state:TRUE,Grey-brown or black lesions encircling the panicle neck or node confirm neck/node blast.
+disease:rice_blast,symptom:stem_breaking_at_node,Supporting,state:TRUE,Stems breaking at blackened joints or nodes support node blast.
+disease:rice_blast,symptom:white_empty_panicles,Supporting,state:TRUE,White empty panicles (whiteheads) can result from neck blast blocking grain fill.
+disease:rice_blast,sign:whitehead_pulls_out_easily,Supporting,state:FALSE,White panicles remaining firmly attached when pulled support neck blast over stem borer.
+disease:rice_blast,symptom:yellow_halo,Supporting,state:FALSE,Absence of a yellow halo around leaf spots helps distinguish rice blast from brown spot.
+disease:rice_blast,sign:whitehead_pulls_out_easily,Contradicting,state:TRUE,Whiteheads sliding out easily when pulled indicate stem borer rather than neck blast.
+disease:rice_blast,symptom:sheath_lesions,Contradicting,state:TRUE,Oval greenish-grey sheath lesions near the waterline indicate sheath blight rather than rice blast.
+disease:brown_spot,symptom:round_oval_spots,Supporting,state:TRUE,Round to oval brown spots resembling sesame seeds support brown spot.
+disease:brown_spot,symptom:yellow_halo,Supporting,state:TRUE,A yellow halo surrounding oval brown spots supports brown spot.
+disease:brown_spot,symptom:diamond_shaped_lesions,Contradicting,state:TRUE,Pointed diamond-shaped lesions indicate rice blast rather than brown spot.
+disease:brown_spot,symptom:yellow_halo,Contradicting,state:FALSE,Absence of a yellow ring around spots makes brown spot less likely than rice blast.
+disease:sheath_blight,symptom:sheath_lesions,Supporting,state:TRUE,Oval greenish-grey water-soaked spots on leaf sheaths near the waterline indicate sheath blight.
+disease:sheath_blight,symptom:irregular_grey_white_lesions_brown_margin,Supporting,state:TRUE,Irregular patches with greyish-white centers and brown borders support sheath blight.
+disease:sheath_blight,symptom:lesions_spreading_upward,Supporting,state:TRUE,Lesions coalescing and spreading upward from lower sheaths to upper leaves support sheath blight.
+disease:sheath_blight,sign:sclerotia,Supporting,state:TRUE,Brown spherical sclerotia on or near sheath lesions support sheath blight.
+disease:sheath_blight,condition:dense_planting,Supporting,state:TRUE,Dense canopy planting and high humidity strongly favor sheath blight development.
+disease:sheath_blight,condition:high_humidity,Supporting,state:TRUE,High humidity and warm temperatures favor sheath blight spread.
+disease:sheath_blight,field_pattern:circular_patches,Supporting,state:TRUE,Roughly round patches of dying plants in the field are consistent with sheath blight.
+disease:sheath_blight,symptom:sheath_lesions,Contradicting,state:FALSE,Absence of lesions on the leaf sheaths argues strongly against sheath blight.
+disease:sheath_blight,symptom:dried_central_shoot,Contradicting,state:TRUE,Dried dead central shoots indicate stem borer rather than sheath blight.
+disease:stem_rot,symptom:sheath_rotting,Supporting,state:TRUE,Rotting lower leaf sheaths near the waterline support stem rot.
+disease:stem_rot,symptom:black_stem_lesions,Supporting,state:TRUE,Black lesions on the lower stem and culm support stem rot.
+disease:stem_rot,symptom:stems_breaking_lodging,Supporting,state:TRUE,Weakened lower stems breaking or lodging near the water level support stem rot.
+disease:stem_rot,sign:sclerotia,Supporting,state:TRUE,Tiny black sclerotia inside rotting lower stems support stem rot.
+disease:stem_rot,condition:standing_water,Supporting,state:TRUE,Standing water in the field favors sclerotial stem rot infection.
+disease:stem_rot,sign:stem_holes_or_larvae,Contradicting,state:TRUE,Bore holes or larvae inside the stem indicate stem borer rather than stem rot.
+pest:stem_borer,symptom:dried_central_shoot,Supporting,state:TRUE,Dried brown central shoots (deadhearts) are a hallmark of stem borer feeding.
+pest:stem_borer,symptom:white_empty_panicles,Supporting,state:TRUE,White empty panicles (whiteheads) at heading can be caused by stem borer severing the stem.
+pest:stem_borer,sign:whitehead_pulls_out_easily,Supporting,state:TRUE,White panicles sliding out easily when pulled confirm stem borer damage.
+pest:stem_borer,sign:dead_shoot_pulls_out_easily,Supporting,state:TRUE,Dead central shoots pulling out easily from the base confirm stem borer feeding.
+pest:stem_borer,sign:stem_holes_or_larvae,Supporting,state:TRUE,Entry holes, frass, or larvae inside split stems confirm stem borer infestation.
+pest:stem_borer,condition:deepwater_continuous_flooding,Supporting,state:TRUE,Deepwater continuously flooded rice favors yellow stem borer.
+pest:stem_borer,sign:whitehead_pulls_out_easily,Contradicting,state:FALSE,Firmly attached white panicles rule out stem borer whiteheads and point to neck blast.
+pest:stem_borer,sign:dead_shoot_pulls_out_easily,Contradicting,state:FALSE,Firmly attached wilted shoots argue against stem borer deadhearts.
+pest:stem_borer,sign:yellowish_ooze_from_cut_leaf,Contradicting,state:TRUE,Yellowish bacterial ooze from cut leaves indicates bacterial leaf blight rather than stem borer.
+pest:stem_borer,symptom:sheath_lesions,Contradicting,state:TRUE,Oval greenish-grey sheath lesions indicate sheath blight rather than stem borer.
+disorder:nitrogen_deficiency,symptom:leaf_yellowing,Supporting,state:TRUE,General leaf yellowing supports nitrogen deficiency when discrete lesions are absent.
+disorder:nitrogen_deficiency,field_pattern:whole_field,Supporting,state:TRUE,Uniform yellowing across most of the field supports soil nitrogen deficiency.
+disorder:nitrogen_deficiency,symptom:lesion_presence,Supporting,state:FALSE,Absence of spots or lesions supports abiotic nitrogen deficiency over foliar pathogens.
+disorder:nitrogen_deficiency,symptom:wavy_lesion_margins,Contradicting,state:TRUE,Wavy marginal leaf stripes indicate bacterial leaf blight rather than nitrogen deficiency.
+disorder:water_stress,symptom:leaf_rolling_folding,Supporting,state:TRUE,Inward longitudinal leaf rolling supports moisture stress when silk or scraping is absent.
+disorder:water_stress,condition:low_soil_moisture,Supporting,state:TRUE,Dry soil or drought conditions directly support water stress.
+disorder:water_stress,symptom:folded_leaves_or_silk,Contradicting,state:TRUE,Leaves held together with silk indicate leaf folder rather than drought rolling.
+disorder:water_stress,condition:standing_water,Contradicting,state:TRUE,Standing water in the field contradicts drought-induced water stress.
+disorder:iron_toxicity,symptom:leaf_bronzing,Supporting,state:TRUE,Reddish-brown or orange bronzing starting from leaf tips supports iron toxicity.
+disorder:iron_toxicity,condition:acid_iron_rich_soil,Supporting,state:TRUE,Acid sulfate or poorly drained iron-rich soils favor iron toxicity.
+disorder:iron_toxicity,condition:standing_water,Supporting,state:TRUE,Prolonged waterlogging increases reduced ferrous iron uptake and bronzing.
+pest:brown_planthopper,sign:planthoppers_at_tiller_base,Supporting,state:TRUE,Brown or whitish hopping insects at the tiller base confirm brown planthopper.
+pest:brown_planthopper,symptom:hopperburn,Supporting,state:TRUE,Dried brown patches of dying plants (hopperburn) support brown planthopper infestation.
+pest:brown_planthopper,field_pattern:circular_patches,Supporting,state:TRUE,Round patches of yellowing or dying plants can indicate brown planthopper hopperburn.
+pest:brown_planthopper,symptom:plants_dying,Supporting,state:TRUE,Plants drying and dying in patches support severe planthopper feeding.
+pest:brown_planthopper,sign:stem_holes_or_larvae,Contradicting,state:TRUE,Internal stem holes or larvae indicate stem borer rather than brown planthopper.
+pest:leaf_folder,symptom:folded_leaves_or_silk,Supporting,state:TRUE,Leaves folded lengthwise and fastened with silk confirm rice leaf folder.
+pest:leaf_folder,symptom:longitudinal_white_transparent_streaks,Supporting,state:TRUE,White transparent longitudinal streaks where green tissue was scraped confirm leaf folder feeding.
+pest:leaf_folder,sign:turbid_liquid_water_test,Contradicting,state:TRUE,Cloudy bacterial streaming indicates bacterial disease rather than leaf folder feeding.
+disease:sheath_blight,symptom:base_stem_rotting,Supporting,state:TRUE,Rotting at the plant base can occur in sheath blight when sheath lesions coalesce near the waterline.
+disease:stem_rot,symptom:base_stem_rotting,Supporting,state:TRUE,Basal stem and sheath rotting near the waterline is a primary manifestation of stem rot.
+pest:stem_borer,symptom:base_stem_rotting,Supporting,state:TRUE,Decaying tillers at the soil line can occur when stem borers bore into lower stems.
+pest:stem_borer,sign:stem_borer_moths,Supporting,state:TRUE,Yellow moths seen in the field indicate adult yellow stem borer presence.
 

@@ -738,13 +738,14 @@ class KGContextTests(unittest.TestCase):
                     row.get("source_id") or "source:irri_rice_doctor_2024",
                 )
 
-    def test_real_case_has_nine_context_keys_and_observation_targets(self):
+    def test_real_case_has_twelve_context_keys_and_observation_targets(self):
         original = deepcopy(self.public)
         context = self.adapter.retrieve(self.public, 3, 2)
         self.assertEqual(set(context), {
-            "normalized_observations", "candidate_causes", "supporting_evidence",
-            "contradicting_evidence", "missing_observations", "suggested_questions",
-            "retrieved_facts", "evidence_fact_ids", "evidence_source_ids",
+            "normalized_observations", "candidate_causes", "candidate_scores",
+            "supporting_evidence", "contradicting_evidence", "missing_observations",
+            "suggested_questions", "retrieved_facts", "evidence_fact_ids",
+            "evidence_source_ids", "triage_signal", "recommended_actions",
         })
         self.assertEqual(self.public, original)
         self.assertTrue(context["candidate_causes"])
@@ -787,7 +788,7 @@ class KGContextTests(unittest.TestCase):
         engine = retriever.engine
         original_registry = deepcopy((engine.questions, engine.claims, engine.evidence_rules))
         public = deepcopy(self.public)
-        public["input"]["user_text"] = "Yellow leaves have wavy water-soaked lesions. No bacterial ooze is present."
+        public["input"]["user_text"] = "Yellow leaves are wilting in patches. No bacterial ooze is present."
         original_public = deepcopy(public)
         context = retriever.retrieve(public, 5, 3)
         expected = deepcopy(context)
@@ -915,10 +916,8 @@ class UnifiedRunTests(unittest.TestCase):
         self.assertNotIn(marker, messages[1]["content"])
         self.assertEqual(json.loads(messages[1]["content"].removeprefix("User query:\n")), public)
         self.assertEqual(unified.build_prompt(public, None), messages)
-        empty_context = {key: [] for key in (
-            "normalized_observations", "candidate_causes", "supporting_evidence", "contradicting_evidence",
-            "missing_observations", "suggested_questions", "retrieved_facts", "evidence_fact_ids", "evidence_source_ids",
-        )}
+        from contracts.retrieval import empty_retrieved_context
+        empty_context = empty_retrieved_context()
         with_context = unified.build_prompt(public, empty_context)
         query, encoded_context = with_context[1]["content"].split(marker, 1)
         self.assertEqual(json.loads(query.removeprefix("User query:\n")), public)

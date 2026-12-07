@@ -258,11 +258,8 @@ class TrainerTests(unittest.TestCase):
         prompt_version = "v3.7-test"
         prompt_sha256 = "3" * 64
         original_retrieve = KGRetriever.retrieve
-        context_fields = {
-            "normalized_observations", "candidate_causes", "supporting_evidence",
-            "contradicting_evidence", "missing_observations", "suggested_questions",
-            "retrieved_facts", "evidence_fact_ids", "evidence_source_ids",
-        }
+        from contracts.retrieval import RETRIEVAL_FIELDS
+        context_fields = set(RETRIEVAL_FIELDS)
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             for split, data_key in (("train", "train_data_path"), ("validation", "val_data_path")):
@@ -298,7 +295,7 @@ class TrainerTests(unittest.TestCase):
             self.assertIn(f"System prompt version: {prompt_version}", terminal.getvalue())
             self.assertEqual(summary["retrieval_version"], version)
             self.assertEqual(summary["retrieval_revision"], revision)
-            self.assertEqual(summary["retrieval_contract_version"], "v0.3")
+            self.assertEqual(summary["retrieval_contract_version"], "v0.4")
             self.assertEqual(summary["response_contract_version"], "v0.2")
             self.assertEqual(summary["system_prompt_version"], prompt_version)
             self.assertEqual(summary["system_prompt_sha256"], prompt_sha256)
@@ -317,7 +314,7 @@ class TrainerTests(unittest.TestCase):
                 "sha256": prompt_sha256,
             })
             self.assertEqual(saved_config["contracts"], {
-                "retrieval": "v0.3",
+                "retrieval": "v0.4",
                 "response": "v0.2",
             })
             for prepared in preview["examples"].values():

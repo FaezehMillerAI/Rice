@@ -12,11 +12,12 @@ from copy import deepcopy
 from typing import Any, Literal, Mapping, TypedDict, cast
 
 
-RETRIEVAL_CONTRACT_VERSION = "v0.3"
+RETRIEVAL_CONTRACT_VERSION = "v0.4"
 
 RETRIEVAL_FIELD_ORDER = (
     "normalized_observations",
     "candidate_causes",
+    "candidate_scores",
     "supporting_evidence",
     "contradicting_evidence",
     "missing_observations",
@@ -24,6 +25,8 @@ RETRIEVAL_FIELD_ORDER = (
     "retrieved_facts",
     "evidence_fact_ids",
     "evidence_source_ids",
+    "triage_signal",
+    "recommended_actions",
 )
 RETRIEVAL_FIELDS = set(RETRIEVAL_FIELD_ORDER)
 
@@ -69,11 +72,26 @@ class RetrievalRequest(PublicCase, total=False):
 ObservationState = Literal["PRESENT", "ABSENT", "UNKNOWN"]
 EvidenceTruthState = Literal["state:TRUE", "state:FALSE", "state:UNKNOWN"]
 EvidenceType = Literal["Supporting", "Contradicting"]
+ConfidenceLevel = Literal["high", "medium", "low"]
+QuestionRequirement = Literal["required", "optional"]
+RecommendedStatus = Literal[
+    "needs_more_information",
+    "provisional_assessment",
+    "escalation_required",
+]
 
 
 class NormalizedObservation(TypedDict):
     concept_id: str
     state: ObservationState
+
+
+class CandidateScore(TypedDict):
+    cause_id: str
+    score: float
+    confidence: ConfidenceLevel
+    supporting_count: int
+    contradicting_count: int
 
 
 class EvidenceRecord(TypedDict):
@@ -90,6 +108,7 @@ class SuggestedQuestion(TypedDict):
     canonical_text: str
     farmer_friendly_phrasing: str
     rationale: str
+    requirement: QuestionRequirement
 
 
 class RetrievedFact(TypedDict):
@@ -102,11 +121,26 @@ class RetrievedFact(TypedDict):
     source_text_span: str
 
 
+class TriageSignal(TypedDict):
+    recommended_status: RecommendedStatus
+    confidence: ConfidenceLevel
+    escalation_required: bool
+    safety_flags: list[str]
+    rationale: str
+
+
+class RecommendedAction(TypedDict):
+    action_id: str
+    description: str
+    action_type: str
+
+
 class RetrievedContext(TypedDict):
-    """Canonical nine-field KG context used inside the application."""
+    """Canonical twelve-field KG context used inside the application."""
 
     normalized_observations: list[NormalizedObservation]
     candidate_causes: list[str]
+    candidate_scores: list[CandidateScore]
     supporting_evidence: list[EvidenceRecord]
     contradicting_evidence: list[EvidenceRecord]
     missing_observations: list[str]
@@ -114,6 +148,8 @@ class RetrievedContext(TypedDict):
     retrieved_facts: list[RetrievedFact]
     evidence_fact_ids: list[str]
     evidence_source_ids: list[str]
+    triage_signal: TriageSignal
+    recommended_actions: list[RecommendedAction]
 
 
 class CauseCatalogEntry(TypedDict):
@@ -145,6 +181,13 @@ class KGCatalogSnapshot(TypedDict):
 
 
 _OBSERVATION_FIELDS = {"concept_id", "state"}
+_CANDIDATE_SCORE_FIELDS = {
+    "cause_id",
+    "score",
+    "confidence",
+    "supporting_count",
+    "contradicting_count",
+}
 _EVIDENCE_FIELDS = {
     "cause_id",
     "observation_id",
@@ -158,6 +201,7 @@ _QUESTION_FIELDS = {
     "canonical_text",
     "farmer_friendly_phrasing",
     "rationale",
+    "requirement",
 }
 _FACT_FIELDS = {
     "claim_id",
@@ -168,6 +212,21 @@ _FACT_FIELDS = {
     "source_section",
     "source_text_span",
 }
+_TRIAGE_SIGNAL_FIELDS = {
+    "recommended_status",
+    "confidence",
+    "escalation_required",
+    "safety_flags",
+    "rationale",
+}
+_RECOMMENDED_ACTION_FIELDS = {
+    "action_id",
+    "description",
+    "action_type",
+}
+_LIST_FIELDS = tuple(
+    field for field in RETRIEVAL_FIELD_ORDER if field != "triage_signal"
+)
 _STRING_LIST_FIELDS = (
     "candidate_causes",
     "missing_observations",
@@ -217,12 +276,12 @@ def ensure_explicit_observations(value: Any) -> list[ExplicitObservation]:
 def _validate_record_shape(
     *,
     field: str,
-    index: int,
+    index: int | None,
     value: Any,
     expected_fields: set[str],
     errors: list[str],
 ) -> dict[str, Any] | None:
-    path = f"{field}[{index}]"
+    path = field if index is None else f"{field}[{index}]"
     if not isinstance(value, dict):
         errors.append(f"{path} must be an object")
         return None
@@ -235,7 +294,7 @@ def _validate_record_shape(
 
 
 def validate_retrieved_context(value: Any) -> list[str]:
-    """Validate the canonical nine-field shape without scoring KG semantics."""
+    """Validate the canonical twelve-field shape without scoring KG semantics."""
     if not isinstance(value, dict):
         return ["Retrieved context must be an object"]
 
@@ -246,7 +305,7 @@ def validate_retrieved_context(value: Any) -> list[str]:
             f"extra fields: {sorted(set(value) - RETRIEVAL_FIELDS)}"
         )
 
-    for field in RETRIEVAL_FIELD_ORDER:
+    for field in _LIST_FIELDS:
         if not isinstance(value.get(field), list):
             errors.append(f"{field} must be a list")
 
@@ -286,6 +345,40 @@ def validate_retrieved_context(value: Any) -> list[str]:
                 "UNKNOWN",
             ):
                 normalized_states[concept_id] = state
+
+    candidate_scores = value.get("candidate_scores")
+    scored_cause_ids: list[str] = []
+    if isinstance(candidate_scores, list):
+        for index, item in enumerate(candidate_scores):
+            record = _validate_record_shape(
+                field="candidate_scores",
+                index=index,
+                value=item,
+                expected_fields=_CANDIDATE_SCORE_FIELDS,
+                errors=errors,
+            )
+            if record is None:
+                continue
+            if not _nonempty_string(record.get("cause_id")):
+                errors.append(
+                    f"candidate_scores[{index}].cause_id must be a nonempty string"
+                )
+            else:
+                scored_cause_ids.append(record["cause_id"])
+            if type(record.get("score")) not in (int, float):
+                errors.append(
+                    f"candidate_scores[{index}].score must be numeric"
+                )
+            if record.get("confidence") not in ("high", "medium", "low"):
+                errors.append(
+                    f"candidate_scores[{index}].confidence must be high, medium, or low"
+                )
+            for count_key in ("supporting_count", "contradicting_count"):
+                cval = record.get(count_key)
+                if type(cval) is not int or cval < 0:
+                    errors.append(
+                        f"candidate_scores[{index}].{count_key} must be a non-negative integer"
+                    )
 
     for field, expected_type in (
         ("supporting_evidence", "Supporting"),
@@ -338,6 +431,10 @@ def validate_retrieved_context(value: Any) -> list[str]:
                     errors.append(
                         f"suggested_questions[{index}].{key} must be a nonempty string"
                     )
+            if record.get("requirement") not in ("required", "optional"):
+                errors.append(
+                    f"suggested_questions[{index}].requirement must be required or optional"
+                )
 
     facts = value.get("retrieved_facts")
     if isinstance(facts, list):
@@ -363,10 +460,70 @@ def validate_retrieved_context(value: Any) -> list[str]:
                         f"retrieved_facts[{index}].{key} must be a nonempty string"
                     )
 
+    triage = _validate_record_shape(
+        field="triage_signal",
+        index=None,
+        value=value.get("triage_signal"),
+        expected_fields=_TRIAGE_SIGNAL_FIELDS,
+        errors=errors,
+    )
+    if triage is not None:
+        rec_status = triage.get("recommended_status")
+        if rec_status not in (
+            "needs_more_information",
+            "provisional_assessment",
+            "escalation_required",
+        ):
+            errors.append(
+                "triage_signal.recommended_status must be needs_more_information, "
+                "provisional_assessment, or escalation_required"
+            )
+        if triage.get("confidence") not in ("high", "medium", "low"):
+            errors.append("triage_signal.confidence must be high, medium, or low")
+        esc_req = triage.get("escalation_required")
+        if type(esc_req) is not bool:
+            errors.append("triage_signal.escalation_required must be a boolean")
+        elif esc_req != (rec_status == "escalation_required"):
+            errors.append(
+                "triage_signal.escalation_required disagrees with recommended_status"
+            )
+        sflags = triage.get("safety_flags")
+        if not isinstance(sflags, list) or any(
+            not _nonempty_string(item) for item in sflags
+        ):
+            errors.append("triage_signal.safety_flags must be a list of nonempty strings")
+        if not _nonempty_string(triage.get("rationale")):
+            errors.append("triage_signal.rationale must be a nonempty string")
+
+    rec_actions = value.get("recommended_actions")
+    if isinstance(rec_actions, list):
+        for index, item in enumerate(rec_actions):
+            record = _validate_record_shape(
+                field="recommended_actions",
+                index=index,
+                value=item,
+                expected_fields=_RECOMMENDED_ACTION_FIELDS,
+                errors=errors,
+            )
+            if record is None:
+                continue
+            for key in _RECOMMENDED_ACTION_FIELDS:
+                if not _nonempty_string(record.get(key)):
+                    errors.append(
+                        f"recommended_actions[{index}].{key} must be a nonempty string"
+                    )
+
+    candidate_list = value.get("candidate_causes")
     candidate_ids = {
-        item for item in value.get("candidate_causes", [])
+        item for item in candidate_list
         if _nonempty_string(item)
-    } if isinstance(value.get("candidate_causes"), list) else set()
+    } if isinstance(candidate_list, list) else set()
+    if isinstance(candidate_list, list) and isinstance(candidate_scores, list):
+        if scored_cause_ids != candidate_list:
+            errors.append(
+                "candidate_scores cause IDs must match candidate_causes in order"
+            )
+
     missing_ids = {
         item for item in value.get("missing_observations", [])
         if _nonempty_string(item)
@@ -456,6 +613,7 @@ def make_retrieved_context(
     *,
     normalized_observations: list[NormalizedObservation],
     candidate_causes: list[str],
+    candidate_scores: list[CandidateScore] | None = None,
     supporting_evidence: list[EvidenceRecord],
     contradicting_evidence: list[EvidenceRecord],
     missing_observations: list[str],
@@ -463,11 +621,42 @@ def make_retrieved_context(
     retrieved_facts: list[RetrievedFact],
     evidence_fact_ids: list[str],
     evidence_source_ids: list[str],
+    triage_signal: TriageSignal | None = None,
+    recommended_actions: list[RecommendedAction] | None = None,
 ) -> RetrievedContext:
     """Create, isolate, and validate a context in canonical field order."""
+    scores_value: list[CandidateScore] = (
+        deepcopy(candidate_scores)
+        if candidate_scores is not None
+        else [
+            {
+                "cause_id": cid,
+                "score": 0.0,
+                "confidence": "low",
+                "supporting_count": 0,
+                "contradicting_count": 0,
+            }
+            for cid in candidate_causes
+        ]
+    )
+    triage_value: TriageSignal = (
+        deepcopy(triage_signal)
+        if triage_signal is not None
+        else {
+            "recommended_status": "needs_more_information",
+            "confidence": "low",
+            "escalation_required": False,
+            "safety_flags": [],
+            "rationale": "Default retrieval triage signal.",
+        }
+    )
+    actions_value: list[RecommendedAction] = (
+        deepcopy(recommended_actions) if recommended_actions is not None else []
+    )
     context: RetrievedContext = {
         "normalized_observations": deepcopy(normalized_observations),
         "candidate_causes": deepcopy(candidate_causes),
+        "candidate_scores": scores_value,
         "supporting_evidence": deepcopy(supporting_evidence),
         "contradicting_evidence": deepcopy(contradicting_evidence),
         "missing_observations": deepcopy(missing_observations),
@@ -475,6 +664,8 @@ def make_retrieved_context(
         "retrieved_facts": deepcopy(retrieved_facts),
         "evidence_fact_ids": deepcopy(evidence_fact_ids),
         "evidence_source_ids": deepcopy(evidence_source_ids),
+        "triage_signal": triage_value,
+        "recommended_actions": actions_value,
     }
     return ensure_retrieved_context(context)
 
@@ -484,6 +675,7 @@ def empty_retrieved_context() -> RetrievedContext:
     return make_retrieved_context(
         normalized_observations=[],
         candidate_causes=[],
+        candidate_scores=[],
         supporting_evidence=[],
         contradicting_evidence=[],
         missing_observations=[],
@@ -491,6 +683,14 @@ def empty_retrieved_context() -> RetrievedContext:
         retrieved_facts=[],
         evidence_fact_ids=[],
         evidence_source_ids=[],
+        triage_signal={
+            "recommended_status": "needs_more_information",
+            "confidence": "low",
+            "escalation_required": False,
+            "safety_flags": [],
+            "rationale": "No observations supplied.",
+        },
+        recommended_actions=[],
     )
 
 

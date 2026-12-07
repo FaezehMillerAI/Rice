@@ -46,7 +46,11 @@ class KGAdapter:
         *, family_id: str | None = None,
     ) -> tuple[dict, dict]:
         fields = self._retriever.extract_case_fields(public)
-        context = {"growth_stage": fields["growth_stage"], "region": public.get("region_id")}
+        context = {
+            "growth_stage": fields["growth_stage"],
+            "production_system_id": fields.get("production_system_id"),
+            "region": public.get("region_id"),
+        }
         if family_id is not None:
             if not isinstance(family_id, str) or not family_id.strip():
                 raise ValueError("family_id must be a nonempty string")
@@ -56,16 +60,26 @@ class KGAdapter:
             context=context,
             explicit_obs=fields["explicit_obs"],
         )
-        # Apply the same output budgets as the context supplied to KG+model.
-        # Keep the engine's decision and scoring rules unchanged.
+        obs_states = self._engine.normalize_observations(
+            fields["user_text"],
+            fields["explicit_obs"],
+            context=context,
+        )
+        compact_differential = self._engine.select_differential(
+            verbose.get("differential", []),
+            obs_states,
+            top_k_candidates=top_k_candidates,
+        )
         compact_input = deepcopy(verbose)
-        states = self._engine.normalize_observations(fields["user_text"], fields["explicit_obs"])
-        questions = self._engine.rank_questions(verbose["differential"], states)
         compact_input["observations_needed"] = [
-            {key: q[key] for key in ("question_id", "question", "reason", "priority")}
-            for q in questions[:top_k_questions]
+            {
+                key: q[key]
+                for key in ("question_id", "question", "farmer_friendly_phrasing", "reason", "priority")
+                if key in q
+            }
+            for q in verbose.get("observations_needed", [])[:top_k_questions]
         ]
-        compact_input["differential"] = verbose["differential"][:top_k_candidates]
+        compact_input["differential"] = compact_differential
         return to_compact_target_response(compact_input), verbose
 
 

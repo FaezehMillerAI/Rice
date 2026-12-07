@@ -1,0 +1,1789 @@
+{
+  "version": "1.0",
+  "causes": {
+    "disease:bacterial_leaf_blight": {
+      "cause_id": "disease:bacterial_leaf_blight",
+      "display_name": "Bacterial leaf blight",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:bacterial_ooze_droplets"
+      ],
+      "primary_symptoms": [
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:wavy_lesion_margins",
+        "symptom:lesions_tip_to_base",
+        "symptom:wilting",
+        "symptom:seedling_yellowing_browning"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_yellowing",
+        "symptom:leaf_tip_margin_necrosis",
+        "symptom:leaf_drying",
+        "symptom:lesion_presence",
+        "symptom:leaf_spots"
+      ],
+      "env_conditions": [
+        "condition:high_humidity",
+        "condition:heavy_rain",
+        "condition:frequent_rain",
+        "condition:strong_wind",
+        "condition:standing_water",
+        "condition:flooded_field",
+        "condition:high_nitrogen"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling",
+        "mature"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "sign:dead_shoot_pulls_out_easily",
+          "requires_any": [
+            "symptom:wilting",
+            "symptom:dried_central_shoot",
+            "symptom:dead_tillers"
+          ],
+          "bonus": 2.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:uniform_older_leaf_chlorosis",
+        "symptom:leaf_rolling_folding",
+        "symptom:diamond_shaped_lesions",
+        "symptom:round_oval_spots",
+        "symptom:sheath_lesions",
+        "symptom:narrow_translucent_streaks",
+        "sign:gray_spore_felt",
+        "sign:sclerotia",
+        "sign:stem_holes_or_larvae",
+        "sign:planthoppers_at_tiller_base",
+        "symptom:folded_leaves_or_silk",
+        "symptom:longitudinal_white_transparent_streaks"
+      ],
+      "required_absent_penalties": [
+        "symptom:wavy_lesion_margins",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf"
+      ],
+      "lookalike_causes": [
+        "disease:bacterial_leaf_streak",
+        "pest:stem_borer",
+        "disorder:nitrogen_deficiency",
+        "disorder:water_stress"
+      ],
+      "distinguishing_checks": [
+        "Check lesion margin shape (wavy edges vs narrow straight streaks or discrete spots)",
+        "Perform cut-leaf streaming test in clear water or squeeze cut leaf for yellowish ooze",
+        "Check for milky bacterial ooze droplets on stripes early in the morning"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:improve_drainage",
+          "priority": 1,
+          "action": "Make sure the field or nursery drains well and avoid stagnant standing water.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 2,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:split_nitrogen_application",
+          "priority": 3,
+          "action": "Split nitrogen into two or more smaller applications.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:control_weeds",
+          "priority": 4,
+          "action": "Keep the field and edges free of weeds and alternate hosts.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 5,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        },
+        {
+          "action_id": "action:use_clean_treated_seed",
+          "priority": 6,
+          "action": "Next season: use certified, disease-free (treated) seed.",
+          "action_type": "preventive"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 7,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        }
+      ],
+      "seedling_nursery_actions": [
+        {
+          "action_id": "action:nursery_in_well_drained_area",
+          "priority": 1,
+          "action": "Put the nursery on well-drained, higher ground.",
+          "action_type": "cultural"
+        }
+      ]
+    },
+    "disease:bacterial_leaf_streak": {
+      "cause_id": "disease:bacterial_leaf_streak",
+      "display_name": "Bacterial leaf streak",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "symptom:narrow_translucent_streaks",
+        "sign:bacterial_ooze_droplets"
+      ],
+      "primary_symptoms": [
+        "symptom:water_soaked_leaf_stripes"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_yellowing",
+        "symptom:leaf_tip_margin_necrosis",
+        "symptom:lesion_presence",
+        "symptom:leaf_spots"
+      ],
+      "env_conditions": [
+        "condition:high_humidity",
+        "condition:heavy_rain",
+        "condition:frequent_rain",
+        "condition:strong_wind",
+        "condition:hot_weather",
+        "condition:high_nitrogen"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "symptom:wavy_lesion_margins",
+          "requires_any": [
+            "symptom:narrow_translucent_streaks",
+            "symptom:water_soaked_leaf_stripes",
+            "sign:bacterial_ooze_droplets"
+          ],
+          "bonus": 3.5
+        },
+        {
+          "obs": "symptom:wilting",
+          "requires_any": [
+            "symptom:narrow_translucent_streaks",
+            "symptom:water_soaked_leaf_stripes"
+          ],
+          "bonus": 1.0
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:wavy_lesion_margins",
+        "symptom:diamond_shaped_lesions",
+        "symptom:round_oval_spots",
+        "symptom:sheath_lesions",
+        "symptom:wilting",
+        "sign:gray_spore_felt",
+        "sign:sclerotia",
+        "sign:stem_holes_or_larvae",
+        "symptom:folded_leaves_or_silk",
+        "symptom:longitudinal_white_transparent_streaks"
+      ],
+      "required_absent_penalties": [
+        "symptom:narrow_translucent_streaks",
+        "symptom:water_soaked_leaf_stripes"
+      ],
+      "lookalike_causes": [
+        "disease:bacterial_leaf_blight",
+        "pest:leaf_folder",
+        "disease:rice_blast"
+      ],
+      "distinguishing_checks": [
+        "Check whether stripes are narrow, translucent, and strictly between leaf veins without wavy edges",
+        "Check for small milky or yellow bacterial ooze beads on the narrow streaks",
+        "Contrast against leaf folder scraping streaks (white transparent tissue vs wet bacterial streaks)"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:improve_drainage",
+          "priority": 1,
+          "action": "Make sure the field or nursery drains well.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 2,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:split_nitrogen_application",
+          "priority": 3,
+          "action": "Split nitrogen into two or more smaller applications.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:use_clean_treated_seed",
+          "priority": 4,
+          "action": "Next season: use certified, disease-free (treated) seed.",
+          "action_type": "preventive"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 5,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 6,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        }
+      ]
+    },
+    "disease:rice_blast": {
+      "cause_id": "disease:rice_blast",
+      "display_name": "Rice blast",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "sign:gray_spore_felt"
+      ],
+      "primary_symptoms": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:lesion_pointed_ends",
+        "symptom:lesion_grey_centre_brown_border",
+        "symptom:neck_node_lesion",
+        "symptom:stem_breaking_at_node",
+        "symptom:collar_rot"
+      ],
+      "shared_symptoms": [
+        "symptom:white_empty_panicles",
+        "symptom:shrivelled_discoloured_grain",
+        "symptom:leaf_spots",
+        "symptom:lesion_presence",
+        "symptom:stems_breaking_lodging",
+        "symptom:grey_marks_on_stem",
+        "symptom:leaf_yellowing"
+      ],
+      "env_conditions": [
+        "condition:heavy_dew",
+        "condition:cool_nights",
+        "condition:high_nitrogen",
+        "condition:high_humidity",
+        "condition:dense_planting"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling",
+        "mature"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "sign:whitehead_pulls_out_easily",
+          "requires_any": [
+            "symptom:white_empty_panicles",
+            "symptom:neck_node_lesion",
+            "symptom:shrivelled_discoloured_grain"
+          ],
+          "bonus": 4.5
+        },
+        {
+          "obs": "symptom:yellow_halo",
+          "requires_any": [
+            "symptom:diamond_shaped_lesions",
+            "symptom:lesion_grey_centre_brown_border",
+            "symptom:lesion_pointed_ends"
+          ],
+          "bonus": 1.5
+        },
+        {
+          "obs": "symptom:sheath_lesions",
+          "requires_any": [
+            "symptom:diamond_shaped_lesions",
+            "symptom:lesion_grey_centre_brown_border"
+          ],
+          "bonus": 1.0
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:wavy_lesion_margins",
+        "symptom:uniform_older_leaf_chlorosis",
+        "symptom:leaf_rolling_folding",
+        "symptom:round_oval_spots",
+        "symptom:sheath_lesions",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:bacterial_ooze_droplets",
+        "sign:whitehead_pulls_out_easily",
+        "sign:stem_holes_or_larvae",
+        "sign:sclerotia",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:neck_node_lesion"
+      ],
+      "lookalike_causes": [
+        "disease:brown_spot",
+        "pest:stem_borer",
+        "disease:sheath_blight"
+      ],
+      "distinguishing_checks": [
+        "Check lesion shape: diamond/spindle-shaped with pointed ends, gray/white center, and brown margin",
+        "Perform whitehead pull test and inspect panicle neck/nodes for grey-brown or black lesions",
+        "Check for velvety gray fungal spore felt in humid morning conditions"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 1,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:split_nitrogen_application",
+          "priority": 2,
+          "action": "Split nitrogen into two or more smaller applications.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:apply_fungicide",
+          "priority": 3,
+          "action": "Use a fungicide (product and dose from the extension officer).",
+          "action_type": "chemical_extension"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 4,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        },
+        {
+          "action_id": "action:use_clean_treated_seed",
+          "priority": 5,
+          "action": "Next season: use certified, disease-free (treated) seed.",
+          "action_type": "preventive"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 6,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        },
+        {
+          "action_id": "action:refer_to_extension_officer",
+          "priority": 7,
+          "action": "Ask the local extension officer (always for products, doses, mixing rates).",
+          "action_type": "advisory"
+        }
+      ]
+    },
+    "disease:brown_spot": {
+      "cause_id": "disease:brown_spot",
+      "display_name": "Brown spot",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "symptom:round_oval_spots"
+      ],
+      "primary_symptoms": [
+        "symptom:yellow_halo",
+        "symptom:shrivelled_discoloured_grain"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_spots",
+        "symptom:lesion_presence",
+        "symptom:leaf_yellowing",
+        "symptom:seedling_yellowing_browning"
+      ],
+      "env_conditions": [
+        "env:nutrient_depleted_poor_soil",
+        "condition:high_humidity",
+        "condition:low_soil_moisture"
+      ],
+      "field_patterns": [
+        "field_pattern:whole_field",
+        "field:uniform_fieldwide_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling",
+        "mature"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "symptom:diamond_shaped_lesions",
+          "requires_any": [
+            "symptom:round_oval_spots",
+            "symptom:yellow_halo"
+          ],
+          "bonus": 1.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:wavy_lesion_margins",
+        "symptom:diamond_shaped_lesions",
+        "symptom:lesion_pointed_ends",
+        "symptom:neck_node_lesion",
+        "symptom:leaf_rolling_folding",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:bacterial_ooze_droplets",
+        "sign:gray_spore_felt"
+      ],
+      "required_absent_penalties": [
+        "symptom:round_oval_spots"
+      ],
+      "lookalike_causes": [
+        "disease:rice_blast",
+        "disorder:nitrogen_deficiency",
+        "disorder:iron_toxicity"
+      ],
+      "distinguishing_checks": [
+        "Check lesion shape: small circular to oval dark brown spots resembling sesame seeds",
+        "Check for a prominent yellow halo around the dark brown spots",
+        "Assess soil fertility (potassium or silicon deficiency, poor soils) and water stress"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:balanced_phosphorus_potassium",
+          "priority": 1,
+          "action": "Use balanced phosphorus and potassium.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:apply_silicon",
+          "priority": 2,
+          "action": "Apply silicon (e.g. calcium silicate slag, rice husk/straw).",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:keep_field_flooded",
+          "priority": 3,
+          "action": "Maintain regular irrigation and avoid drought stress.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:use_clean_treated_seed",
+          "priority": 4,
+          "action": "Next season: use certified, disease-free (treated) seed.",
+          "action_type": "preventive"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 5,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        }
+      ]
+    },
+    "disease:sheath_blight": {
+      "cause_id": "disease:sheath_blight",
+      "display_name": "Sheath blight",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "sign:sclerotia",
+        "symptom:sheath_lesions"
+      ],
+      "primary_symptoms": [
+        "symptom:irregular_grey_white_lesions_brown_margin",
+        "symptom:lesions_spreading_upward",
+        "symptom:sheath_rotting"
+      ],
+      "shared_symptoms": [
+        "symptom:grey_marks_on_stem",
+        "symptom:stems_breaking_lodging",
+        "symptom:base_stem_rotting",
+        "symptom:leaf_drying",
+        "symptom:plants_dying",
+        "symptom:lesion_presence"
+      ],
+      "env_conditions": [
+        "condition:dense_planting",
+        "condition:high_nitrogen",
+        "condition:hot_weather",
+        "condition:high_humidity",
+        "condition:frequent_rain",
+        "condition:heavy_rain"
+      ],
+      "field_patterns": [
+        "field_pattern:circular_patches",
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "symptom:dried_central_shoot",
+          "requires_any": [
+            "symptom:sheath_lesions",
+            "symptom:irregular_grey_white_lesions_brown_margin"
+          ],
+          "bonus": 1.5
+        },
+        {
+          "obs": "symptom:white_empty_panicles",
+          "requires_any": [
+            "symptom:sheath_lesions",
+            "symptom:irregular_grey_white_lesions_brown_margin"
+          ],
+          "bonus": 1.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:wavy_lesion_margins",
+        "symptom:dried_central_shoot",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:stem_holes_or_larvae",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:sheath_lesions"
+      ],
+      "lookalike_causes": [
+        "disease:stem_rot",
+        "disease:rice_blast",
+        "pest:stem_borer",
+        "pest:brown_planthopper"
+      ],
+      "distinguishing_checks": [
+        "Inspect leaf sheaths near the waterline for oval greenish-grey wet-looking lesions",
+        "Check for irregular grey-white patches with brown edges spreading upward",
+        "Check for spherical brown sclerotia resting on or near sheath lesions"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 1,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:reduce_planting_density",
+          "priority": 2,
+          "action": "Plant less densely / wider spacing so air moves through.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:apply_fungicide",
+          "priority": 3,
+          "action": "Use a fungicide (product and dose from the extension officer).",
+          "action_type": "chemical_extension"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 4,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        },
+        {
+          "action_id": "action:crop_rotation",
+          "priority": 5,
+          "action": "Rotate rice with a non-host crop.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:refer_to_extension_officer",
+          "priority": 6,
+          "action": "Ask the local extension officer (always for products, doses, mixing rates).",
+          "action_type": "advisory"
+        }
+      ]
+    },
+    "disease:stem_rot": {
+      "cause_id": "disease:stem_rot",
+      "display_name": "Stem rot",
+      "cause_type": "pathogen",
+      "pathognomonic_signs": [
+        "symptom:black_stem_lesions"
+      ],
+      "primary_symptoms": [
+        "symptom:sheath_rotting",
+        "symptom:stems_breaking_lodging",
+        "sign:sclerotia"
+      ],
+      "shared_symptoms": [
+        "symptom:sheath_lesions",
+        "symptom:base_stem_rotting",
+        "symptom:plants_dying",
+        "symptom:grey_marks_on_stem",
+        "symptom:dead_tillers"
+      ],
+      "env_conditions": [
+        "condition:standing_water",
+        "condition:flooded_field",
+        "condition:high_nitrogen"
+      ],
+      "field_patterns": [
+        "field_pattern:circular_patches",
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling",
+        "mature"
+      ],
+      "confirming_absent": [],
+      "contradicting_observations": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:wavy_lesion_margins",
+        "sign:turbid_liquid_water_test",
+        "sign:stem_holes_or_larvae",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:sheath_rotting",
+        "symptom:black_stem_lesions"
+      ],
+      "lookalike_causes": [
+        "disease:sheath_blight",
+        "pest:stem_borer",
+        "disease:rice_blast"
+      ],
+      "distinguishing_checks": [
+        "Check lower leaf sheaths near the waterline for black lesions and rotting culms",
+        "Split the lower stem to look for tiny black sclerotia inside the rotting stem",
+        "Check whether stems break or lodge near the water level without insect bore holes"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:improve_drainage",
+          "priority": 1,
+          "action": "Make sure the field / nursery drains well.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 2,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:balanced_phosphorus_potassium",
+          "priority": 3,
+          "action": "Use balanced phosphorus and potassium.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 4,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        },
+        {
+          "action_id": "action:crop_rotation",
+          "priority": 5,
+          "action": "Rotate rice with a non-host crop.",
+          "action_type": "cultural"
+        }
+      ]
+    },
+    "pest:stem_borer": {
+      "cause_id": "pest:stem_borer",
+      "display_name": "Yellow stem borer",
+      "cause_type": "pest",
+      "pathognomonic_signs": [
+        "sign:whitehead_pulls_out_easily",
+        "sign:dead_shoot_pulls_out_easily",
+        "sign:stem_holes_or_larvae",
+        "sign:egg_masses"
+      ],
+      "primary_symptoms": [
+        "symptom:dried_central_shoot",
+        "symptom:dead_tillers",
+        "sign:stem_borer_moths"
+      ],
+      "shared_symptoms": [
+        "symptom:white_empty_panicles",
+        "symptom:wilting",
+        "symptom:stems_breaking_lodging",
+        "symptom:base_stem_rotting",
+        "symptom:plants_dying"
+      ],
+      "env_conditions": [
+        "condition:deepwater_continuous_flooding",
+        "condition:flooded_field",
+        "condition:high_nitrogen"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "sign:yellowish_ooze_from_cut_leaf",
+          "requires_any": [
+            "symptom:dried_central_shoot",
+            "symptom:dead_tillers",
+            "symptom:wilting"
+          ],
+          "bonus": 2.0
+        },
+        {
+          "obs": "symptom:sheath_lesions",
+          "requires_any": [
+            "symptom:dried_central_shoot",
+            "symptom:dead_tillers"
+          ],
+          "bonus": 1.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:wavy_lesion_margins",
+        "symptom:round_oval_spots",
+        "symptom:sheath_lesions",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:gray_spore_felt",
+        "sign:sclerotia",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "sign:whitehead_pulls_out_easily",
+        "sign:dead_shoot_pulls_out_easily",
+        "symptom:dried_central_shoot"
+      ],
+      "lookalike_causes": [
+        "disease:rice_blast",
+        "disease:bacterial_leaf_blight",
+        "disease:sheath_blight"
+      ],
+      "distinguishing_checks": [
+        "Pull the dead central shoot (deadheart) or whitehead gently to see if it slides out easily",
+        "Inspect lower stems for tiny entry/exit holes or frass",
+        "Split an affected stem lengthwise to check for internal larvae or feeding tunnels"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:raise_water_to_submerge_eggs",
+          "priority": 1,
+          "action": "Raise the water level now and then to drown eggs low on the plant.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:control_weeds",
+          "priority": 2,
+          "action": "Keep the field and edges free of weeds and alternate hosts.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:encourage_natural_enemies",
+          "priority": 3,
+          "action": "Protect / release natural enemies (e.g. Trichogramma wasps).",
+          "action_type": "ipm"
+        },
+        {
+          "action_id": "action:handpick_egg_masses",
+          "priority": 4,
+          "action": "Pick off and destroy egg masses at seedbed and transplanting.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:clip_leaf_tops_before_transplanting",
+          "priority": 5,
+          "action": "Cut leaf tops before transplanting to remove eggs.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:split_nitrogen_application",
+          "priority": 6,
+          "action": "Split nitrogen into two or more smaller applications.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:remove_crop_residues",
+          "priority": 7,
+          "action": "After harvest: remove or plough under residues and stubble.",
+          "action_type": "sanitation"
+        },
+        {
+          "action_id": "action:apply_insecticide",
+          "priority": 8,
+          "action": "Use an insecticide carefully (product and dose from the extension officer).",
+          "action_type": "chemical_extension"
+        }
+      ]
+    },
+    "disorder:nitrogen_deficiency": {
+      "cause_id": "disorder:nitrogen_deficiency",
+      "display_name": "Nitrogen deficiency",
+      "cause_type": "abiotic_confounder",
+      "pathognomonic_signs": [
+        "symptom:uniform_older_leaf_chlorosis"
+      ],
+      "primary_symptoms": [
+        "symptom:stunted_growth"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_yellowing",
+        "symptom:seedling_yellowing_browning"
+      ],
+      "env_conditions": [
+        "env:nutrient_depleted_poor_soil"
+      ],
+      "field_patterns": [
+        "field_pattern:whole_field",
+        "field:uniform_fieldwide_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "symptom:lesion_presence",
+          "requires_any": [
+            "symptom:leaf_yellowing",
+            "symptom:uniform_older_leaf_chlorosis"
+          ],
+          "bonus": 2.5
+        },
+        {
+          "obs": "symptom:wavy_lesion_margins",
+          "requires_any": [
+            "symptom:leaf_yellowing",
+            "symptom:uniform_older_leaf_chlorosis"
+          ],
+          "bonus": 1.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:wavy_lesion_margins",
+        "symptom:diamond_shaped_lesions",
+        "symptom:neck_node_lesion",
+        "symptom:sheath_lesions",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:bacterial_ooze_droplets",
+        "sign:gray_spore_felt",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:uniform_older_leaf_chlorosis"
+      ],
+      "lookalike_causes": [
+        "disease:bacterial_leaf_blight",
+        "disease:brown_spot",
+        "disorder:water_stress",
+        "disorder:iron_toxicity"
+      ],
+      "distinguishing_checks": [
+        "Inspect whether lowest/oldest leaves yellow uniformly first while upper leaves stay green",
+        "Verify lack of discrete necrotic lesions or stripes",
+        "Assess whether yellowing is uniform across the entire field"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:split_nitrogen_application",
+          "priority": 1,
+          "action": "Split nitrogen into two or more smaller applications.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:balanced_phosphorus_potassium",
+          "priority": 2,
+          "action": "Use balanced phosphorus and potassium.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:keep_monitoring",
+          "priority": 3,
+          "action": "Keep checking / scouting the field.",
+          "action_type": "monitoring"
+        }
+      ]
+    },
+    "disorder:water_stress": {
+      "cause_id": "disorder:water_stress",
+      "display_name": "Water-related stress",
+      "cause_type": "abiotic_confounder",
+      "pathognomonic_signs": [
+        "symptom:recovers_upon_rewatering"
+      ],
+      "primary_symptoms": [
+        "symptom:leaf_rolling_folding"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_tip_margin_necrosis",
+        "symptom:leaf_yellowing",
+        "symptom:wilting",
+        "symptom:leaf_drying"
+      ],
+      "env_conditions": [
+        "condition:low_soil_moisture"
+      ],
+      "field_patterns": [
+        "field:elevation_dependent_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading"
+      ],
+      "confirming_absent": [
+        {
+          "obs": "symptom:folded_leaves_or_silk",
+          "requires_any": [
+            "symptom:leaf_rolling_folding"
+          ],
+          "bonus": 1.5
+        }
+      ],
+      "contradicting_observations": [
+        "symptom:wavy_lesion_margins",
+        "symptom:uniform_older_leaf_chlorosis",
+        "symptom:diamond_shaped_lesions",
+        "symptom:round_oval_spots",
+        "symptom:folded_leaves_or_silk",
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:gray_spore_felt",
+        "condition:standing_water",
+        "condition:flooded_field"
+      ],
+      "required_absent_penalties": [
+        "symptom:leaf_rolling_folding"
+      ],
+      "lookalike_causes": [
+        "disorder:nitrogen_deficiency",
+        "disease:bacterial_leaf_blight",
+        "pest:leaf_folder"
+      ],
+      "distinguishing_checks": [
+        "Check for longitudinal inward leaf rolling without silk threads or scraping streaks",
+        "Observe whether leaves unroll within 24 hours after rainfall or irrigation",
+        "Inspect soil moisture and bund condition"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:alternate_wetting_drying",
+          "priority": 1,
+          "action": "Alternate wetting and drying of the field.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:keep_field_flooded",
+          "priority": 2,
+          "action": "Keep a consistent flood / don't lose the flood.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:keep_monitoring",
+          "priority": 3,
+          "action": "Keep checking / scouting the field.",
+          "action_type": "monitoring"
+        }
+      ]
+    },
+    "disorder:iron_toxicity": {
+      "cause_id": "disorder:iron_toxicity",
+      "display_name": "Iron toxicity",
+      "cause_type": "abiotic_confounder",
+      "pathognomonic_signs": [
+        "symptom:leaf_bronzing"
+      ],
+      "primary_symptoms": [
+        "symptom:stunted_growth"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_yellowing",
+        "symptom:leaf_tip_margin_necrosis",
+        "symptom:seedling_yellowing_browning"
+      ],
+      "env_conditions": [
+        "condition:acid_iron_rich_soil",
+        "condition:standing_water",
+        "condition:flooded_field"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field_pattern:whole_field"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting"
+      ],
+      "confirming_absent": [],
+      "contradicting_observations": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:wavy_lesion_margins",
+        "sign:turbid_liquid_water_test",
+        "sign:stem_holes_or_larvae",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:leaf_bronzing"
+      ],
+      "lookalike_causes": [
+        "disease:brown_spot",
+        "disorder:nitrogen_deficiency",
+        "disease:bacterial_leaf_blight"
+      ],
+      "distinguishing_checks": [
+        "Check for tiny reddish-brown or orange-bronze spots coalescing from leaf tips downward (bronzing)",
+        "Check if soil is poorly drained, acid sulfate, or continuously flooded",
+        "Inspect roots for dark brown/black iron-oxide coating and stunted root growth"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:improve_drainage",
+          "priority": 1,
+          "action": "Make sure the field / nursery drains well.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:balanced_phosphorus_potassium",
+          "priority": 2,
+          "action": "Use balanced phosphorus and potassium.",
+          "action_type": "agronomic"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 3,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        }
+      ]
+    },
+    "pest:brown_planthopper": {
+      "cause_id": "pest:brown_planthopper",
+      "display_name": "Brown planthopper",
+      "cause_type": "pest",
+      "pathognomonic_signs": [
+        "sign:planthoppers_at_tiller_base",
+        "symptom:hopperburn",
+        "sign:sooty_mold_at_base"
+      ],
+      "primary_symptoms": [
+        "symptom:plants_dying",
+        "symptom:leaf_drying"
+      ],
+      "shared_symptoms": [
+        "symptom:wilting",
+        "symptom:leaf_yellowing",
+        "symptom:stunted_growth",
+        "symptom:stems_breaking_lodging"
+      ],
+      "env_conditions": [
+        "condition:dense_planting",
+        "condition:high_nitrogen",
+        "condition:high_humidity",
+        "condition:standing_water"
+      ],
+      "field_patterns": [
+        "field_pattern:circular_patches",
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering",
+        "heading",
+        "grain_filling"
+      ],
+      "confirming_absent": [],
+      "contradicting_observations": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:wavy_lesion_margins",
+        "sign:turbid_liquid_water_test",
+        "sign:sclerotia",
+        "sign:stem_holes_or_larvae"
+      ],
+      "required_absent_penalties": [
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "lookalike_causes": [
+        "disease:sheath_blight",
+        "pest:stem_borer",
+        "disease:stem_rot"
+      ],
+      "distinguishing_checks": [
+        "Part the tillers near the waterline to inspect for tiny brown or whitish hopping insects at the plant base",
+        "Look for circular patches of dried, browned plants (hopperburn) and black sooty mold at the base",
+        "Check whether dead central shoots or sheath lesions are absent"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:alternate_wetting_drying",
+          "priority": 1,
+          "action": "Alternate wetting and drying of the field.",
+          "action_type": "water_management"
+        },
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 2,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:reduce_planting_density",
+          "priority": 3,
+          "action": "Plant less densely / wider spacing so air moves through.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:encourage_natural_enemies",
+          "priority": 4,
+          "action": "Protect / release natural enemies (e.g. Trichogramma wasps).",
+          "action_type": "ipm"
+        },
+        {
+          "action_id": "action:plant_resistant_variety",
+          "priority": 5,
+          "action": "Next season: plant a resistant or tolerant variety.",
+          "action_type": "genetic"
+        },
+        {
+          "action_id": "action:apply_insecticide",
+          "priority": 6,
+          "action": "Use an insecticide carefully (product and dose from the extension officer).",
+          "action_type": "chemical_extension"
+        }
+      ]
+    },
+    "pest:leaf_folder": {
+      "cause_id": "pest:leaf_folder",
+      "display_name": "Leaf folder",
+      "cause_type": "pest",
+      "pathognomonic_signs": [
+        "symptom:folded_leaves_or_silk",
+        "symptom:longitudinal_white_transparent_streaks"
+      ],
+      "primary_symptoms": [
+        "symptom:leaf_drying"
+      ],
+      "shared_symptoms": [
+        "symptom:leaf_tip_margin_necrosis",
+        "symptom:leaf_rolling_folding"
+      ],
+      "env_conditions": [
+        "condition:dense_planting",
+        "condition:high_nitrogen",
+        "condition:high_humidity"
+      ],
+      "field_patterns": [
+        "field_pattern:patchy",
+        "field:patchy_distribution"
+      ],
+      "stages": [
+        "seedling",
+        "tillering",
+        "booting",
+        "flowering"
+      ],
+      "confirming_absent": [],
+      "contradicting_observations": [
+        "sign:turbid_liquid_water_test",
+        "sign:yellowish_ooze_from_cut_leaf",
+        "symptom:diamond_shaped_lesions",
+        "symptom:sheath_lesions",
+        "sign:stem_holes_or_larvae",
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "required_absent_penalties": [
+        "symptom:folded_leaves_or_silk",
+        "symptom:longitudinal_white_transparent_streaks"
+      ],
+      "lookalike_causes": [
+        "disorder:water_stress",
+        "disease:bacterial_leaf_streak",
+        "disease:bacterial_leaf_blight"
+      ],
+      "distinguishing_checks": [
+        "Inspect rolled or folded leaves for silk strands holding the margins together or a caterpillar inside",
+        "Check for white transparent longitudinal streaks where green tissue was scraped away",
+        "Contrast against water stress (no silk or scraped white streaks; unrolls after watering)"
+      ],
+      "management_actions": [
+        {
+          "action_id": "action:avoid_excess_nitrogen",
+          "priority": 1,
+          "action": "Don't add more nitrogen than needed.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:encourage_natural_enemies",
+          "priority": 2,
+          "action": "Protect / release natural enemies (e.g. Trichogramma wasps).",
+          "action_type": "ipm"
+        },
+        {
+          "action_id": "action:control_weeds",
+          "priority": 3,
+          "action": "Keep the field and edges free of weeds and alternate hosts.",
+          "action_type": "cultural"
+        },
+        {
+          "action_id": "action:keep_monitoring",
+          "priority": 4,
+          "action": "Keep checking / scouting the field.",
+          "action_type": "monitoring"
+        }
+      ]
+    }
+  },
+  "question_discrimination": {
+    "question:lesion_presence": {
+      "answered_by": [
+        "symptom:lesion_presence",
+        "symptom:leaf_spots",
+        "symptom:diamond_shaped_lesions",
+        "symptom:round_oval_spots",
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:narrow_translucent_streaks",
+        "symptom:sheath_lesions",
+        "symptom:irregular_grey_white_lesions_brown_margin",
+        "symptom:neck_node_lesion",
+        "symptom:black_stem_lesions"
+      ],
+      "separates_positive": [
+        "disease:rice_blast",
+        "disease:brown_spot",
+        "disease:bacterial_leaf_blight",
+        "disease:bacterial_leaf_streak",
+        "disease:sheath_blight",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disorder:nitrogen_deficiency",
+        "disorder:water_stress",
+        "pest:stem_borer",
+        "pest:brown_planthopper"
+      ],
+      "context_triggers": [
+        "symptom:leaf_yellowing",
+        "symptom:seedling_yellowing_browning",
+        "symptom:plants_unhealthy_unspecified"
+      ],
+      "vague_fallback": true
+    },
+    "question:leaf_age_affected": {
+      "answered_by": [
+        "symptom:uniform_older_leaf_chlorosis"
+      ],
+      "separates_positive": [
+        "disorder:nitrogen_deficiency",
+        "disease:brown_spot"
+      ],
+      "separates_negative": [
+        "disease:bacterial_leaf_blight",
+        "disease:rice_blast",
+        "disorder:water_stress"
+      ],
+      "context_triggers": [
+        "symptom:leaf_yellowing",
+        "symptom:seedling_yellowing_browning"
+      ],
+      "vague_fallback": false
+    },
+    "question:lesion_shape": {
+      "answered_by": [
+        "symptom:diamond_shaped_lesions",
+        "symptom:lesion_pointed_ends",
+        "symptom:round_oval_spots",
+        "symptom:wavy_lesion_margins",
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:narrow_translucent_streaks",
+        "symptom:irregular_grey_white_lesions_brown_margin"
+      ],
+      "separates_positive": [
+        "disease:rice_blast",
+        "disease:brown_spot",
+        "disease:sheath_blight"
+      ],
+      "separates_negative": [
+        "disease:bacterial_leaf_blight",
+        "disorder:nitrogen_deficiency",
+        "pest:stem_borer"
+      ],
+      "context_triggers": [
+        "symptom:leaf_spots",
+        "symptom:lesion_presence",
+        "symptom:lesion_grey_centre_brown_border"
+      ],
+      "vague_fallback": false
+    },
+    "question:lesion_colour_and_halo": {
+      "answered_by": [
+        "symptom:yellow_halo",
+        "symptom:lesion_grey_centre_brown_border"
+      ],
+      "separates_positive": [
+        "disease:brown_spot",
+        "disease:rice_blast"
+      ],
+      "separates_negative": [
+        "disease:sheath_blight",
+        "disease:bacterial_leaf_blight"
+      ],
+      "context_triggers": [
+        "symptom:leaf_spots",
+        "symptom:lesion_presence",
+        "symptom:round_oval_spots",
+        "symptom:diamond_shaped_lesions"
+      ],
+      "vague_fallback": false
+    },
+    "question:lesion_location": {
+      "answered_by": [
+        "symptom:sheath_lesions",
+        "symptom:neck_node_lesion",
+        "symptom:lesions_spreading_upward",
+        "symptom:leaf_spots",
+        "symptom:lesion_location_known"
+      ],
+      "separates_positive": [
+        "disease:sheath_blight",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disease:rice_blast",
+        "disease:brown_spot",
+        "disease:bacterial_leaf_blight"
+      ],
+      "context_triggers": [
+        "symptom:leaf_spots",
+        "symptom:lesion_presence",
+        "symptom:irregular_grey_white_lesions_brown_margin"
+      ],
+      "vague_fallback": false
+    },
+    "question:growth_stage": {
+      "answered_by": [
+        "stage_explicit"
+      ],
+      "separates_positive": [
+        "disease:rice_blast",
+        "pest:stem_borer",
+        "disease:sheath_blight"
+      ],
+      "separates_negative": [
+        "disorder:nitrogen_deficiency"
+      ],
+      "context_triggers": [],
+      "vague_fallback": false
+    },
+    "question:affected_plant_part": {
+      "answered_by": [
+        "symptom:leaf_spots",
+        "symptom:sheath_lesions",
+        "symptom:white_empty_panicles",
+        "symptom:dried_central_shoot",
+        "symptom:neck_node_lesion",
+        "symptom:stem_breaking_at_node",
+        "symptom:stems_breaking_lodging",
+        "symptom:grey_marks_on_stem"
+      ],
+      "separates_positive": [
+        "disease:rice_blast",
+        "disease:sheath_blight",
+        "pest:stem_borer"
+      ],
+      "separates_negative": [
+        "disease:bacterial_leaf_blight",
+        "disorder:nitrogen_deficiency"
+      ],
+      "context_triggers": [
+        "symptom:plants_unhealthy_unspecified",
+        "symptom:plants_dying",
+        "symptom:leaf_yellowing"
+      ],
+      "vague_fallback": true
+    },
+    "question:whitehead_pull_test": {
+      "answered_by": [
+        "sign:whitehead_pulls_out_easily"
+      ],
+      "separates_positive": [
+        "pest:stem_borer"
+      ],
+      "separates_negative": [
+        "disease:rice_blast"
+      ],
+      "context_triggers": [
+        "symptom:white_empty_panicles",
+        "symptom:shrivelled_discoloured_grain"
+      ],
+      "vague_fallback": false
+    },
+    "question:neck_node_lesion": {
+      "answered_by": [
+        "symptom:neck_node_lesion",
+        "symptom:stem_breaking_at_node"
+      ],
+      "separates_positive": [
+        "disease:rice_blast"
+      ],
+      "separates_negative": [
+        "pest:stem_borer",
+        "disease:sheath_blight"
+      ],
+      "context_triggers": [
+        "symptom:white_empty_panicles",
+        "symptom:stems_breaking_lodging",
+        "symptom:shrivelled_discoloured_grain",
+        "symptom:grey_marks_on_stem"
+      ],
+      "vague_fallback": false
+    },
+    "question:deadheart_pull_test": {
+      "answered_by": [
+        "sign:dead_shoot_pulls_out_easily"
+      ],
+      "separates_positive": [
+        "pest:stem_borer"
+      ],
+      "separates_negative": [
+        "disease:bacterial_leaf_blight",
+        "disease:sheath_blight",
+        "pest:brown_planthopper"
+      ],
+      "context_triggers": [
+        "symptom:dried_central_shoot",
+        "symptom:dead_tillers",
+        "symptom:wilting",
+        "symptom:plants_dying"
+      ],
+      "vague_fallback": false
+    },
+    "question:squeeze_test_ooze": {
+      "answered_by": [
+        "sign:yellowish_ooze_from_cut_leaf",
+        "sign:turbid_liquid_water_test"
+      ],
+      "separates_positive": [
+        "disease:bacterial_leaf_blight",
+        "disease:bacterial_leaf_streak"
+      ],
+      "separates_negative": [
+        "pest:stem_borer",
+        "disease:rice_blast",
+        "disease:brown_spot",
+        "disorder:nitrogen_deficiency",
+        "disorder:water_stress"
+      ],
+      "context_triggers": [
+        "symptom:wilting",
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:wavy_lesion_margins",
+        "symptom:narrow_translucent_streaks",
+        "symptom:seedling_yellowing_browning",
+        "symptom:leaf_yellowing",
+        "symptom:dead_tillers",
+        "symptom:dried_central_shoot"
+      ],
+      "vague_fallback": false
+    },
+    "question:leaf_stripes": {
+      "answered_by": [
+        "symptom:wavy_lesion_margins",
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:narrow_translucent_streaks"
+      ],
+      "separates_positive": [
+        "disease:bacterial_leaf_blight",
+        "disease:bacterial_leaf_streak"
+      ],
+      "separates_negative": [
+        "pest:stem_borer",
+        "disorder:nitrogen_deficiency",
+        "disorder:water_stress",
+        "disease:rice_blast",
+        "disease:brown_spot"
+      ],
+      "context_triggers": [
+        "symptom:wilting",
+        "symptom:leaf_yellowing",
+        "symptom:seedling_yellowing_browning",
+        "symptom:leaf_drying"
+      ],
+      "vague_fallback": false
+    },
+    "question:stem_holes_or_larvae": {
+      "answered_by": [
+        "sign:stem_holes_or_larvae"
+      ],
+      "separates_positive": [
+        "pest:stem_borer"
+      ],
+      "separates_negative": [
+        "disease:rice_blast",
+        "disease:sheath_blight",
+        "disease:stem_rot",
+        "disease:bacterial_leaf_blight",
+        "pest:brown_planthopper"
+      ],
+      "context_triggers": [
+        "symptom:white_empty_panicles",
+        "symptom:dried_central_shoot",
+        "symptom:dead_tillers",
+        "symptom:stems_breaking_lodging",
+        "symptom:plants_dying"
+      ],
+      "vague_fallback": false
+    },
+    "question:deepwater_flooding": {
+      "answered_by": [
+        "condition:deepwater_continuous_flooding"
+      ],
+      "separates_positive": [
+        "pest:stem_borer",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disorder:water_stress"
+      ],
+      "context_triggers": [
+        "condition:flooded_field",
+        "condition:standing_water"
+      ],
+      "vague_fallback": false
+    },
+    "question:wilting_presence": {
+      "answered_by": [
+        "symptom:wilting"
+      ],
+      "separates_positive": [
+        "disease:bacterial_leaf_blight",
+        "pest:stem_borer",
+        "disorder:water_stress"
+      ],
+      "separates_negative": [
+        "disease:brown_spot",
+        "disease:bacterial_leaf_streak",
+        "disorder:nitrogen_deficiency"
+      ],
+      "context_triggers": [
+        "symptom:plants_unhealthy_unspecified",
+        "symptom:seedling_yellowing_browning",
+        "symptom:leaf_yellowing"
+      ],
+      "vague_fallback": true
+    },
+    "question:field_pattern": {
+      "answered_by": [
+        "field_pattern:patchy",
+        "field_pattern:circular_patches",
+        "field_pattern:whole_field"
+      ],
+      "separates_positive": [
+        "disease:sheath_blight",
+        "pest:brown_planthopper",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disorder:nitrogen_deficiency",
+        "disease:brown_spot",
+        "disease:rice_blast"
+      ],
+      "context_triggers": [
+        "symptom:plants_dying",
+        "symptom:plants_unhealthy_unspecified",
+        "symptom:leaf_yellowing",
+        "symptom:grey_marks_on_stem"
+      ],
+      "vague_fallback": true
+    },
+    "question:sclerotia_presence": {
+      "answered_by": [
+        "sign:sclerotia"
+      ],
+      "separates_positive": [
+        "disease:sheath_blight",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disease:rice_blast",
+        "pest:stem_borer",
+        "disease:bacterial_leaf_blight"
+      ],
+      "context_triggers": [
+        "symptom:sheath_lesions",
+        "symptom:sheath_rotting",
+        "symptom:irregular_grey_white_lesions_brown_margin",
+        "symptom:black_stem_lesions"
+      ],
+      "vague_fallback": false
+    },
+    "question:mark_position_sheath_or_node": {
+      "answered_by": [
+        "symptom:sheath_lesions",
+        "symptom:neck_node_lesion",
+        "symptom:stem_breaking_at_node"
+      ],
+      "separates_positive": [
+        "disease:sheath_blight",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disease:rice_blast"
+      ],
+      "context_triggers": [
+        "symptom:stems_breaking_lodging",
+        "symptom:grey_marks_on_stem"
+      ],
+      "vague_fallback": false
+    },
+    "question:sheath_lesions_presence": {
+      "answered_by": [
+        "symptom:sheath_lesions"
+      ],
+      "separates_positive": [
+        "disease:sheath_blight",
+        "disease:stem_rot"
+      ],
+      "separates_negative": [
+        "disease:rice_blast",
+        "pest:stem_borer",
+        "pest:brown_planthopper",
+        "disease:bacterial_leaf_blight"
+      ],
+      "context_triggers": [
+        "symptom:stems_breaking_lodging",
+        "symptom:plants_dying",
+        "symptom:dead_tillers",
+        "symptom:grey_marks_on_stem",
+        "field_pattern:circular_patches"
+      ],
+      "vague_fallback": false
+    },
+    "question:deadhearts_or_whiteheads": {
+      "answered_by": [
+        "symptom:dried_central_shoot",
+        "symptom:white_empty_panicles"
+      ],
+      "separates_positive": [
+        "pest:stem_borer",
+        "disease:rice_blast"
+      ],
+      "separates_negative": [
+        "disease:sheath_blight",
+        "pest:brown_planthopper",
+        "disease:bacterial_leaf_blight"
+      ],
+      "context_triggers": [
+        "symptom:dead_tillers",
+        "symptom:plants_dying",
+        "symptom:wilting"
+      ],
+      "vague_fallback": false
+    },
+    "question:folded_leaves_or_silk": {
+      "answered_by": [
+        "symptom:folded_leaves_or_silk"
+      ],
+      "separates_positive": [
+        "pest:leaf_folder"
+      ],
+      "separates_negative": [
+        "disorder:water_stress",
+        "disease:bacterial_leaf_blight",
+        "disease:bacterial_leaf_streak"
+      ],
+      "context_triggers": [
+        "symptom:leaf_rolling_folding",
+        "symptom:longitudinal_white_transparent_streaks",
+        "symptom:leaf_drying"
+      ],
+      "vague_fallback": false
+    },
+    "question:longitudinal_feeding_streaks": {
+      "answered_by": [
+        "symptom:longitudinal_white_transparent_streaks"
+      ],
+      "separates_positive": [
+        "pest:leaf_folder"
+      ],
+      "separates_negative": [
+        "disease:bacterial_leaf_blight",
+        "disease:bacterial_leaf_streak",
+        "disorder:water_stress"
+      ],
+      "context_triggers": [
+        "symptom:folded_leaves_or_silk",
+        "symptom:leaf_rolling_folding",
+        "symptom:water_soaked_leaf_stripes",
+        "symptom:narrow_translucent_streaks"
+      ],
+      "vague_fallback": false
+    },
+    "question:planthopper_presence": {
+      "answered_by": [
+        "sign:planthoppers_at_tiller_base"
+      ],
+      "separates_positive": [
+        "pest:brown_planthopper"
+      ],
+      "separates_negative": [
+        "disease:sheath_blight",
+        "pest:stem_borer",
+        "disease:stem_rot"
+      ],
+      "context_triggers": [
+        "symptom:plants_dying",
+        "field_pattern:circular_patches",
+        "symptom:hopperburn",
+        "symptom:leaf_drying",
+        "symptom:stems_breaking_lodging"
+      ],
+      "vague_fallback": false
+    }
+  }
+}

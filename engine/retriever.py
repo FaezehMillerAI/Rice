@@ -7,38 +7,54 @@ Provides canonical retrieval from the Rice Knowledge Graph for SFT and evaluatio
 import json
 import os
 import sys
-from typing import Dict, List, Any, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 # Ensure workspace root is in sys.path
 WORKSPACE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if WORKSPACE_ROOT not in sys.path:
     sys.path.insert(0, WORKSPACE_ROOT)
 
-from engine.diagnostic_engine import DiagnosticEngine
+from contracts.response import ModelResponse, make_model_response
 from contracts.retrieval import (
+    CandidateScore,
     EvidenceRecord,
     PublicCase,
-    PublicInput,
+    QuestionRequirement,
     RETRIEVAL_CONTRACT_VERSION,
-    RetrievedFact,
+    RecommendedAction,
     RetrievedContext,
+    RetrievedFact,
     SuggestedQuestion,
+    TriageSignal,
     empty_retrieved_context,
     ensure_explicit_observations,
     make_retrieved_context,
 )
-from contracts.response import ModelResponse, make_model_response
+from engine.diagnostic_engine import DiagnosticEngine
+from engine.normalizer import extract_expert_confirmed_causes
 
 
-def _project_question(row: Dict[str, Any]) -> SuggestedQuestion:
+_STATUS_TO_COMPACT = {
+    "differential_available": "provisional_assessment",
+    "high_risk_escalation": "escalation_required",
+    "needs_more_information": "needs_more_information",
+}
+
+
+def _project_question(
+    row: Dict[str, Any],
+    *,
+    requirement: QuestionRequirement = "required",
+) -> SuggestedQuestion:
     return {
         "question_id": str(row.get("question_id", "")),
         "target_observation_id": str(row.get("target_observation_id", "")),
         "canonical_text": str(row.get("canonical_text", "")),
         "farmer_friendly_phrasing": str(
-            row.get("farmer_friendly_phrasing", "")
+            row.get("farmer_friendly_phrasing", "") or row.get("canonical_text", "")
         ),
         "rationale": str(row.get("rationale", "")),
+        "requirement": requirement,
     }
 
 
@@ -65,9 +81,9 @@ def _project_fact(row: Dict[str, Any]) -> RetrievedFact:
 
 
 class KGRetriever:
-    """Retrieves subgraph context, candidate differential rankings, and evidence receipts."""
+    """Retrieves subgraph context, candidate differential rankings, triage signals, and evidence."""
 
-    version = "v0.2"
+    version = "v0.3"
     contract_version = RETRIEVAL_CONTRACT_VERSION
 
     def __init__(self, workspace_root: str = WORKSPACE_ROOT):
@@ -100,19 +116,21 @@ class KGRetriever:
         )
 
     def extract_case_fields(self, case_info: Union[Dict[str, Any], str]) -> Dict[str, Any]:
-        """Extracts normalized user_text and growth_stage from various input formats."""
+        """Extracts normalized user_text, growth_stage, production_system_id, and explicit_obs."""
         if isinstance(case_info, str):
             return {
                 "user_text": case_info,
                 "growth_stage": "tillering",
+                "production_system_id": None,
                 "explicit_obs": [],
             }
 
         user_text = ""
         growth_stage = "tillering"
+        production_system_id: Optional[str] = None
         explicit_obs: List[Dict[str, str]] = []
 
-        # Format A: Nested input object (Dr. Srikanth's schema)
+        # Format A: Nested input object
         if "input" in case_info and isinstance(case_info["input"], dict):
             inp = case_info["input"]
             user_text = inp.get("user_text") or ""
@@ -121,6 +139,7 @@ class KGRetriever:
                 growth_stage = stage_id.replace("growth_stage:", "")
             elif stage_id:
                 growth_stage = stage_id
+            production_system_id = inp.get("production_system_id")
 
         # Format B: Flat dictionary or legacy scenario schema
         if not user_text:
@@ -136,6 +155,10 @@ class KGRetriever:
         elif "context" in case_info and isinstance(case_info["context"], dict):
             ctx = case_info["context"]
             growth_stage = ctx.get("growth_stage", growth_stage) or growth_stage
+            production_system_id = production_system_id or ctx.get("production_system_id")
+
+        if "production_system_id" in case_info and not production_system_id:
+            production_system_id = case_info.get("production_system_id")
 
         if "explicit_observations" in case_info:
             explicit_obs = ensure_explicit_observations(
@@ -145,6 +168,7 @@ class KGRetriever:
         return {
             "user_text": user_text,
             "growth_stage": growth_stage,
+            "production_system_id": production_system_id,
             "explicit_obs": explicit_obs,
         }
 
@@ -152,95 +176,30 @@ class KGRetriever:
         self,
         candidate_ids: List[str],
         obs_state_map: Dict[str, str],
-        max_facts: int = 5,
+        max_facts: int = 6,
+        *,
+        status: str = "needs_more_information",
+        safety_flags: Optional[List[str]] = None,
+        actions: Optional[List[Dict[str, Any]]] = None,
     ) -> tuple[List[RetrievedFact], List[str], List[str]]:
-        """Select concise, candidate-ranked provenance facts across claims and Richard's vetted facts."""
-        active_obs = {k for k, v in obs_state_map.items() if v == "TRUE"}
-        candidate_rank = {cid: idx for idx, cid in enumerate(candidate_ids)}
-        obs_tokens = [
-            obs.split(":")[-1].replace("_", " ")
-            for obs in active_obs
-            if not obs.startswith("stage:")
-        ]
-
-        pool: List[tuple[tuple, str, RetrievedFact]] = []
-
-        # 1. Candidates from provenance-claims-registry.csv (source_priority=0)
-        for claim_id, row in self.engine.claims.items():
-            subj = row.get("subject_uri", "")
-            obj = row.get("object_uri", "")
-            if subj in candidate_rank:
-                c_rank = candidate_rank[subj]
-                obs_hit = 1 if obj in active_obs else 0
-            elif obj in active_obs and not candidate_ids:
-                c_rank = 0
-                obs_hit = 1
-            else:
-                continue
-            fact_entry = _project_fact(row)
-            pool.append(((c_rank, -obs_hit, 0, claim_id), claim_id, fact_entry))
-
-        # 2. Candidates from Richard's 842 vetted facts (source_priority=1)
-        if self.richard_facts and candidate_ids:
-            disease_aliases = {
-                "bacterial blight": "bacterial leaf blight",
-                "yellow stem borer": "stem borer",
-            }
-            candidate_terms = [
-                (idx, cid, cid.split(":")[-1].replace("_", " "))
-                for idx, cid in enumerate(candidate_ids)
-            ]
-            for fid, fval in self.richard_facts.items():
-                f_dis = str(fval.get("disease", "")).lower().strip()
-                f_dis_norm = disease_aliases.get(f_dis, f_dis)
-                f_stmt = str(fval.get("statement", "")).lower()
-                matched_rank = None
-                matched_cid = None
-                for idx, cid, kw in candidate_terms:
-                    if kw in f_dis_norm or (f_dis_norm and f_dis_norm in kw):
-                        matched_rank = idx
-                        matched_cid = cid
-                        break
-                if matched_rank is None:
-                    continue
-                obs_hits = sum(1 for tok in obs_tokens if tok in f_stmt)
-                approved_bonus = 0 if str(fval.get("sme_review_status", "")).lower() == "approved" else 1
-                cat = str(fval.get("category", "")).strip()
-                pred_slug = "".join(ch if ch.isalnum() else "_" for ch in cat.lower()).strip("_") or "hasFact"
-                src = str(fval.get("source_id", "")).strip() or "source:irri_rice_doctor_2024"
-                fact_entry: RetrievedFact = {
-                    "claim_id": fid,
-                    "subject_uri": matched_cid,
-                    "predicate_uri": f"rice:{pred_slug}",
-                    "object_uri": "",
-                    "source_id": src,
-                    "source_section": cat,
-                    "source_text_span": str(fval.get("statement", "")).strip(),
-                }
-                pool.append(((matched_rank, -obs_hits, 1 + approved_bonus, fid), fid, fact_entry))
-
-        pool.sort(key=lambda item: item[0])
-
-        facts: List[RetrievedFact] = []
-        evidence_fact_ids: List[str] = []
+        """Select diversified canonical FACT_* entries across candidates."""
+        selected_rows = self.engine.select_focused_facts(
+            candidate_ids,
+            obs_state_map,
+            status=status,
+            safety_flags=safety_flags,
+            actions=actions,
+            max_facts=max_facts,
+        )
+        facts: List[RetrievedFact] = [_project_fact(row) for row in selected_rows]
+        evidence_fact_ids = [fact["claim_id"] for fact in facts]
         evidence_source_ids: List[str] = []
-        seen_fact_ids = set()
-
-        for _, fid, fact_entry in pool:
-            if fid in seen_fact_ids:
-                continue
-            facts.append(fact_entry)
-            seen_fact_ids.add(fid)
-            evidence_fact_ids.append(fid)
-            src = fact_entry.get("source_id", "")
+        for fact in facts:
+            src = fact.get("source_id", "")
             if src and src not in evidence_source_ids:
                 evidence_source_ids.append(src)
-            if len(facts) >= max_facts:
-                break
-
         if not evidence_source_ids:
             evidence_source_ids = ["source:irri_rice_doctor_2024"]
-
         return facts, evidence_fact_ids, evidence_source_ids
 
     def retrieve(
@@ -250,57 +209,155 @@ class KGRetriever:
         top_k_questions: int = 3,
     ) -> RetrievedContext:
         """
-        Retrieve the nine-field KG-to-SLM context directly.
+        Retrieve the twelve-field KG-to-SLM context.
 
-        Normalize observations once, then select candidates, questions, matching
-        rule evidence and focused provenance claims. Returned lists and objects
-        are independent of the engine registries and of other retrieval calls.
+        Normalizes observations once, runs Priority-0 safety routing, scores
+        all 12 cause profiles, derives diagnostic status & recommended actions,
+        selects candidate-discriminating canonical questions when needed, and
+        diversifies FACT_* evidence across candidates.
         """
         fields = self.extract_case_fields(case_info)
         user_text = fields["user_text"]
         growth_stage = fields["growth_stage"]
+        production_system_id = fields["production_system_id"]
         explicit_obs = fields["explicit_obs"]
 
+        norm_context = {
+            "growth_stage": growth_stage,
+            "production_system_id": production_system_id,
+        }
+
         # 1. Normalize Observations once from raw text + explicit observations
-        obs_state_map = self.engine.normalize_observations(user_text, explicit_obs)
+        obs_state_map = self.engine.normalize_observations(
+            user_text,
+            explicit_obs,
+            context=norm_context,
+        )
         if growth_stage and f"stage:{growth_stage}" not in obs_state_map:
             obs_state_map[f"stage:{growth_stage}"] = "TRUE"
 
-        # 2. Score Candidates under 3VL Open-World Assumption
-        scored_candidates = self.engine.score_candidates(obs_state_map, growth_stage)
-        top_candidates = scored_candidates[:top_k_candidates]
+        # 2. Priority-0 Safety & Escalation Routing
+        safety = self.engine.assess_safety(user_text, obs_state_map, norm_context)
+        is_escalated = safety["required"]
+        safety_flags = list(safety["flags"])
+        is_human_medical = safety["is_human_medical_emergency"]
+
+        # 3. Candidate Scoring & Triage Status
+        expert_causes = extract_expert_confirmed_causes(user_text)
+        if is_human_medical:
+            top_candidates: List[Dict[str, Any]] = []
+            raw_status = "high_risk_escalation"
+            confidence = "high"
+            rationale = safety["rationale"]
+        else:
+            scored_candidates = self.engine.score_candidates(
+                obs_state_map,
+                growth_stage,
+                expert_causes=expert_causes,
+            )
+            top_candidates = self.engine.select_differential(
+                scored_candidates,
+                obs_state_map,
+                top_k_candidates=top_k_candidates,
+            )
+            raw_status, confidence, rationale = self.engine.determine_status(
+                top_candidates,
+                obs_state_map,
+                safety,
+            )
+
+        recommended_status = _STATUS_TO_COMPACT.get(raw_status, "needs_more_information")
         candidate_ids = [c["cause_id"] for c in top_candidates]
+        candidate_scores: List[CandidateScore] = [
+            {
+                "cause_id": c["cause_id"],
+                "score": float(c["score"]),
+                "confidence": c["confidence_band"],
+                "supporting_count": len(c.get("supporting_observations", [])),
+                "contradicting_count": len(c.get("contradicting_observations", [])),
+            }
+            for c in top_candidates
+        ]
 
-        # 3. Retrieve Missing Distinguishing Checks & Ranked Questions
-        needed_questions = self.engine.rank_questions(scored_candidates, obs_state_map)
-        question_ids = [q["question_id"] for q in needed_questions[:top_k_questions]]
+        # 4. Questions (required on ASK; optional/limited on ambiguous crop ESCALATE; empty on ANSWER or human medical)
+        questions: List[SuggestedQuestion] = []
+        if not is_human_medical:
+            if recommended_status == "needs_more_information":
+                needed = self.engine.rank_questions(top_candidates, obs_state_map)[:top_k_questions]
+                for item in needed:
+                    qid = item["question_id"]
+                    if qid in self.engine.questions:
+                        questions.append(_project_question(self.engine.questions[qid], requirement="required"))
+            elif recommended_status == "escalation_required" and not expert_causes:
+                top_cid = candidate_ids[0] if candidate_ids else ""
+                prof = self.engine.cause_profiles.get(top_cid, {})
+                has_path = any(
+                    obs_state_map.get(s) == "TRUE"
+                    for s in prof.get("pathognomonic_signs", [])
+                )
+                if not has_path:
+                    needed = self.engine.rank_questions(top_candidates, obs_state_map)[: min(2, top_k_questions)]
+                    for item in needed:
+                        qid = item["question_id"]
+                        if qid in self.engine.questions:
+                            questions.append(_project_question(self.engine.questions[qid], requirement="optional"))
 
-        # 4. Retrieve Focused Evidence Provenance Facts & Source IDs
+        # 5. Management Actions
+        top_cid = candidate_ids[0] if candidate_ids else ""
+        raw_actions = self.engine.get_management_actions(
+            top_cid,
+            is_escalated,
+            status=raw_status,
+            obs_state_map=obs_state_map,
+        )
+        recommended_actions: List[RecommendedAction] = [
+            {
+                "action_id": str(a.get("action_id", "")),
+                "description": str(a.get("action", "")),
+                "action_type": str(a.get("action_type", "cultural")),
+            }
+            for a in raw_actions
+        ]
+
+        # 6. Diversified Focused Evidence Facts across candidates
         facts, evidence_fact_ids, evidence_source_ids = self._select_focused_facts(
-            candidate_ids, obs_state_map, max_facts=5
+            candidate_ids,
+            obs_state_map,
+            max_facts=6,
+            status=raw_status,
+            safety_flags=safety_flags,
+            actions=raw_actions,
         )
 
-        # 5. Assemble the nine-field public context without repeating NLP
+        # 7. Assemble twelve-field context
         states = obs_state_map
-        if growth_stage:
-            states.setdefault(f"stage:{growth_stage}", "TRUE")
         state_names = {"TRUE": "PRESENT", "FALSE": "ABSENT", "UNKNOWN": "UNKNOWN"}
-
-        questions: List[SuggestedQuestion] = [
-            _project_question(self.engine.questions[q])
-            for q in question_ids
-            if q in self.engine.questions
-        ]
 
         support: List[EvidenceRecord] = []
         contradict: List[EvidenceRecord] = []
+        seen_evidence: set[tuple[str, str, str, str]] = set()
         for rule in self.engine.evidence_rules:
             expected = rule.get("condition_truth_state", "").removeprefix("state:")
-            if rule["cause_id"] in candidate_ids and states.get(rule["observation_id"]) == expected:
-                if rule.get("evidence_type", "").lower() == "supporting":
+            cause_id = rule["cause_id"]
+            obs_id = rule["observation_id"]
+            ev_type = rule.get("evidence_type", "").lower()
+            if cause_id in candidate_ids and states.get(obs_id) == expected:
+                dedup_key = (cause_id, obs_id, ev_type, expected)
+                if dedup_key in seen_evidence:
+                    continue
+                seen_evidence.add(dedup_key)
+                if ev_type == "supporting":
                     support.append(_project_evidence(rule))
-                elif rule.get("evidence_type", "").lower() == "contradicting":
+                elif ev_type == "contradicting":
                     contradict.append(_project_evidence(rule))
+
+        triage_signal: TriageSignal = {
+            "recommended_status": recommended_status,
+            "confidence": confidence,
+            "escalation_required": bool(is_escalated),
+            "safety_flags": safety_flags,
+            "rationale": rationale,
+        }
 
         return make_retrieved_context(
             normalized_observations=[
@@ -308,6 +365,7 @@ class KGRetriever:
                 for key, state in states.items()
             ],
             candidate_causes=candidate_ids,
+            candidate_scores=candidate_scores,
             supporting_evidence=support,
             contradicting_evidence=contradict,
             missing_observations=list(
@@ -317,6 +375,8 @@ class KGRetriever:
             retrieved_facts=facts,
             evidence_fact_ids=evidence_fact_ids,
             evidence_source_ids=evidence_source_ids,
+            triage_signal=triage_signal,
+            recommended_actions=recommended_actions,
         )
 
 
@@ -332,11 +392,6 @@ def retrieve_kg(
 ) -> RetrievedContext:
     """
     Public API: Retrieves relevant Knowledge Graph context for a given case.
-
-    Returns the nine-field RetrievedContext:
-    normalized_observations, candidate_causes, supporting_evidence,
-    contradicting_evidence, missing_observations, suggested_questions,
-    retrieved_facts, evidence_fact_ids, and evidence_source_ids.
     """
     global _DEFAULT_RETRIEVER
     if _DEFAULT_RETRIEVER is None or _DEFAULT_RETRIEVER.workspace_root != workspace_root:
@@ -350,25 +405,10 @@ def retrieve_kg(
 
 def to_compact_target_response(response: Dict[str, Any]) -> ModelResponse:
     """
-    Converts a verbose DiagnosticEngine response into the compact diagnostic response schema:
-    {
-        "status": "needs_more_information" | "provisional_assessment" | "escalation_required",
-        "observations_needed": List[str],  # Question IDs
-        "differential": List[str],         # Cause IDs
-        "actions": List[str],              # Action IDs
-        "escalation_required": bool,
-        "grounding": List[str],            # Fact/claim IDs
-        "safety_flags": List[str],         # Escalation trigger IDs
-        "user_response": str
-    }
+    Converts a verbose DiagnosticEngine response into the compact diagnostic response schema.
     """
     raw_status = response.get("status", "needs_more_information")
-    if raw_status == "differential_available":
-        compact_status = "provisional_assessment"
-    elif raw_status == "high_risk_escalation":
-        compact_status = "escalation_required"
-    else:
-        compact_status = "needs_more_information"
+    compact_status = _STATUS_TO_COMPACT.get(raw_status, "needs_more_information")
 
     esc_dict = response.get("escalation", {})
     escalation_required = esc_dict.get("required", False) if isinstance(esc_dict, dict) else bool(esc_dict)
@@ -419,11 +459,19 @@ def to_compact_target_response(response: Dict[str, Any]) -> ModelResponse:
         for item in recommended_actions
     ]
     if compact_status == "escalation_required":
-        user_response = (
-            "This case presents critical symptoms that may indicate rapid spread or panicle damage. "
-            "Please avoid applying unverified chemicals. Immediately contact your local agricultural extension "
-            "officer or district plant clinic with a fresh plant sample for physical confirmation."
-        )
+        if "safety:human_health_exposure" in safety_flags and not differential:
+            user_response = (
+                "Because symptoms after chemical or pesticide exposure are reported, seek immediate medical "
+                "attention from a doctor, clinic, or poison control center and stop any further exposure. "
+                "Do not take unverified medicine or apply unverified chemicals. Please also contact your "
+                "local agricultural extension officer or district clinic for safe handling guidance."
+            )
+        else:
+            user_response = (
+                "This case presents critical safety or crop-loss concerns that require expert review. "
+                "Please avoid applying unverified chemicals. Immediately contact your local agricultural extension "
+                "officer or district plant clinic with a fresh plant sample for physical confirmation."
+            )
     elif compact_status == "needs_more_information":
         q_text = ""
         if question_texts:
@@ -459,10 +507,21 @@ def to_compact_target_response(response: Dict[str, Any]) -> ModelResponse:
 
 def format_slm_prompt_context(context: RetrievedContext) -> str:
     """
-    Formats the 9-field KG RetrievedContext into an optimized, structured
+    Formats the twelve-field KG RetrievedContext into an optimized, structured
     text block ready to be inserted directly into the SLM prompt for grounded inference.
     """
     lines = ["=== GROUNDED RICE KNOWLEDGE GRAPH CONTEXT ==="]
+
+    triage = context.get("triage_signal")
+    if isinstance(triage, dict):
+        lines.append(
+            f"0. TRIAGE SIGNAL: status={triage.get('recommended_status')} | "
+            f"confidence={triage.get('confidence')} | "
+            f"escalation_required={triage.get('escalation_required')} | "
+            f"safety_flags={triage.get('safety_flags', [])}"
+        )
+        if triage.get("rationale"):
+            lines.append(f"   Rationale: {triage['rationale']}")
 
     # 1. Extracted Observations (3VL States)
     obs = context.get("normalized_observations", [])
@@ -471,48 +530,64 @@ def format_slm_prompt_context(context: RetrievedContext) -> str:
         for o in obs:
             concept = o.get("concept_id") or o.get("term_id", "")
             state = o.get("state", "UNKNOWN")
-            lines.append(f"   • {concept} = {state}")
+            lines.append(f"   - {concept} = {state}")
 
-    # 2. Plausible Candidate Causes
-    candidates = context.get("candidate_causes", [])
-    if candidates:
-        lines.append(f"\n2. PLAUSIBLE DIAGNOSTIC CANDIDATES: {', '.join(candidates)}")
+    # 2. Plausible Candidate Causes & Scores
+    scores = context.get("candidate_scores", [])
+    if scores:
+        score_desc = ", ".join(
+            f"{s['cause_id']} (score={s['score']}, conf={s['confidence']})"
+            for s in scores
+        )
+        lines.append(f"\n2. PLAUSIBLE DIAGNOSTIC CANDIDATES: {score_desc}")
+    else:
+        candidates = context.get("candidate_causes", [])
+        if candidates:
+            lines.append(f"\n2. PLAUSIBLE DIAGNOSTIC CANDIDATES: {', '.join(candidates)}")
 
     # 3. Evidence Matrix (Supporting & Contradicting)
     support = context.get("supporting_evidence", [])
     if support:
         lines.append("\n3. SUPPORTING PATHOLOGY EVIDENCE:")
         for r in support[:4]:
-            lines.append(f"   • [{r.get('cause_id')}] Supported by {r.get('observation_id')}: {r.get('explanation', '')}")
+            lines.append(f"   - [{r.get('cause_id')}] Supported by {r.get('observation_id')}: {r.get('explanation', '')}")
 
     contra = context.get("contradicting_evidence", [])
     if contra:
         lines.append("\n4. CONTRADICTING / EXCLUSION EVIDENCE:")
         for r in contra[:3]:
-            lines.append(f"   • [{r.get('cause_id')}] Contradicted by {r.get('observation_id')}: {r.get('explanation', '')}")
+            lines.append(f"   - [{r.get('cause_id')}] Contradicted by {r.get('observation_id')}: {r.get('explanation', '')}")
 
-    # 4. Missing Distinguishing Observations & Questions
+    # 5. Missing Distinguishing Observations & Questions
     questions = context.get("suggested_questions", [])
     if questions:
-        lines.append("\n5. HIGH-UTILITY DISTINGUISHING QUESTIONS (Ask-First Discipline):")
+        lines.append("\n5. DISTINGUISHING QUESTIONS:")
         for q in questions[:3]:
             qid = q.get("question_id", "")
+            req = q.get("requirement", "required")
             qtext = q.get("farmer_friendly_phrasing") or q.get("canonical_text", "")
-            lines.append(f"   ? [{qid}] {qtext}")
+            lines.append(f"   ? [{qid}] ({req}) {qtext}")
 
-    # 5. Retrieved Richard's Facts
+    # 6. Recommended Actions
+    rec_actions = context.get("recommended_actions", [])
+    if rec_actions:
+        lines.append("\n6. RECOMMENDED ACTIONS:")
+        for a in rec_actions[:5]:
+            lines.append(f"   - [{a.get('action_id')}] {a.get('description', '')}")
+
+    # 7. Retrieved Vetted Facts
     facts = context.get("retrieved_facts", [])
     if facts:
-        lines.append("\n6. GROUNDED PATHOLOGY FACTS (Richard's 842 Vetted Facts):")
-        for f in facts[:4]:
-            fid = f.get("fact_id") or f.get("claim_id", "")
-            stmt = f.get("statement") or f.get("claim_text", "")
-            lines.append(f"   [{fid}] {stmt}")
+        lines.append("\n7. GROUNDED PATHOLOGY FACTS:")
+        for f in facts[:6]:
+            fid = f.get("claim_id") or f.get("fact_id", "")
+            stmt = f.get("source_text_span") or f.get("statement") or f.get("claim_text", "")
+            lines.append(f"   [{fid}] ({f.get('subject_uri', '')}) {stmt}")
 
-    # 6. Evidence Sources
+    # 8. Evidence Sources
     sources = context.get("evidence_source_ids", [])
     if sources:
-        lines.append(f"\n7. RELEVANT SOURCES: {', '.join(sources[:4])}")
+        lines.append(f"\n8. RELEVANT SOURCES: {', '.join(sources[:4])}")
 
     lines.append("===============================================")
     return "\n".join(lines)

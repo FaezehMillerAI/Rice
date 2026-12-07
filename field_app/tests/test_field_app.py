@@ -58,6 +58,13 @@ class FakeRetriever:
         return {
             "normalized_observations": [],
             "candidate_causes": ["disease:bacterial_leaf_blight"],
+            "candidate_scores": [{
+                "cause_id": "disease:bacterial_leaf_blight",
+                "score": 2.0,
+                "confidence": "low",
+                "supporting_count": 0,
+                "contradicting_count": 0,
+            }],
             "supporting_evidence": [],
             "contradicting_evidence": [],
             "missing_observations": ["obs:lesion_margin_shape"],
@@ -68,6 +75,7 @@ class FakeRetriever:
                     "canonical_text": "Are there wavy lesions along the leaf margins?",
                     "farmer_friendly_phrasing": "Do the leaf edges have wavy lesions?",
                     "rationale": "Lesion margins distinguish the likely causes.",
+                    "requirement": "required",
                 }
             ],
             "retrieved_facts": [{
@@ -81,6 +89,14 @@ class FakeRetriever:
             }],
             "evidence_fact_ids": ["FACT_050"],
             "evidence_source_ids": ["SOURCE_001"],
+            "triage_signal": {
+                "recommended_status": "needs_more_information",
+                "confidence": "low",
+                "escalation_required": False,
+                "safety_flags": [],
+                "rationale": "More observations are needed.",
+            },
+            "recommended_actions": [],
         }
 
 
@@ -174,6 +190,7 @@ class FieldEngineTests(unittest.TestCase):
         request_payload = json.loads(calls[0][0].data)
         self.assertEqual(request_payload["model"], "rice-qwen3-4b:q4_k_m")
         self.assertIsInstance(request_payload["format"], dict)
+        from engine.prompting import SYSTEM_PROMPT
         self.assertEqual(request_payload["system"], SYSTEM_PROMPT)
 
     def test_invalid_explicit_observation_state_fails_before_model_or_kg(self):

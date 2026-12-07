@@ -67,6 +67,10 @@ def retrieved_context():
             {"concept_id": "symptom:leaf_yellowing", "state": "PRESENT"}
         ],
         "candidate_causes": ["disease:rice_blast", "disorder:water_stress"],
+        "candidate_scores": [
+            {"cause_id": "disease:rice_blast", "score": 2.0, "confidence": "low", "supporting_count": 1, "contradicting_count": 0},
+            {"cause_id": "disorder:water_stress", "score": 0.0, "confidence": "low", "supporting_count": 0, "contradicting_count": 1},
+        ],
         "supporting_evidence": [{
             "cause_id": "disease:rice_blast",
             "observation_id": "symptom:leaf_yellowing",
@@ -88,6 +92,7 @@ def retrieved_context():
             "canonical_text": "Are lesions present?",
             "farmer_friendly_phrasing": "Can you see any spots or lesions?",
             "rationale": "Lesions distinguish the leading candidates.",
+            "requirement": "required",
         }],
         "retrieved_facts": [{
             "claim_id": "FACT-PRIVATE",
@@ -100,6 +105,14 @@ def retrieved_context():
         }],
         "evidence_fact_ids": ["FACT-PRIVATE"],
         "evidence_source_ids": ["SRC-RETRIEVED"],
+        "triage_signal": {
+            "recommended_status": "needs_more_information",
+            "confidence": "low",
+            "escalation_required": False,
+            "safety_flags": [],
+            "rationale": "More observations are needed.",
+        },
+        "recommended_actions": [],
     }
 
 
@@ -168,7 +181,10 @@ class DataPreparationTests(unittest.TestCase):
         self.assertEqual(case, original)
         first = empty_retrieved_context()
         for field in empty:
-            first[field].append("changed")
+            if isinstance(first[field], list):
+                first[field].append("changed")
+            elif isinstance(first[field], dict):
+                first[field]["safety_flags"].append("changed")
         self.assertEqual(empty_retrieved_context(), empty)
 
     def test_nonempty_retrieval_is_inserted_and_target_is_preserved(self):

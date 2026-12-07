@@ -57,11 +57,20 @@ class ResponseConsistencyTests(unittest.TestCase):
     def escalate(self, text):
         return prediction(status="escalation_required", escalation_required=True, observations_needed=[], user_response=text)
 
-    def test_real_kg_ask_can_omit_all_management_actions(self):
+    def test_real_kg_ask_omits_management_actions(self):
         raw = self.engine.diagnose("The leaves are yellow.")
         response = to_compact_target_response(raw)
         self.assertEqual(response["status"], "needs_more_information")
-        self.assertTrue(response["actions"])
+        self.assertEqual(response["actions"], [])
+        result = self.evaluate(response)
+        self.assertEqual(result["structured_output_vs_user_response_consistency"], 1.0)
+        self.assertFalse(result["response_consistency"]["checks"]["actions"]["applicable"])
+
+    def test_ask_with_nonempty_actions_can_omit_them_from_user_response(self):
+        response = prediction(
+            actions=["action:avoid_excess_nitrogen"],
+            user_response="Please check whether the leaf lesions have wavy edges.",
+        )
         result = self.evaluate(response)
         self.assertEqual(result["structured_output_vs_user_response_consistency"], 1.0)
         self.assertFalse(result["response_consistency"]["checks"]["actions"]["applicable"])
@@ -220,7 +229,7 @@ class ResponseConsistencyTests(unittest.TestCase):
 
     def test_optional_ask_actions_still_detect_explicit_opposite_advice(self):
         for action, text in (("action:avoid_excess_nitrogen", "Do not avoid excess nitrogen."),
-                             ("action:ensure_field_drainage", "Do not ensure field drainage."),
+                             ("action:improve_drainage", "Do not make sure the field / nursery drains well."),
                              ("Apply potassium.", "Do not apply potassium.")):
             with self.subTest(action=action):
                 check = self.dimension(prediction(actions=[action], user_response=text), "actions")
