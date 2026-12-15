@@ -226,6 +226,27 @@ class KGRetrievalAndTriageTests(unittest.TestCase):
             )
         )
 
+    def test_sooty_mould_sign_and_question_for_brown_planthopper(self):
+        self.assertIn("sign:sooty_mould_at_base", self.engine.terms)
+        self.assertIn("question:sooty_mould_presence", self.engine.questions)
+        self.assertEqual(
+            self.engine.questions["question:sooty_mould_presence"]["target_observation_id"],
+            "sign:sooty_mould_at_base",
+        )
+        ctx = self.retriever.retrieve({
+            "input": {"user_text": "Round patches of dying plants with black sooty mould at the base of the plants."}
+        })
+        obs_by_id = {o["concept_id"]: o["state"] for o in ctx["normalized_observations"]}
+        self.assertEqual(obs_by_id.get("sign:sooty_mould_at_base"), "PRESENT")
+        self.assertTrue(
+            any(
+                ev["cause_id"] == "pest:brown_planthopper"
+                and ev["observation_id"] == "sign:sooty_mould_at_base"
+                and ev["evidence_type"] == "Supporting"
+                for ev in ctx["supporting_evidence"]
+            )
+        )
+
     def test_standalone_retrieval_evaluator_smoke(self):
         report = evaluate_retrieval_dataset(ROOT / "data/sft/scenarios_val.json", retriever=self.retriever)
         self.assertEqual(report["cases"], 10)

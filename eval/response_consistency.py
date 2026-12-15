@@ -56,6 +56,7 @@ _QUESTION_GROUPS = {
     "question:folded_leaves_or_silk": (r"leaves|leaf", r"folded|rolled|silk|threads?|held together|fastened"),
     "question:longitudinal_feeding_streaks": (r"leaves|leaf|tissue", r"longitudinal|white|transparent|clear", r"streaks?|stripes?|scraped|feeding"),
     "question:planthopper_presence": (r"planthoppers?|insects?|hoppers?", r"base|stems?|tillers?|water|soil", r"brown|whitish|hopping|small|tiny"),
+    "question:sooty_mould_presence": (r"sooty\s+mou?lds?|mou?lds?", r"base|stems?|plants?|tillers?"),
 }
 _ACTION_LABELS = {
     "action:avoid_excess_nitrogen": ["Avoid excess nitrogen", "Avoid excessive nitrogen"],

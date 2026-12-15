@@ -1108,7 +1108,7 @@
       "pathognomonic_signs": [
         "sign:planthoppers_at_tiller_base",
         "symptom:hopperburn",
-        "sign:sooty_mold_at_base"
+        "sign:sooty_mould_at_base"
       ],
       "primary_symptoms": [
         "symptom:plants_dying",
@@ -1783,6 +1783,26 @@
         "symptom:hopperburn",
         "symptom:leaf_drying",
         "symptom:stems_breaking_lodging"
+      ],
+      "vague_fallback": false
+    },
+    "question:sooty_mould_presence": {
+      "answered_by": [
+        "sign:sooty_mould_at_base"
+      ],
+      "separates_positive": [
+        "pest:brown_planthopper"
+      ],
+      "separates_negative": [
+        "disease:sheath_blight",
+        "pest:stem_borer",
+        "disease:stem_rot"
+      ],
+      "context_triggers": [
+        "symptom:hopperburn",
+        "symptom:plants_dying",
+        "field_pattern:circular_patches",
+        "sign:planthoppers_at_tiller_base"
       ],
       "vague_fallback": false
     }

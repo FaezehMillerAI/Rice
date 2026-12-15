@@ -37,6 +37,7 @@ OBS_EQUIVALENCE_GROUPS: Tuple[Tuple[str, ...], ...] = (
     ("condition:high_nitrogen", "env:excess_nitrogen_application"),
     ("condition:low_soil_moisture", "env:drought_conditions"),
     ("symptom:recovers_upon_rewatering", "sign:recovers_upon_rewatering"),
+    ("sign:sooty_mould_at_base", "sign:sooty_mold_at_base"),
 )
 
 # Bidirectional lookup: any observation ID -> tuple of all IDs in its logical group.
@@ -392,7 +393,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         _compile(r"\b(?:hopper\s*burn)\b"),
     ),
     ObservationRule(
-        "sign:sooty_mold_at_base",
+        "sign:sooty_mould_at_base",
         _compile(r"\b(?:sooty\s+mou?ld)\b"),
     ),
     ObservationRule(

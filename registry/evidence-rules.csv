@@ -109,4 +109,5 @@ disease:stem_rot,symptom:base_stem_rotting,Supporting,state:TRUE,Basal stem and 
 pest:stem_borer,symptom:base_stem_rotting,Supporting,state:TRUE,Decaying tillers at the soil line can occur when stem borers bore into lower stems.
 pest:stem_borer,sign:stem_borer_moths,Supporting,state:TRUE,Yellow moths seen in the field indicate adult yellow stem borer presence.
 disease:sheath_blight,symptom:leaf_death,Supporting,state:TRUE,Partial or widespread death of leaves supports sheath blight (FACT_569).
+pest:brown_planthopper,sign:sooty_mould_at_base,Supporting,state:TRUE,Black sooty mould at the base of the plants distinguishes brown planthopper from rice black bug (FACT_709; FACT_712).
 
