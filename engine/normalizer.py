@@ -494,6 +494,14 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         ),
     ),
     ObservationRule(
+        "symptom:leaf_death",
+        _compile(
+            r"\b(?:widespread\s+death\s+of\s+leaves|leaf\s+death|"
+            r"(?:leaves?|foliage)(?:\s+\w+){0,3}\s+(?:are|were|have)\s+(?:dying|died)(?!\s+up\b)|"
+            r"(?:dead|dying)\s+leaves?|killing\s+of\s+leaves)\b"
+        ),
+    ),
+    ObservationRule(
         "symptom:seedling_yellowing_browning",
         _compile(
             r"\b(?:seedlings?\s+(?:are\s+)?(?:turning\s+)?(?:yellow(?:ing)?|brown(?:ing)?|wilt(?:ing|ed)?)|"

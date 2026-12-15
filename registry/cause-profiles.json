@@ -525,6 +525,7 @@
         "symptom:stems_breaking_lodging",
         "symptom:base_stem_rotting",
         "symptom:leaf_drying",
+        "symptom:leaf_death",
         "symptom:plants_dying",
         "symptom:lesion_presence"
       ],

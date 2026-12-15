@@ -209,6 +209,23 @@ class KGRetrievalAndTriageTests(unittest.TestCase):
         # Rough conservative upper bound (~4 chars/token -> < 3000 tokens = 12000 chars)
         self.assertLess(max_chars, 12000, msg=f"Max prompt chars={max_chars} too close to 4096-token limit")
 
+    def test_leaf_death_concept_extracted_without_implying_leaf_drying(self):
+        self.assertIn("symptom:leaf_death", self.engine.terms)
+        ctx = self.retriever.retrieve({
+            "input": {"user_text": "Many leaves are dying across the crop with oval spots on the sheath."}
+        })
+        obs_by_id = {o["concept_id"]: o["state"] for o in ctx["normalized_observations"]}
+        self.assertEqual(obs_by_id.get("symptom:leaf_death"), "PRESENT")
+        self.assertNotIn("symptom:leaf_drying", obs_by_id)
+        self.assertTrue(
+            any(
+                ev["cause_id"] == "disease:sheath_blight"
+                and ev["observation_id"] == "symptom:leaf_death"
+                and ev["evidence_type"] == "Supporting"
+                for ev in ctx["supporting_evidence"]
+            )
+        )
+
     def test_standalone_retrieval_evaluator_smoke(self):
         report = evaluate_retrieval_dataset(ROOT / "data/sft/scenarios_val.json", retriever=self.retriever)
         self.assertEqual(report["cases"], 10)

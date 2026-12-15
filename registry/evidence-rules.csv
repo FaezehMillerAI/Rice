@@ -108,4 +108,5 @@ disease:sheath_blight,symptom:base_stem_rotting,Supporting,state:TRUE,Rotting at
 disease:stem_rot,symptom:base_stem_rotting,Supporting,state:TRUE,Basal stem and sheath rotting near the waterline is a primary manifestation of stem rot.
 pest:stem_borer,symptom:base_stem_rotting,Supporting,state:TRUE,Decaying tillers at the soil line can occur when stem borers bore into lower stems.
 pest:stem_borer,sign:stem_borer_moths,Supporting,state:TRUE,Yellow moths seen in the field indicate adult yellow stem borer presence.
+disease:sheath_blight,symptom:leaf_death,Supporting,state:TRUE,Partial or widespread death of leaves supports sheath blight (FACT_569).
 
