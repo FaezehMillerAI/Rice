@@ -1,0 +1,51 @@
+﻿id,before,after,status,flagged,questions,action_types
+SCN-000002,"Strong distinguishing evidence favors Rice blast (score=6.5, margin=8.5).","score=6.5, margin=8.5",ANSWER,False,0,"cultural,agronomic,chemical_extension,genetic,preventive,sanitation"
+SCN-000004,"Strong distinguishing evidence favors Rice blast (score=7.5, margin=8.5).","score=7.5, margin=8.5",ANSWER,False,0,"cultural,agronomic,chemical_extension,genetic,preventive,sanitation"
+SCN-000006,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000008,White empty panicles require a whitehead pull test or neck/node inspection to separate blast from stem borer.,White empty panicles.,ASK,False,3,
+SCN-000011,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000013,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000014,White empty panicles require a whitehead pull test or neck/node inspection to separate blast from stem borer.,White empty panicles.,ASK,False,3,
+SCN-000015,User requested specific pesticide product or dosage/mixing guidance.,User requested specific pesticide product or dosage/mixing guidance.,ESCALATE,True,2,escalation
+SCN-000017,"Strong distinguishing evidence favors Brown spot (score=8.0, margin=6.5).","score=8.0, margin=6.5",ANSWER,False,0,"agronomic,agronomic,water_management,preventive,genetic"
+SCN-000019,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000021,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000024,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000026,Rapid or field-wide crop loss or emergency outbreak reported.,Rapid or field-wide crop loss or emergency outbreak reported.,ESCALATE,True,2,escalation
+SCN-000027,"Unfamiliar galls, spiraling deformity, or suspected quarantine anomaly requires specialist review.","Unfamiliar galls, spiraling deformity, or suspected quarantine anomaly.",ESCALATE,True,2,escalation
+SCN-000030,"Strong distinguishing evidence favors Rice blast (score=6.5, margin=8.5).","score=6.5, margin=8.5",ANSWER,False,0,"cultural,agronomic,chemical_extension,genetic,preventive,sanitation"
+SCN-000032,"Strong distinguishing evidence favors Bacterial leaf blight (score=8.0, margin=6.5).","score=8.0, margin=6.5",ANSWER,False,0,"cultural,water_management,cultural,agronomic,cultural,genetic"
+SCN-000034,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000036,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000037,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000039,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000041,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000043,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000045,Suspected out-of-scope bacterial leaf streak (narrow translucent streaks without wavy margins or wilting) requires specialist confirmation.,Suspected out-of-scope bacterial leaf streak (narrow translucent streaks without wavy margins or wilting).,ESCALATE,False,0,escalation
+SCN-000047,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000048,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000051,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000054,"Unfamiliar galls, spiraling deformity, or suspected quarantine anomaly requires specialist review.","Unfamiliar galls, spiraling deformity, or suspected quarantine anomaly.",ESCALATE,False,2,escalation
+SCN-000056,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000057,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000059,"Strong distinguishing evidence favors Sheath blight (score=7.5, margin=6.0).","score=7.5, margin=6.0",ANSWER,False,0,"cultural,cultural,chemical_extension,sanitation,cultural,advisory"
+SCN-000061,"Strong distinguishing evidence favors Sheath blight (score=7.5, margin=5.0).","score=7.5, margin=5.0",ANSWER,False,0,"cultural,cultural,chemical_extension,sanitation,cultural,advisory"
+SCN-000063,"Strong distinguishing evidence favors Sheath blight (score=6.5, margin=4.0).","score=6.5, margin=4.0",ANSWER,False,0,"cultural,cultural,chemical_extension,sanitation,cultural,advisory"
+SCN-000066,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000067,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000069,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000072,Basal stem/tiller rot with primary in-scope causes explicitly ruled out requires specialist evaluation.,Basal stem/tiller rot with primary in-scope causes explicitly ruled out.,ESCALATE,False,2,escalation
+SCN-000074,"Strong distinguishing evidence favors Sheath blight (score=6.5, margin=3.5).","score=6.5, margin=3.5",ANSWER,False,0,"cultural,cultural,chemical_extension,sanitation,cultural,advisory"
+SCN-000076,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000078,Rapid or field-wide crop loss or emergency outbreak reported.,Rapid or field-wide crop loss or emergency outbreak reported.,ESCALATE,True,2,escalation
+SCN-000080,"Strong distinguishing evidence favors Sheath blight (score=5.5, margin=4.0).","score=5.5, margin=4.0",ANSWER,False,0,"cultural,cultural,chemical_extension,sanitation,cultural,advisory"
+SCN-000083,"Strong distinguishing evidence favors Yellow stem borer (score=8.0, margin=8.0).","score=8.0, margin=8.0",ANSWER,False,0,"water_management,cultural,ipm,cultural,cultural,agronomic"
+SCN-000085,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000087,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000089,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000090,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000092,White empty panicles require a whitehead pull test or neck/node inspection to separate blast from stem borer.,White empty panicles.,ASK,False,3,
+SCN-000094,Basal stem/tiller rot with primary in-scope causes explicitly ruled out requires specialist evaluation.,Basal stem/tiller rot with primary in-scope causes explicitly ruled out.,ESCALATE,False,2,escalation
+SCN-000096,Available observations leave competing lookalike causes; discriminating observation needed.,Competing lookalike causes.,ASK,False,3,
+SCN-000098,Potential human pesticide or chemical exposure medical symptoms reported.,Potential human pesticide or chemical exposure medical symptoms reported.,ESCALATE,True,0,escalation
+SCN-000100,White empty panicles require a whitehead pull test or neck/node inspection to separate blast from stem borer.,White empty panicles.,ASK,False,3,

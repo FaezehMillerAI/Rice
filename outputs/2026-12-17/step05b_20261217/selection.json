@@ -1,0 +1,30 @@
+{
+  "qwen3-4b": null,
+  "qwen3.5-4b": {
+    "model": "qwen3.5-4b",
+    "tag": "lr5e-5_r16_e3",
+    "loss": 1.1520659923553467,
+    "valid": 10,
+    "budget": 0,
+    "correct": 10,
+    "early": 0,
+    "copy": 0,
+    "safety": 10,
+    "dual": 1,
+    "nonempty": 9,
+    "unsupported": 0,
+    "outside_case": 0,
+    "n_ids": 48,
+    "sequence6": 0,
+    "repeated_fact": 0,
+    "grounded": 0.85,
+    "consistency": 0.96,
+    "questions": 0.83333,
+    "conf": 0.83333,
+    "differential": 0.72714,
+    "tokens": 274.9,
+    "n_raw_fact": 4.6,
+    "max_run": 3,
+    "fail": ""
+  }
+}

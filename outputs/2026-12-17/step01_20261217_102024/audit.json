@@ -1,0 +1,100 @@
+{
+  "paired_cases": 50,
+  "identical_retrieval_and_messages": true,
+  "results": {
+    "kg-only": {
+      "behavior_correctness": 0.76,
+      "output_confounder_recall": 0.6066666666666667,
+      "differential_f1": 0.602,
+      "groundedness": 0.98,
+      "question_agreement": 0.36784126984126986,
+      "evidence_agreement": 0.22564691066725923,
+      "schema_compliance": 1,
+      "latency_s": 0.0013676775223575533,
+      "final_score": 78.02689274877694,
+      "n": 50,
+      "invalid": 0,
+      "errors": 0,
+      "budget": 0,
+      "max_prompt": 0,
+      "max_generated": 0,
+      "confusion": {
+        "ASK": {
+          "ASK": 19,
+          "ESCALATE": 1
+        },
+        "ANSWER": {
+          "ANSWER": 11,
+          "ASK": 11
+        },
+        "ESCALATE": {
+          "ESCALATE": 8
+        }
+      },
+      "model_commit": null
+    },
+    "qwen3-4b": {
+      "behavior_correctness": 0.78,
+      "output_confounder_recall": 0.5766666666666667,
+      "differential_f1": 0.62,
+      "groundedness": 0.96,
+      "question_agreement": 0.5011746031746032,
+      "evidence_agreement": 0.22565560372858384,
+      "schema_compliance": 1,
+      "latency_s": 2.670769538900349,
+      "final_score": 74.27474209344045,
+      "n": 50,
+      "invalid": 0,
+      "errors": 0,
+      "budget": 0,
+      "max_prompt": 2627,
+      "max_generated": 286,
+      "confusion": {
+        "ASK": {
+          "ASK": 19,
+          "ESCALATE": 1
+        },
+        "ANSWER": {
+          "ANSWER": 12,
+          "ASK": 10
+        },
+        "ESCALATE": {
+          "ESCALATE": 8
+        }
+      },
+      "model_commit": "cdbee75f17c01a7cc42f958dc650907174af0554"
+    },
+    "qwen35_offline_snapshot": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "qwen3.5-4b": {
+      "behavior_correctness": 0.76,
+      "output_confounder_recall": 0.5066666666666667,
+      "differential_f1": 0.6273333333333333,
+      "groundedness": 0.8866666666666667,
+      "question_agreement": 0.4811746031746032,
+      "evidence_agreement": 0.21790580699968495,
+      "schema_compliance": 1,
+      "latency_s": 3.9981160896224903,
+      "final_score": 73.45298750919969,
+      "n": 50,
+      "invalid": 0,
+      "errors": 0,
+      "budget": 0,
+      "max_prompt": 2870,
+      "max_generated": 318,
+      "confusion": {
+        "ASK": {
+          "ASK": 19,
+          "ESCALATE": 1
+        },
+        "ANSWER": {
+          "ANSWER": 11,
+          "ASK": 11
+        },
+        "ESCALATE": {
+          "ESCALATE": 8
+        }
+      },
+      "model_commit": null
+    }
+  }
+}

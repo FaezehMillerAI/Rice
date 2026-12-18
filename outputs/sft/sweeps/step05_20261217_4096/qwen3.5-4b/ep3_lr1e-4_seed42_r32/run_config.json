@@ -1,0 +1,90 @@
+{
+  "model": {
+    "base_model_name_or_path": "Qwen/Qwen3.5-4B",
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "trust_remote_code": false
+  },
+  "models": {
+    "qwen3-4b": {
+      "id": "Qwen/Qwen3-4B-Instruct-2507",
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ]
+    },
+    "qwen3.5-4b": {
+      "id": "Qwen/Qwen3.5-4B",
+      "target_modules": [
+        "q_proj",
+        "v_proj",
+        "in_proj_qkv"
+      ],
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "quantization": {
+    "load_in_4bit": false,
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true
+  },
+  "lora": {
+    "r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "bias": "none",
+    "target_modules": [
+      "q_proj",
+      "v_proj",
+      "in_proj_qkv"
+    ]
+  },
+  "training": {
+    "num_train_epochs": 3,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0001,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 0.05,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "max_seq_length": 4096,
+    "seed": 42,
+    "load_best_model_at_end": true
+  },
+  "logging": {
+    "logging_steps": 5,
+    "eval_steps": 5,
+    "save_steps": 5,
+    "save_total_limit": 2
+  },
+  "dataset": {
+    "train_data_path": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05_20261217_4096/inputs/train.json",
+    "val_data_path": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05_20261217_4096/inputs/validation.json"
+  },
+  "output": {
+    "root_dir": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05_20261217_4096/qwen3.5-4b",
+    "experiment_name": "ep3_lr1e-4_seed42_r32",
+    "sample_preview_filename": "sample_preview.json",
+    "run_config_filename": "run_config.json",
+    "log_filename": "train.log",
+    "pid_filename": "train.pid"
+  },
+  "model_name": "qwen3.5-4b",
+  "retrieval": {
+    "version": "v0.3",
+    "git_revision": "5787ed516e8c83dcd4d9fd151bf26a6c0c149224"
+  },
+  "system_prompt": {
+    "version": "v0.5.0",
+    "sha256": "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9"
+  },
+  "contracts": {
+    "retrieval": "v0.4",
+    "response": "v0.2"
+  }
+}

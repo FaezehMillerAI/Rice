@@ -1,0 +1,29 @@
+version: 1
+name: step05b_20261217
+base_config: outputs/eval/step05b_20261217/base.yaml
+
+models:
+  - qwen3-4b
+  - qwen3.5-4b
+
+grid:
+  learning_rate: [2.0e-5, 5.0e-5]
+  num_train_epochs: [3]
+  seed: [42]
+  lora_rank: [16]
+
+lora:
+  # Alpha is fixed at 2 x rank and is not an independent sweep dimension.
+  alpha_to_rank_ratio: 2
+
+output:
+  root_dir: outputs/sft/sweeps
+  directory_template: >-
+    {name}/{model}/ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}
+  completion_marker: COMPLETED.json
+  manifest_filename: manifest.jsonl
+  trial_log_filename: train.log
+
+execution:
+  continue_on_error: true
+  lock_file: outputs/sft/.training_queue.lock

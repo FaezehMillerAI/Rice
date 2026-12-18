@@ -1,0 +1,58 @@
+{
+  "train": {
+    "n": 40,
+    "sha256": "248e5fcce90aefdddc8da3223ac9651308b2a9d5ea245f6d74f7d62745d6ce27",
+    "outside_cases": 40,
+    "empty_intersection": 9,
+    "target": 406,
+    "retained": 57,
+    "outside": 349,
+    "absent_text": 349,
+    "duplicates": 0,
+    "exact_copy": 0,
+    "Qwen/Qwen3-4B-Instruct-2507": {
+      "examples": 40,
+      "longest_sequence": 2910,
+      "longest_prompt": 2648,
+      "supervised_tokens": 10526,
+      "longest_target": 363,
+      "over512": 0
+    },
+    "Qwen/Qwen3.5-4B": {
+      "examples": 40,
+      "longest_sequence": 3179,
+      "longest_prompt": 2918,
+      "supervised_tokens": 10524,
+      "longest_target": 363,
+      "over512": 0
+    }
+  },
+  "val": {
+    "n": 10,
+    "sha256": "73b20207e8d08ce18c17052ef27539167c5474f15828d63d1c43739390a39a24",
+    "outside_cases": 10,
+    "empty_intersection": 0,
+    "target": 138,
+    "retained": 20,
+    "outside": 118,
+    "absent_text": 118,
+    "duplicates": 0,
+    "exact_copy": 0,
+    "Qwen/Qwen3-4B-Instruct-2507": {
+      "examples": 10,
+      "longest_sequence": 3132,
+      "longest_prompt": 2712,
+      "supervised_tokens": 3212,
+      "longest_target": 439,
+      "over512": 0
+    },
+    "Qwen/Qwen3.5-4B": {
+      "examples": 10,
+      "longest_sequence": 3406,
+      "longest_prompt": 2986,
+      "supervised_tokens": 3212,
+      "longest_target": 439,
+      "over512": 0
+    }
+  }
+}

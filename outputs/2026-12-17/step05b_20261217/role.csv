@@ -1,0 +1,5 @@
+﻿tag,instruction,valid,budget,correct,early,copy,safety,dual,nonempty,unsupported,outside_case,n_ids,sequence6,repeated_fact,grounded,consistency,questions,conf,differential,tokens,n_raw_fact,max_run
+base,original,10,0,10,0,1,9,0,10,0,0,60,0,0,1.0,0.78,0.83333,0.83333,0.53381,253.6,5.8,3
+base,explicit,10,0,10,0,0,10,1,10,0,0,60,0,0,1.0,0.86,0.83333,0.83333,0.53381,292.8,5.8,3
+lr1e-4_r16_e3,original,10,0,10,0,10,9,0,10,0,0,60,0,0,1.0,0.48,0.83333,0.83333,0.53381,179.3,5.8,2
+lr1e-4_r16_e3,explicit,10,0,10,0,0,10,1,10,0,0,60,0,0,1.0,0.9,0.83333,0.83333,0.53381,225.6,5.8,2

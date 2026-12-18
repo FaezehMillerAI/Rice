@@ -1,0 +1,14 @@
+{
+  "sweep": "step05_20261217_4096",
+  "fingerprint": "dcf9562d8f6058fee0f146c0060c4a0e7a288209bd53414f8622d9766d8e097d",
+  "completed_at": "2026-12-17T12:14:26.509187+00:00",
+  "trial": {
+    "model": "qwen3.5-4b",
+    "learning_rate": 0.001,
+    "num_train_epochs": 3,
+    "seed": 42,
+    "lora_rank": 32,
+    "lora_alpha": 64,
+    "output_dir": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05_20261217_4096/qwen3.5-4b/ep3_lr1e-3_seed42_r32"
+  }
+}

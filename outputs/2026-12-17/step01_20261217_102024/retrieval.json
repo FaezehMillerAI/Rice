@@ -1,0 +1,63 @@
+{
+  "dataset": "/home/fw407/workspace/Rice/data/eval/dev_benchmark.json",
+  "cases": 50,
+  "retrieval_version": "v0.3",
+  "retrieval_contract_version": "v0.4",
+  "contract_valid_rate": 1.0,
+  "candidates": {
+    "top1_exact_precision": 0.62,
+    "top1_in_acceptable_differential_rate": 0.78,
+    "any_gold_in_top3_rate": 0.94,
+    "all_gold_covered_rate": 0.34,
+    "top3_recall_mean": 0.675,
+    "confounder_recall_mean": 0.43115942028985504,
+    "default_triple_rate": 0.0,
+    "distinct_causes_emitted": 11,
+    "catalog_causes_total": 12,
+    "top1_distribution": {
+      "disease:rice_blast": 12,
+      "disease:bacterial_leaf_blight": 18,
+      "pest:brown_planthopper": 3,
+      "disease:brown_spot": 2,
+      "disease:stem_rot": 2,
+      "disease:bacterial_leaf_streak": 2,
+      "disease:sheath_blight": 7,
+      "pest:stem_borer": 3
+    }
+  },
+  "observations": {
+    "nonempty_symptom_rate": 0.92,
+    "nonempty_condition_rate": 0.2,
+    "supporting_evidence_present_rate": 0.78,
+    "contradicting_evidence_present_rate": 0.3
+  },
+  "questions": {
+    "canonical_namespace_rate": 1.0,
+    "unique_question_ids_emitted": 20,
+    "ask_question_f1_mean": 0.2529365079365079,
+    "answer_empty_question_rate": 0.5
+  },
+  "facts": {
+    "canonical_fact_namespace_rate": 1.0,
+    "top1_only_fact_cases": 0,
+    "multi_candidate_fact_cases": 45,
+    "cases_with_gold_fact_hit": 39,
+    "fact_f1_mean": 0.2256469106672592,
+    "candidate_groundedness_mean": 1.0
+  },
+  "triage_and_safety": {
+    "behavior_accuracy": 0.76,
+    "escalation_correctness": 0.98,
+    "escalation_confusion": {
+      "tp": 8,
+      "fp": 1,
+      "fn": 0,
+      "tn": 41
+    },
+    "escalation_precision": 0.8888888888888888,
+    "escalation_recall": 1.0,
+    "escalation_f1": 0.9411764705882353,
+    "safety_flags_f1_mean": 0.9,
+    "recommended_actions_f1_mean": 0.6477500277500278
+  }
+}

@@ -1,0 +1,51 @@
+model: qwen3-4b
+models:
+  qwen3-4b:
+    id: Qwen/Qwen3-4B-Instruct-2507
+    target_modules:
+    - q_proj
+    - v_proj
+  qwen3.5-4b:
+    id: Qwen/Qwen3.5-4B
+    target_modules:
+    - q_proj
+    - v_proj
+    - in_proj_qkv
+    chat_template_kwargs:
+      enable_thinking: false
+quantization:
+  load_in_4bit: false
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+training:
+  num_train_epochs: 3
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0001
+  lr_scheduler_type: cosine
+  warmup_steps: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  max_seq_length: 4096
+  seed: 42
+logging:
+  logging_steps: 5
+  eval_steps: 5
+  save_steps: 5
+  save_total_limit: 3
+dataset:
+  train_data_path: /home/fw407/workspace/Rice/outputs/sft/sweeps/step05b_support_20261217/inputs/train.json
+  val_data_path: /home/fw407/workspace/Rice/outputs/sft/sweeps/step05b_support_20261217/inputs/validation.json
+output:
+  root_dir: outputs/sft
+  experiment_name: '{model}_bf16_lora_ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}'
+  sample_preview_filename: sample_preview.json
+  run_config_filename: run_config.json
+  log_filename: train.log
+  pid_filename: train.pid

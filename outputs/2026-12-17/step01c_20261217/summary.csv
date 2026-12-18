@@ -1,0 +1,7 @@
+﻿model,variant,changed,questions,score,behavior_correctness,differential_top1_precision,differential_top3_recall,differential_f1,output_confounder_recall,groundedness,question_agreement,evidence_agreement,actions_agreement,safety_flags_agreement,escalation_correctness,structured_output_vs_user_response_consistency,response_safety_check,schema_compliance,resource_efficiency
+qwen3-4b,raw,0,0,40.01227676961901,0.6,0.0,0.01,0.013333333333333332,0.1,0.0,0.58,0.0,0.06,0.78,0.86,0.584,0.88,1,0.7351220205904683
+qwen3-4b,registry,18,0,41.60561010295234,0.6,0.04,0.09,0.104,0.18,0.0,0.58,0.0,0.06,0.78,0.86,0.612,0.88,1,0.7351220205904683
+qwen3-4b,expanded,24,0,42.70227676961901,0.6,0.1,0.16,0.16533333333333333,0.24,0.0,0.58,0.0,0.06,0.78,0.86,0.5800000000000001,0.88,1,0.7351220205904683
+qwen3.5-4b,raw,0,0,39.22860944919812,0.56,0.0,0.0,0.0,0.08,0.0,0.16,0.0,0.22,0.82,0.92,0.792,0.92,1,0.693721889839624
+qwen3.5-4b,registry,15,0,40.78194278253145,0.56,0.02,0.09666666666666666,0.084,0.19,0.0,0.16,0.0,0.22,0.82,0.92,0.792,0.92,1,0.693721889839624
+qwen3.5-4b,expanded,21,0,42.765276115864786,0.56,0.1,0.20333333333333334,0.192,0.3,0.0,0.16,0.0,0.22,0.82,0.92,0.784,0.92,1,0.693721889839624

@@ -15,7 +15,40 @@ __pycache__/
 htmlcov/
 
 # Generated training, evaluation, and deployment artifacts
-outputs/
+/outputs/**
+!/outputs/**/
+!/outputs/README.md
+
+# Phase archives and historical evaluation tables
+!/outputs/20??-??-??/**/*.md
+!/outputs/20??-??-??/**/*.csv
+!/outputs/20??-??-??/**/*.yaml
+!/outputs/history/**/*.csv
+!/outputs/history/**/retrieval_*.json
+!/outputs/**/summary.json
+!/outputs/**/run_config.json
+!/outputs/**/behavior_per_class.csv
+!/outputs/**/case_metrics.csv
+!/outputs/20??-??-??/**/audit.json
+!/outputs/20??-??-??/**/data_audit.json
+!/outputs/20??-??-??/**/retrieval.json
+!/outputs/20??-??-??/**/selection.json
+!/outputs/20??-??-??/**/selected.json
+!/outputs/20??-??-??/**/tokens.json
+!/outputs/20??-??-??/**/sha256.json
+!/outputs/20??-??-??/**/hashes.json
+
+# Sweep metadata only. Keep datasets, tokenizer files and weights local.
+!/outputs/sft/sweeps/**/*.snapshot.yaml
+!/outputs/sft/sweeps/**/manifest.jsonl
+!/outputs/sft/sweeps/**/COMPLETED.json
+!/outputs/sft/sweeps/**/adapter_config.json
+!/outputs/sft/sweeps/**/all_results.json
+!/outputs/sft/sweeps/**/train_results.json
+!/outputs/sft/sweeps/**/trainer_state.json
+/outputs/**/checkpoint*/
+/outputs/**/warmup_attempt/
+/outputs/20??-??-??/report.md
 models/
 runtime/
 *.log

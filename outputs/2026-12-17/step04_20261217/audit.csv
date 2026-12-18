@@ -1,0 +1,11 @@
+﻿model,group,n,errors,invalid,budget,max_input,max_generated,unchanged_prompt_output_disagreements
+qwen3-4b,Q3,50,0,0,0,2627,286,0
+qwen3-4b,T2Q3,50,0,0,0,2602,297,0
+qwen3-4b,Q0,50,0,0,0,2439,286,0
+qwen3-4b,swap,50,0,0,0,2627,286,0
+qwen3-4b,T2Q0,50,0,0,0,2412,297,0
+qwen3.5-4b,Q3,50,0,0,0,2870,318,0
+qwen3.5-4b,T2Q3,50,0,0,0,2842,296,0
+qwen3.5-4b,Q0,50,0,0,0,2688,320,0
+qwen3.5-4b,swap,50,0,0,0,2870,314,0
+qwen3.5-4b,T2Q0,50,0,0,0,2658,320,0

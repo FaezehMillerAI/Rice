@@ -1,0 +1,5 @@
+﻿tag,arm,valid,budget,correct,early,copy,safety,dual,nonempty,unsupported,outside_case,n_ids,sequence6,repeated_fact,grounded,consistency,questions,conf,differential,tokens,n_raw_fact,max_run,answer,esc,fp,changed
+base,original,50,0,39,0,4,43,1,50,0,0,291,0,0,0.96,0.79467,0.50117,0.57667,0.62,221.24,5.82,4,12,8,1,
+base,explicit,50,0,39,0,0,50,8,50,0,0,292,0,0,0.96,0.876,0.50117,0.57667,0.62,253.84,5.84,4,12,8,1,
+lr1e-4_r16_e3,original,50,0,39,0,48,42,0,50,0,0,279,0,0,0.95,0.648,0.50117,0.54667,0.614,146.88,5.58,3,12,8,1,
+lr1e-4_r16_e3,explicit,50,0,39,0,0,50,8,49,0,0,276,0,0,0.95,0.924,0.50117,0.54667,0.614,192.98,5.52,3,12,8,1,

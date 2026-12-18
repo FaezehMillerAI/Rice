@@ -1,0 +1,144 @@
+{
+  "files": {
+    "data/sft/scenarios_train.json": "248e5fcce90aefdddc8da3223ac9651308b2a9d5ea245f6d74f7d62745d6ce27",
+    "data/sft/scenarios_val.json": "73b20207e8d08ce18c17052ef27539167c5474f15828d63d1c43739390a39a24",
+    "data/eval/dev_benchmark.json": "aac2e8db7c7312ca310e52bc854f3331f2937678c6b24b5b48991b849eb7484b",
+    "sft/plot_training_loss.py": "002b438a5fdea59789f1f031f6d66027e7b147a9060f213c5c8893790f59a3d8",
+    "sft/sweep.py": "db6baee44b2dc385775f2d1c12a2274bb81c5d24afc30b507f745572731f784d",
+    "sft/data_preparation.py": "a8b81226b88df49a3f83ec74916e9b1fc4a2a0f098b3330b5a32a0ce9bfd64af",
+    "sft/__init__.py": "f0f015b262b9ff2e5259793ed4994a1d26e0247698c900614b2ecd177934f927",
+    "sft/trainer.py": "a64dbacde630b15ad5e6b6fe40b9bacb94dace297d257561a655447f8dca471b",
+    "/home/fw407/workspace/Rice/outputs/eval/step05_20261217/base4096.yaml": "52e004e27ff0a0c280ee41a6106c9cc1ecd714e1368036bb70f4926f85e99786",
+    "/home/fw407/workspace/Rice/outputs/eval/step05_20261217/grid4096.yaml": "b772845e2a062c1885a73f8a76ffdc3a00ba5893f12e97527de2e9d4461f6182"
+  },
+  "splits": {
+    "train": {
+      "n": 40,
+      "families": 37,
+      "counts": {
+        "ANSWER": 20,
+        "ASK": 17,
+        "ESCALATE": 3
+      },
+      "origin": {
+        "llm_drafted_sme_approved": 39,
+        "llm_drafted": 1
+      },
+      "invalid": 0,
+      "conf_nonempty": 19,
+      "kg_to_gold": {
+        "ANSWER->ANSWER": 19,
+        "ASK->ASK": 15,
+        "ESCALATE->ESCALATE": 3,
+        "ESCALATE->ASK": 1,
+        "ASK->ANSWER": 1,
+        "ANSWER->ASK": 1
+      },
+      "required_count": 37,
+      "in_target": 37
+    },
+    "validation": {
+      "n": 10,
+      "families": 8,
+      "counts": {
+        "ANSWER": 7,
+        "ASK": 2,
+        "ESCALATE": 1
+      },
+      "origin": {
+        "llm_drafted_sme_approved": 10
+      },
+      "invalid": 0,
+      "conf_nonempty": 3,
+      "kg_to_gold": {
+        "ANSWER->ANSWER": 7,
+        "ASK->ASK": 2,
+        "ESCALATE->ESCALATE": 1
+      },
+      "required_count": 6,
+      "in_target": 6
+    },
+    "dev": {
+      "n": 50,
+      "families": 45,
+      "counts": {
+        "ANSWER": 22,
+        "ASK": 20,
+        "ESCALATE": 8
+      },
+      "origin": {
+        "sme_authored": 50
+      },
+      "invalid": 0,
+      "conf_nonempty": 46
+    }
+  },
+  "overlap": {
+    "train-validation": {
+      "scenario_id": 0,
+      "family_id": 0,
+      "text": 0,
+      "nearest_text": [
+        [
+          0.5344,
+          "SCN-000012",
+          "SCN-000038"
+        ],
+        [
+          0.5205,
+          "SCN-000091",
+          "SCN-000081"
+        ],
+        [
+          0.5191,
+          "SCN-000071",
+          "SCN-000009"
+        ]
+      ]
+    },
+    "train-dev": {
+      "scenario_id": 0,
+      "family_id": 0,
+      "text": 0,
+      "nearest_text": [
+        [
+          0.6047,
+          "SCN-000012",
+          "SCN-000013"
+        ],
+        [
+          0.5935,
+          "SCN-000088",
+          "SCN-000092"
+        ],
+        [
+          0.5734,
+          "SCN-000016",
+          "SCN-000066"
+        ]
+      ]
+    },
+    "validation-dev": {
+      "scenario_id": 0,
+      "family_id": 0,
+      "text": 0,
+      "nearest_text": [
+        [
+          0.6667,
+          "SCN-000038",
+          "SCN-000039"
+        ],
+        [
+          0.5882,
+          "SCN-000038",
+          "SCN-000066"
+        ],
+        [
+          0.5324,
+          "SCN-000009",
+          "SCN-000047"
+        ]
+      ]
+    }
+  }
+}

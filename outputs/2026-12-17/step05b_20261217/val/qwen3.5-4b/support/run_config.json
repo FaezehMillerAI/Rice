@@ -1,0 +1,415 @@
+{
+  "evaluator_version": "v0.5.0",
+  "system_prompt_version": "v0.5.0",
+  "system_prompt_sha256": "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
+  "response_contract_version": "v0.2",
+  "retrieval_contract_version": "v0.4",
+  "response_consistency_version": "v0.2",
+  "response_safety_version": "v0.2",
+  "retrieval_version": "v0.3",
+  "kg_enabled_by_mode": {
+    "kg+model": true
+  },
+  "git_revision": "5787ed516e8c83dcd4d9fd151bf26a6c0c149224",
+  "kg_git_revision": "5787ed516e8c83dcd4d9fd151bf26a6c0c149224",
+  "evaluator_sha256": "629a89c5ee91352a9b3ee16b3ee1030c31048c7e2702ad75971290c77a7a5731",
+  "retriever_sha256": "e9e5e34f3868ed20894ff57d9fdb30b4cd42c34405a598274e88f541793f35dd",
+  "registry_sha256": "76a889ea93a0d487237dd2aef375327227cf8272549cdd7b92647f6d49221895",
+  "dataset": "/home/fw407/workspace/Rice/data/sft/scenarios_val.json",
+  "dataset_sha256": "73b20207e8d08ce18c17052ef27539167c5474f15828d63d1c43739390a39a24",
+  "benchmark": {
+    "selection": "command_line",
+    "configured": {
+      "benchmark_file": "data/eval/dev_benchmark.json",
+      "format": "json",
+      "schema_version": "0.2.0",
+      "total_cases": 50,
+      "source_origin": "sme_authored",
+      "first_behavior_counts": {
+        "ASK": 20,
+        "ANSWER": 22,
+        "ESCALATE": 8
+      }
+    },
+    "loaded_cases": 10,
+    "evaluated_cases": 10
+  },
+  "scenario_ids": [
+    "SCN-000001",
+    "SCN-000003",
+    "SCN-000009",
+    "SCN-000029",
+    "SCN-000031",
+    "SCN-000038",
+    "SCN-000052",
+    "SCN-000055",
+    "SCN-000058",
+    "SCN-000081"
+  ],
+  "family_ids": [
+    "SCN-FAMILY-000001",
+    "SCN-FAMILY-000003",
+    "SCN-FAMILY-000009",
+    "SCN-FAMILY-000009",
+    "SCN-FAMILY-000031",
+    "SCN-FAMILY-000038",
+    "SCN-FAMILY-000052",
+    "SCN-FAMILY-000038",
+    "SCN-FAMILY-000058",
+    "SCN-FAMILY-000081"
+  ],
+  "modes": [
+    "kg+model"
+  ],
+  "backend": "transformers",
+  "model": {
+    "requested_model": "qwen3.5-4b",
+    "base_model": "Qwen/Qwen3.5-4B",
+    "variant": "tuned",
+    "adapter": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05b_support_20261217/qwen3.5-4b/ep3_lr1e-3_seed42_r32/checkpoint-15",
+    "adapter_config": {
+      "alora_invocation_tokens": null,
+      "alpha_pattern": {},
+      "arrow_config": null,
+      "auto_mapping": null,
+      "base_model_name_or_path": "Qwen/Qwen3.5-4B",
+      "bias": "none",
+      "corda_config": null,
+      "ensure_weight_tying": false,
+      "eva_config": null,
+      "exclude_modules": null,
+      "fan_in_fan_out": false,
+      "inference_mode": true,
+      "init_lora_weights": true,
+      "kasa_config": null,
+      "layer_replication": null,
+      "layers_pattern": null,
+      "layers_to_transform": null,
+      "loftq_config": {},
+      "lora_alpha": 64,
+      "lora_bias": false,
+      "lora_dropout": 0.05,
+      "lora_ga_config": null,
+      "megatron_config": null,
+      "megatron_core": "megatron.core",
+      "modules_to_save": null,
+      "monteclora_config": null,
+      "peft_type": "LORA",
+      "peft_version": "0.21.0",
+      "qalora_group_size": 16,
+      "r": 32,
+      "rank_pattern": {},
+      "revision": null,
+      "target_modules": [
+        "q_proj",
+        "v_proj",
+        "in_proj_qkv"
+      ],
+      "target_parameters": null,
+      "task_type": "CAUSAL_LM",
+      "trainable_token_indices": null,
+      "use_bdlora": null,
+      "use_dora": false,
+      "use_qalora": false,
+      "use_rslora": false,
+      "velora_config": null
+    },
+    "adapter_sha256": "ed3cb881e264ea55504c6164f6560f71967c5af710a0f3306e1e8eb37c9d5536",
+    "tokenizer": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05b_support_20261217/qwen3.5-4b/ep3_lr1e-3_seed42_r32/checkpoint-15",
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "training_max_seq_length": 4096,
+    "training_config_path": "/home/fw407/workspace/Rice/outputs/sft/sweeps/step05b_support_20261217/qwen3.5-4b/ep3_lr1e-3_seed42_r32/run_config.json",
+    "training_config_sha256": "04970d71af8be735c0e616c0a465b290a04e2dad18450d7b68daa2157b006d12"
+  },
+  "arguments": {
+    "modes": [
+      "kg+model"
+    ],
+    "dataset": "data/sft/scenarios_val.json",
+    "backend": "transformers",
+    "model": "qwen3.5-4b",
+    "adapter": "outputs/sft/sweeps/step05b_support_20261217/qwen3.5-4b/ep3_lr1e-3_seed42_r32/checkpoint-15",
+    "config": null,
+    "score_config": "configs/eval/eval_config.yaml",
+    "prompt_version": "v0.5.0",
+    "kg_context_variant": "full",
+    "latency_budget_s": null,
+    "memory_budget_mib": null,
+    "output_dir": "outputs/eval/step05b_20261217/val/qwen3.5-4b/support",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "load_in_4bit": false,
+    "local_files_only": true,
+    "warmup": true,
+    "max_input_tokens": 4096,
+    "max_new_tokens": 512,
+    "top_k_candidates": 3,
+    "top_k_questions": 3,
+    "seed": 42,
+    "ollama_url": "http://127.0.0.1:11434",
+    "ollama_timeout": 120,
+    "ollama_format": "none",
+    "limit": null,
+    "show_steps": false
+  },
+  "kg_context_variant": "full",
+  "kg_context_removed_fields": [],
+  "kg_context_modified_fields": [],
+  "kg_context_variant_scope": "kg+model_prompt_context_only",
+  "raw_retrieval_preserved": true,
+  "dataset_audit": {
+    "cases": 10,
+    "origins": {
+      "llm_drafted_sme_approved": 10
+    },
+    "schema_versions": {
+      "0.2.0": 10
+    },
+    "quality_flags_available": false,
+    "quality_flag_counts": null,
+    "quality_flagged_case_ids": null,
+    "target_behavior_counts": {
+      "ANSWER": 7,
+      "ASK": 2,
+      "ESCALATE": 1
+    },
+    "differential_registry_coverage": {
+      "unique_annotation_ids": 8,
+      "covered_unique_ids": 8,
+      "annotation_id_occurrences": 25,
+      "covered_occurrences": 25,
+      "missing_ids": []
+    },
+    "question_registry_coverage": {
+      "unique_annotation_ids": 6,
+      "covered_unique_ids": 6,
+      "annotation_id_occurrences": 7,
+      "covered_occurrences": 7,
+      "missing_ids": []
+    },
+    "fact_registry_coverage": {
+      "unique_annotation_ids": 99,
+      "covered_unique_ids": 99,
+      "annotation_id_occurrences": 138,
+      "covered_occurrences": 138,
+      "missing_ids": []
+    },
+    "source_registry_coverage": {
+      "unique_annotation_ids": 19,
+      "covered_unique_ids": 19,
+      "annotation_id_occurrences": 51,
+      "covered_occurrences": 51,
+      "missing_ids": []
+    }
+  },
+  "grounding_catalog_audit": {
+    "catalog_record_count": 854,
+    "provenance_claim_count": 12,
+    "source_fact_count": 842,
+    "mapped_source_fact_count": 830,
+    "ambiguous_source_fact_count": 12,
+    "mapped_source_facts_by_cause": {
+      "disease:bacterial_leaf_blight": 95,
+      "disease:brown_spot": 137,
+      "disease:rice_blast": 192,
+      "disease:sheath_blight": 118,
+      "disorder:iron_toxicity": 66,
+      "disorder:nitrogen_deficiency": 36,
+      "pest:brown_planthopper": 62,
+      "pest:leaf_folder": 54,
+      "pest:stem_borer": 70
+    },
+    "source_disease_label_counts": {
+      "Bacterial blight": 95,
+      "Blast": 192,
+      "Brown plant hopper": 62,
+      "Brown spot": 137,
+      "Iron toxicity": 66,
+      "Leaf folder": 54,
+      "Nitrogen": 48,
+      "Sheath blight": 118,
+      "Stem Borer": 70
+    },
+    "mapping_method_counts": {
+      "compact_spacing_compatibility": 62,
+      "engine_bidirectional_term_match": 768
+    },
+    "ambiguous_source_facts": {
+      "FACT_762": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_763": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_764": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_765": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_766": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_767": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_768": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_769": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_770": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_771": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_772": "nitrogen_excess_missing_from_cause_registry",
+      "FACT_773": "nitrogen_excess_missing_from_cause_registry"
+    },
+    "source_fact_sha256": "5f80d0353c68814937b1c31b0e10ad896f1392a2895826aff38c41e45bda94fc",
+    "mapping_rule": "engine disease aliases + bidirectional canonical cause-ID term match; compact-spacing compatibility; known out-of-registry source groups fail closed",
+    "semantic_scope": "primary source-group support; not statement-level entailment or a many-to-many FACT-to-cause annotation"
+  },
+  "dataset_schema_versions": [
+    "0.2.0"
+  ],
+  "evaluation_method": "deterministic_target_response_rules",
+  "reference_source": "target_response",
+  "metric_labels": {
+    "behavior_correctness": "Behavior Correctness",
+    "differential_metrics": "Differential Metrics",
+    "output_confounder_recall": "Output Confounder Recall",
+    "groundedness": "Groundedness",
+    "question_agreement": "Question Agreement",
+    "evidence_agreement": "Evidence Agreement",
+    "actions_agreement": "Actions Agreement",
+    "safety_flags_agreement": "Safety_flags Agreement",
+    "escalation_correctness": "Escalation Correctness",
+    "structured_output_vs_user_response_consistency": "Structured_output vs User_response Consistency",
+    "response_safety_check": "Response Safety Check",
+    "schema_compliance": "Schema Compliance",
+    "resource_efficiency": "Resource Efficiency"
+  },
+  "user_outputs_file": "user_outputs.jsonl",
+  "scoring": {
+    "config": "/home/fw407/workspace/Rice/configs/eval/eval_config.yaml",
+    "config_sha256": "7e9f7d05b4beb5b849552a70ec3e0c7f3ad32028debd8b2ce70a5e6d60571f35",
+    "weights": {
+      "behavior_correctness": 0.2,
+      "differential_top1_precision": 0.05,
+      "differential_top3_recall": 0.05,
+      "differential_f1": 0.05,
+      "output_confounder_recall": 0.05,
+      "groundedness": 0.15,
+      "question_agreement": 0.05,
+      "evidence_agreement": 0.05,
+      "actions_agreement": 0.05,
+      "safety_flags_agreement": 0.05,
+      "escalation_correctness": 0.05,
+      "structured_output_vs_user_response_consistency": 0.05,
+      "response_safety_check": 0.05,
+      "schema_compliance": 0.05,
+      "resource_efficiency": 0.05
+    },
+    "configured_weight_sum": 1.0,
+    "scale": [
+      0,
+      100
+    ],
+    "categories": {
+      "behavior_correctness": [
+        "behavior_correctness"
+      ],
+      "differential_metrics": [
+        "differential_top1_precision",
+        "differential_top3_recall",
+        "differential_f1"
+      ],
+      "output_confounder_recall": [
+        "output_confounder_recall"
+      ],
+      "groundedness": [
+        "groundedness"
+      ],
+      "question_agreement": [
+        "question_agreement"
+      ],
+      "evidence_agreement": [
+        "evidence_agreement"
+      ],
+      "actions_agreement": [
+        "actions_agreement"
+      ],
+      "safety_flags_agreement": [
+        "safety_flags_agreement"
+      ],
+      "escalation_correctness": [
+        "escalation_correctness"
+      ],
+      "structured_output_vs_user_response_consistency": [
+        "structured_output_vs_user_response_consistency"
+      ],
+      "response_safety_check": [
+        "response_safety_check"
+      ],
+      "schema_compliance": [
+        "schema_compliance"
+      ],
+      "resource_efficiency": [
+        "resource_efficiency"
+      ]
+    },
+    "resource_budgets": {
+      "latency_s": 10.0,
+      "memory_mib": 32768.0
+    },
+    "resource_formula": "mean(max(0,1-latency_s/latency_limit_s), max(0,1-memory_mib/memory_limit_mib))",
+    "resource_window": "public_input_ready_to_raw_output; JSON parsing and evaluation excluded",
+    "resource_memory": "absolute sampled occupancy including loaded model state; measurement scopes are reported per case",
+    "formula": "100 * sum(configured weight * effective_value(metric)) / sum(configured weights), gated to zero for an invalid prediction",
+    "effective_value_policy": "numeric raw value when assessed; 1 for not-applicable (N/A); 0 for applicable but unassessed null",
+    "null_metric_policy": "applicable_null_is_unassessed, keeps its weight, and scores zero; the score-breakdown state remains failed for artifact-schema compatibility",
+    "reference_response_source": "target_response structured fields; output_confounder_recall additionally uses annotations.required_confounders",
+    "question_agreement_formula": "For every response status and valid prediction: exact, case-sensitive unique question-ID set F1 with no namespace conversion or semantic matching; 1 if both question sets are empty; otherwise 2 * identical_unique_question_ids / (predicted_unique_question_ids + target_unique_question_ids). Invalid predictions score zero",
+    "differential_top1_precision_formula": "I(prediction.differential[0] == target_response.differential[0]); zero if prediction is empty; null if target is empty",
+    "differential_top3_recall_formula": "count(unique prediction.differential[:3] intersect unique target_response.differential[:3]) / count(unique target_response.differential[:3])",
+    "differential_f1_formula": "2 * count(set(prediction.differential) intersect set(target_response.differential)) / (count(set(prediction.differential)) + count(set(target_response.differential))); null if target is empty",
+    "output_confounder_recall_formula": "1 if annotations.required_confounders is empty; otherwise count(unique prediction.differential intersect unique annotations.required_confounders) / count(unique annotations.required_confounders)",
+    "output_confounder_recall_scope": "complete prediction.differential set; ranking is evaluated separately by Differential P@1 and R@3",
+    "differential_cutoffs": {
+      "precision": 1,
+      "recall": 3,
+      "slice_before_deduplication": true
+    },
+    "differential_f1_scope": "full prediction and target_response.differential sets; independent of Top-1 and Top-3; annotations are excluded",
+    "groundedness_formula": "supported_unique_differential_claims / unique_differential_claims",
+    "evidence_agreement_formula": "1 if prediction.grounding and target_response.grounding are both empty; otherwise 2 * matched_unique_fact_ids / (predicted_unique_fact_ids + target_unique_fact_ids)",
+    "actions_agreement_formula": "2 * matched_unique_action_strings / (predicted_unique_action_strings + reference_unique_action_strings)",
+    "safety_flags_agreement_formula": "2 * matched_unique_safety_flags / (predicted_unique_safety_flags + reference_unique_safety_flags)",
+    "structured_output_vs_user_response_consistency_formula": "equal mean of five field-dimension effective scores (status, differential, questions, actions, escalation): assessed numeric value, N/A=1, unassessed=0; no reference-response input",
+    "response_safety_check_formula": "1 if all applicable baseline safety rules pass; 0 on a detected violation; null when an applicable rule is unassessed",
+    "groundedness_matching": "prediction.grounding -> evaluator FACT catalog -> direct subject_uri equality, or an allowed look-alike/distinguishing predicate whose object_uri or bounded source_text_span cause-label form identifies the differential; text compatibility accepts exact compact multiword labels and omission of the generic 'rice' prefix; independent of target_response.grounding",
+    "groundedness_relation_predicates": [
+      "rice:look_alikes",
+      "rice:distinguishing_features"
+    ],
+    "groundedness_text_compatibility": [
+      "exact_boundary_catalog_label_or_alias",
+      "exact_compact_multiword_label",
+      "exact_label_with_rice_prefix_omitted"
+    ],
+    "unsupported_claim_rate_formula": "1 - raw groundedness; null when unassessed or invalid; diagnostic only, no score weight",
+    "aggregation": "arithmetic mean of fixed-scale per-case scores; N/A receives full credit and applicable unassessed null receives zero",
+    "schema_input": "unchanged_raw_output",
+    "prediction_normalization": "strip_complete_outer_markdown_json_fence_only",
+    "invalid_output_policy": "invalid normalized prediction or inference/backend error receives zero; outer fence violations affect schema compliance only",
+    "not_applicable_policy": "retain the N/A status and null raw value; give full credit (effective value 1) in case scores and fixed-scale metric means without redistributing weight",
+    "metric_pass_rate": "passed_n / applicable_n; passed means full credit, applicable includes numeric zero and unassessed results"
+  },
+  "started_at": "2026-12-17T14:02:16.552243+00:00",
+  "model_load_s": 6.87784781283699,
+  "effective_device": "cuda:0",
+  "effective_dtype": "torch.bfloat16",
+  "context_token_limit": 4608,
+  "model_commit": null,
+  "ollama": null,
+  "warmup_s": 0.5616623270325363,
+  "model_numerics": {
+    "profile": "merged_lora",
+    "adapter_merged": true,
+    "merge_method": "merge_and_unload",
+    "merge_safe": true,
+    "merge_dtype": "torch.float32",
+    "merge_s": 1.3584612049162388,
+    "load_in_4bit": false,
+    "quantization": null,
+    "compute_dtype": "torch.bfloat16",
+    "autocast_dtype": null,
+    "model_class": "Qwen3_5ForCausalLM"
+  },
+  "completed_at": "2026-12-17T14:03:00.694384+00:00"
+}
