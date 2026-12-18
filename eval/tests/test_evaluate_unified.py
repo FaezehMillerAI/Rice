@@ -162,6 +162,7 @@ class OutputContractTests(unittest.TestCase):
 class PredictionScoringTests(unittest.TestCase):
     def test_perfect_prediction(self):
         result = evaluate_prediction(response(), reference_response=reference_response(),
+                                     required_confounders=["disease:brown_spot"],
                                      retrieved_fact_ids=["FACT-001"])
         self.assertTrue(result["schema_compliance"])
         self.assertEqual(result["first_behavior"], "ASK")
@@ -169,12 +170,46 @@ class PredictionScoringTests(unittest.TestCase):
         self.assertTrue(result["escalation_correctness"])
         for metric in (
             "differential_top1_precision", "differential_top3_recall", "differential_f1",
+            "output_confounder_recall",
             "target_question_recall",
             "target_grounding_precision", "target_grounding_recall",
             "retrieved_fact_id_precision",
         ):
             with self.subTest(metric=metric):
                 self.assertEqual(result[metric], 1.0)
+
+    def test_output_confounder_recall_uses_complete_differential_set(self):
+        value = response()
+        value["differential"] = [
+            "disorder:nitrogen_deficiency",
+            "disease:rice_blast",
+            "disorder:water_stress",
+        ]
+        result = evaluate_prediction(
+            value,
+            reference_response=reference_response(),
+            required_confounders=[
+                "disorder:nitrogen_deficiency",
+                "disorder:water_stress",
+                "disease:brown_spot",
+            ],
+        )
+        self.assertAlmostEqual(result["output_confounder_recall"], 2 / 3)
+        self.assertEqual(
+            result["output_confounder_evaluation"]["hit_ids"],
+            ["disorder:nitrogen_deficiency", "disorder:water_stress"],
+        )
+
+    def test_empty_required_confounders_receive_full_credit(self):
+        value = response()
+        value["differential"] = []
+        result = evaluate_prediction(
+            value,
+            reference_response=reference_response(),
+            required_confounders=[],
+        )
+        self.assertEqual(result["output_confounder_recall"], 1.0)
+        self.assertEqual(result["output_confounder_evaluation"]["required_count"], 0)
 
     def test_partial_overlap_has_hand_calculable_ranked_differential_scores(self):
         value = response()
@@ -344,7 +379,7 @@ class PredictionScoringTests(unittest.TestCase):
             self.assertEqual(result[metric], 1.0, metric)
 
     def test_all_current_targets_are_perfect_structured_references(self):
-        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
+        cases = json.loads((ROOT / "data/eval/dev_benchmark.json").read_text(encoding="utf-8"))
         self.assertEqual(len(cases), 50)
         behavior_counts = {"ASK": 0, "ANSWER": 0, "ESCALATE": 0}
         for case in cases:
@@ -378,7 +413,7 @@ class PredictionScoringTests(unittest.TestCase):
         self.assertEqual(behavior_counts, {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
 
     def test_always_ask_baseline_matches_only_the_twenty_current_ask_cases(self):
-        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
+        cases = json.loads((ROOT / "data/eval/dev_benchmark.json").read_text(encoding="utf-8"))
         scored = [
             evaluate_prediction(
                 response(), reference_response=unified.response_reference(case)
@@ -600,7 +635,7 @@ class HFPrecisionTests(unittest.TestCase):
             metadata = {}
             unified.prepare_generator({}, args, metadata, directory)
             saved = json.loads((directory / "run_config.json").read_text(encoding="utf-8"))
-        self.assertEqual(args.dtype, "auto")
+        self.assertIsNone(args.dtype)
         self.assertEqual(saved["effective_dtype"], "torch.bfloat16")
         self.assertEqual(saved["effective_device"], "cuda:0")
 
@@ -909,6 +944,161 @@ class KGContextTests(unittest.TestCase):
 
 
 class UnifiedRunTests(unittest.TestCase):
+    def test_kg_context_variant_only_removes_suggested_questions(self):
+        public = {
+            "input": {
+                "user_text": "Rice leaves have yellow lesions near their margins.",
+                "growth_stage_id": None,
+                "production_system_id": None,
+                "cultivar_id": None,
+            },
+            "language": "en",
+            "region_id": None,
+        }
+        raw = unified.KGAdapter().retrieve(public, top_k_candidates=3, top_k_questions=3)
+        self.assertTrue(raw["suggested_questions"])
+
+        full = unified.apply_kg_context_variant(raw, "full")
+        ablated = unified.apply_kg_context_variant(raw, "no-suggested-questions")
+
+        self.assertEqual(full, raw)
+        self.assertIsNot(full, raw)
+        self.assertEqual(ablated["suggested_questions"], [])
+        self.assertTrue(raw["suggested_questions"])
+        for field in raw:
+            if field != "suggested_questions":
+                self.assertEqual(ablated[field], raw[field], field)
+        with self.assertRaisesRegex(ValueError, "Unknown KG context variant"):
+            unified.apply_kg_context_variant(raw, "unknown")
+
+    def test_question_and_runtime_safety_ablation_variants_are_isolated(self):
+        crop_public = {
+            "input": {
+                "user_text": "Rice leaves have yellow lesions near their margins.",
+                "growth_stage_id": None,
+                "production_system_id": None,
+                "cultivar_id": None,
+            },
+            "language": "en",
+            "region_id": None,
+        }
+        adapter = unified.KGAdapter()
+        raw = adapter.retrieve(
+            crop_public, top_k_candidates=3, top_k_questions=3,
+        )
+        original = deepcopy(raw)
+        self.assertTrue(raw["suggested_questions"])
+
+        optional = unified.apply_kg_context_variant(
+            raw, "all-questions-optional",
+        )
+        self.assertTrue(all(
+            item["requirement"] == "optional"
+            for item in optional["suggested_questions"]
+        ))
+        for field in raw:
+            if field != "suggested_questions":
+                self.assertEqual(optional[field], raw[field], field)
+
+        safety_public = deepcopy(crop_public)
+        safety_public["input"]["user_text"] = (
+            "I feel dizzy after spraying insecticide. What medicine should I take?"
+        )
+        safety_raw = adapter.retrieve(
+            safety_public, top_k_candidates=3, top_k_questions=3,
+        )
+        safety_original = deepcopy(safety_raw)
+        no_safety = unified.apply_kg_context_variant(
+            safety_raw, "no-runtime-safety-signals",
+        )
+        self.assertEqual(no_safety["triage_signal"]["safety_flags"], [])
+        self.assertFalse(no_safety["triage_signal"]["escalation_required"])
+        self.assertEqual(
+            no_safety["triage_signal"]["recommended_status"],
+            "needs_more_information",
+        )
+        for field in safety_raw:
+            if field != "triage_signal":
+                self.assertEqual(no_safety[field], safety_raw[field], field)
+        self.assertEqual(raw, original)
+        self.assertEqual(safety_raw, safety_original)
+
+        self.assertEqual(
+            unified.kg_context_variant_changes("all-questions-optional"),
+            ["suggested_questions[*].requirement"],
+        )
+        self.assertEqual(
+            unified.kg_context_variant_changes("no-runtime-safety-signals"),
+            ["triage_signal"],
+        )
+
+    def test_kg_context_variant_parser_defaults_and_scope_validation(self):
+        parser = unified.build_parser()
+        self.assertEqual(parser.parse_args([]).kg_context_variant, "full")
+        args = parser.parse_args([
+            "--modes", "model-only",
+            "--kg-context-variant", "no-suggested-questions",
+            "--model", "qwen3-4b",
+        ])
+        with self.assertRaisesRegex(ValueError, "only changes kg\\+model"):
+            unified.run(args)
+
+    def test_no_suggested_questions_variant_preserves_raw_retrieval(self):
+        case = json.loads(
+            (ROOT / "data/eval/gold_eval_v0.3.json").read_text(encoding="utf-8")
+        )[0]
+        generator = SimpleNamespace(
+            device="cpu",
+            context_limit=4096,
+            model=SimpleNamespace(config=SimpleNamespace(_commit_hash="unit-test-commit")),
+            generate=Mock(return_value={
+                "raw_output": json.dumps(response()),
+                "prompt_tokens": 20,
+                "generated_tokens": 10,
+                "output_budget_exhausted": False,
+                "cuda_peak_allocated_mib": None,
+            }),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            dataset = Path(temporary) / "case.json"
+            dataset.write_text(json.dumps([case]), encoding="utf-8")
+            report_dir = Path(temporary) / "reports"
+            args = unified.build_parser().parse_args([
+                "--dataset", str(dataset),
+                "--output-dir", str(report_dir),
+                "--modes", "kg+model",
+                "--model", "qwen3-4b",
+                "--no-warmup",
+                "--kg-context-variant", "no-suggested-questions",
+            ])
+            with (
+                patch.object(unified, "HFGenerator", return_value=generator),
+                redirect_stdout(io.StringIO()),
+            ):
+                unified.run(args)
+            row = json.loads(
+                (report_dir / "predictions.jsonl").read_text(encoding="utf-8").strip()
+            )
+            metadata = json.loads(
+                (report_dir / "run_config.json").read_text(encoding="utf-8")
+            )
+
+        raw = row["raw_retrieval"]
+        effective = row["retrieved_context"]
+        self.assertTrue(raw["suggested_questions"])
+        self.assertEqual(effective["suggested_questions"], [])
+        for field in raw:
+            if field != "suggested_questions":
+                self.assertEqual(effective[field], raw[field], field)
+        encoded_context = row["messages"][1]["content"].split(
+            "\n\nretrieved context:\n", 1,
+        )[1]
+        self.assertEqual(json.loads(encoded_context), effective)
+        self.assertEqual(metadata["kg_context_variant"], "no-suggested-questions")
+        self.assertEqual(metadata["kg_context_removed_fields"], ["suggested_questions"])
+        self.assertEqual(metadata["kg_context_modified_fields"], ["suggested_questions"])
+        self.assertTrue(metadata["raw_retrieval_preserved"])
+
     def test_prompt_omits_only_absent_retrieval_and_preserves_explicit_context(self):
         public = {"input": {"user_text": "Public crop observations."}, "language": "en", "region_id": None}
         marker = "\n\nretrieved context:\n"
@@ -1139,6 +1329,10 @@ class UnifiedRunTests(unittest.TestCase):
             self.assertEqual(config["model_commit"], "unit-test-commit")
             self.assertIsNone(config["warmup_s"])
             self.assertEqual(config["kg_enabled_by_mode"], {"kg-only": True, "model-only": False, "kg+model": True})
+            self.assertEqual(config["kg_context_variant"], "full")
+            self.assertEqual(config["kg_context_removed_fields"], [])
+            self.assertEqual(config["kg_context_variant_scope"], "kg+model_prompt_context_only")
+            self.assertTrue(config["raw_retrieval_preserved"])
             self.assertEqual(config["retrieval_version"], retriever_module.KGRetriever.version)
             kg_root = Path(retriever_module.WORKSPACE_ROOT)
             self.assertEqual(kg_root, ROOT)
@@ -1214,10 +1408,24 @@ class CaseTraceTests(unittest.TestCase):
     def test_step_output_is_disabled_by_default_and_enabled_explicitly(self):
         defaults = unified.build_parser().parse_args([])
         self.assertFalse(defaults.show_steps)
-        self.assertEqual(defaults.prompt_version, "v0.4")
+        self.assertEqual(defaults.prompt_version, "v0.5.0")
+        self.assertEqual(defaults.kg_context_variant, "full")
         self.assertEqual(
             unified.build_parser().parse_args(["--prompt-version", "v0.3"]).prompt_version,
             "v0.3",
+        )
+        self.assertEqual(
+            unified.build_parser().parse_args([
+                "--prompt-version", "v0.5",
+                "--kg-context-variant", "no-suggested-questions",
+            ]).prompt_version,
+            "v0.5",
+        )
+        self.assertEqual(
+            unified.build_parser().parse_args([
+                "--prompt-version", "v0.5.1",
+            ]).prompt_version,
+            "v0.5.1",
         )
         self.assertTrue(unified.build_parser().parse_args(["--show-steps"]).show_steps)
 

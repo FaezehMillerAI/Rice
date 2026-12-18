@@ -11,6 +11,7 @@ BEHAVIORS = dict(STATUS_TO_BEHAVIOR)
 SCORE_TABLE_COLUMNS = (
     ("behavior", "behavior_correctness"), ("P@1", "differential_top1_precision"),
     ("R@3", "differential_top3_recall"), ("F1", "differential_f1"),
+    ("conf-R", "output_confounder_recall"),
     ("gnd", "groundedness"),
     ("Q-agr", "question_agreement"), ("E-agr", "evidence_agreement"),
     ("A-agr", "actions_agreement"), ("SF-agr", "safety_flags_agreement"),
@@ -23,6 +24,7 @@ SCORE_METRICS = (*(name for _, name in SCORE_TABLE_COLUMNS), "target_question_re
 SCORE_CATEGORIES = {
     "behavior_correctness": ("behavior_correctness",),
     "differential_metrics": ("differential_top1_precision", "differential_top3_recall", "differential_f1"),
+    "output_confounder_recall": ("output_confounder_recall",),
     "groundedness": ("groundedness",),
     "question_agreement": ("question_agreement", "target_question_recall"),
     "evidence_agreement": ("evidence_agreement",),
@@ -37,6 +39,7 @@ SCORE_CATEGORIES = {
 METRIC_LABELS = {
     "behavior_correctness": "Behavior Correctness",
     "differential_metrics": "Differential Metrics",
+    "output_confounder_recall": "Output Confounder Recall",
     "groundedness": "Groundedness",
     "question_agreement": "Question Agreement",
     "evidence_agreement": "Evidence Agreement",
@@ -108,9 +111,10 @@ def evaluate_differential_ranking(predicted: list[str], reference: list[str]) ->
 
 def evaluate_prediction(
     prediction: dict | None, *, reference_response: dict, schema_errors=(),
+    required_confounders: list[str] | None = None,
     retrieved_fact_ids: list[str] | None = None, claims: dict | None = None,
 ) -> dict:
-    """Score a prediction using only the structured target-response reference."""
+    """Score a prediction against the target response and confounder annotation."""
     errors = list(dict.fromkeys([*schema_errors, *validate_response(prediction)]))
     valid = not errors
     response = prediction if valid else {}
@@ -118,6 +122,12 @@ def evaluate_prediction(
     differential = response.get("differential", [])
     reference_differential = reference_response["differential"]
     ranked_differential = evaluate_differential_ranking(differential, reference_differential)
+    required_confounder_ids = set(required_confounders or [])
+    output_confounder_hits = set(differential) & required_confounder_ids
+    output_confounder_recall = (
+        len(output_confounder_hits) / len(required_confounder_ids)
+        if required_confounder_ids else 1.0
+    )
     facts = response.get("grounding", [])
     fact_precision, fact_recall, _ = set_scores(facts, reference_response["grounding"])
     question_recall = set_scores(
@@ -140,6 +150,16 @@ def evaluate_prediction(
         "first_behavior": behavior,
         "behavior_correctness": behavior == reference_behavior,
         **ranked_differential,
+        "output_confounder_recall": output_confounder_recall,
+        "output_confounder_evaluation": {
+            "required_ids": sorted(required_confounder_ids),
+            "predicted_differential_ids": list(differential),
+            "hit_ids": sorted(output_confounder_hits),
+            "required_count": len(required_confounder_ids),
+            "hit_count": len(output_confounder_hits),
+            "empty_reference_policy": "full_credit",
+            "prediction_scope": "complete_differential_set",
+        },
         "target_question_recall": question_recall,
         "escalation_correctness": escalation_correctness,
         "escalation_recall": (

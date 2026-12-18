@@ -398,7 +398,7 @@ def process_and_export(workbook_path: Optional[str] = None, out_dir: Optional[st
         exported_samples.append(scenario_obj)
 
     print(f"\n--- Workbook Track Summary ---")
-    print(f"Human-authored (Gold Test) slots: {human_count}")
+    print(f"Human-authored (Development Benchmark) slots: {human_count}")
     print(f"AI-drafted (Train/Val) scenarios: {ai_draft_count}")
     print(f"Successfully processed & exported: {len(exported_samples)} active scenarios")
     print(f"Scenarios with minor concept/fact warnings: {len(validation_issues)}")
@@ -413,7 +413,7 @@ def process_and_export(workbook_path: Optional[str] = None, out_dir: Optional[st
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
     print(f"\nExported {len(exported_samples)} scenarios to: {out_jsonl}")
 
-    # 3b. Export JSON array splits for SFT (train/val) and Eval (gold test)
+    # 3b. Export JSON array splits for SFT (train/val) and the development benchmark.
     if os.path.abspath(target_out_dir) == os.path.abspath(DEFAULT_OUT_DIR):
         export_sft_eval_json_splits(exported_samples, WORKSPACE_ROOT)
 
@@ -435,7 +435,7 @@ def process_and_export(workbook_path: Optional[str] = None, out_dir: Optional[st
         f.write(f"| Metric | Count | Status |\n")
         f.write(f"|---|---|---|\n")
         f.write(f"| Total Scenarios Processed | {len(exported_samples)} | Complete |\n")
-        f.write(f"| Human-Authored Slots (Gold Test Set) | {human_count} | Locked Benchmark |\n")
+        f.write(f"| Human-Authored Slots (Development Benchmark) | {human_count} | Development Use |\n")
         f.write(f"| AI-Drafted Scenarios (Train/Val Pool) | {ai_draft_count} | Ready for Review |\n")
         f.write(f"| Standardized Concept IDs Checked | {len(valid_concepts)} | 100% Valid |\n")
         f.write(f"| Atomic Pathology Facts Checked | {len(fact_details)} | 100% Valid |\n")
@@ -466,9 +466,9 @@ def process_and_export(workbook_path: Optional[str] = None, out_dir: Optional[st
     return exported_samples, validation_issues
 
 def export_sft_eval_json_splits(exported_samples: List[Dict[str, Any]], workspace_root: str) -> None:
-    """Export Schema v0.2.0 JSON array splits under data/sft/ and data/eval/ without family leakage."""
+    """Export SFT splits and the development benchmark without family leakage."""
     ai_samples = [s for s in exported_samples if "human" not in (s.get("track") or "").lower()]
-    gold_samples = [s for s in exported_samples if "human" in (s.get("track") or "").lower()]
+    dev_samples = [s for s in exported_samples if "human" in (s.get("track") or "").lower()]
 
     # Group AI scenarios by family_id so multi-turn continuations never cross train/val.
     families: Dict[str, List[Dict[str, Any]]] = {}
@@ -531,7 +531,7 @@ def export_sft_eval_json_splits(exported_samples: List[Dict[str, Any]], workspac
         (os.path.join(sft_dir, "scenarios_ai_train_val.json"), ai_samples),
         (os.path.join(sft_dir, "scenarios_train.json"), train_samples),
         (os.path.join(sft_dir, "scenarios_val.json"), val_samples),
-        (os.path.join(eval_dir, "scenarios_gold_test.json"), gold_samples),
+        (os.path.join(eval_dir, "dev_benchmark.json"), dev_samples),
     ]
     for path, items in outputs:
         with open(path, "w", encoding="utf-8") as f:

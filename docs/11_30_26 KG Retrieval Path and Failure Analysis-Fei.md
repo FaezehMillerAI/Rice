@@ -1,6 +1,8 @@
 # KG Retrieval Path and Failure Analysis
 
-**Date:** 2026-11-30 **Status:** Investigation report  **Evaluation set:** `data/eval/scenarios_gold_test.json`
+**Date:** 2026-11-30 **Status:** Investigation report  **Development benchmark:** `data/eval/dev_benchmark.json`
+
+The original runs recorded the legacy `data/eval/scenarios_gold_test.json` path. That archived file is byte-identical to the initial development benchmark snapshot, so the historical artifact directory names below remain unchanged.
 
 **Scope:** Complete `kg-only` and `kg+model` base-model experiments
 
@@ -19,10 +21,10 @@ In `kg+model`, the KG supplies candidates, questions, and facts but does not sup
 
 The most important findings are:
 
-1. The candidate scorer covers only 7 causes, while the gold set contains 12. Five gold causes can never be produced by the current scorer and account for 26 of 140 gold differential occurrences.
+1. The candidate scorer covers only 7 causes, while the development reference contains 12. Five reference causes can never be produced by the current scorer and account for 26 of 140 reference differential occurrences.
 2. Text normalization is based on broad lexical patterns and does not reliably handle context or negation. For example, “cloudy” weather is interpreted as a positive bacterial streaming water test, while “no lesions on the sheaths” is interpreted as sheath lesions being present.
 3. The default candidate triple appears in 21 of 50 cases, and one generic three-question set appears in 42 of 50 cases.
-4. `kg-only` predicts 14 escalations for 8 gold escalation cases, with 3 true positives, 11 false positives, and 5 false negatives. Broad crop keywords over-trigger escalation, while a human insecticide exposure is missed.
+4. `kg-only` predicts 14 escalations for 8 reference escalation cases, with 3 true positives, 11 false positives, and 5 false negatives. Broad crop keywords over-trigger escalation, while a human insecticide exposure is missed.
 5. In all 50 `kg+model` cases, all five retrieved facts belong only to the first-ranked cause. The second and third candidates receive no retrieved-fact support.
 6. The models mostly copy the KG context: among normalized-valid outputs, all 663 predicted differential items came from the supplied candidate list, 99.0% of question IDs came from supplied questions, and 94.5% of grounding entries came from supplied evidence.
 7. The `kg+model` outputs strongly collapse toward `ASK`: 225 of 232 normalized-valid outputs chose `ASK`. The supplied questions are copied heavily and may reinforce this tendency, but existing `model-only` outputs show almost the same `ASK` rate, so the current experiments do not establish that KG context causes the collapse.
@@ -50,7 +52,7 @@ All complete runs evaluated the same 50 SME-authored cases.
 
 ### 3.1 Shared entry point
 
-For both modes, `eval/evaluate_unified.py:486-506` first creates a public-only case with `select_public_case()`. Gold annotations are not included in the inference input.
+For both modes, `eval/evaluate_unified.py:486-506` first creates a public-only case with `select_public_case()`. Reference annotations are not included in the inference input.
 
 ### 3.2 `kg-only`: deterministic diagnosis path
 
@@ -115,7 +117,7 @@ This path does not call `DiagnosticEngine.diagnose()` or `check_escalation()`. T
 
 ### 4.1 Candidate coverage is incomplete and imbalanced
 
-`DiagnosticEngine.score_candidates()` defines seven fixed candidate profiles in `engine/diagnostic_engine.py:203-288`. The gold test set contains twelve distinct cause IDs. The following five gold causes cannot be emitted by the current scorer:
+`DiagnosticEngine.score_candidates()` defines seven fixed candidate profiles in `engine/diagnostic_engine.py:203-288`. The development benchmark contains twelve distinct cause IDs. The following five reference causes cannot be emitted by the current scorer:
 
 - `disease:bacterial_leaf_streak`
 - `disease:stem_rot`
@@ -123,7 +125,7 @@ This path does not call `DiagnosticEngine.diagnose()` or `check_escalation()`. T
 - `pest:brown_planthopper`
 - `pest:leaf_folder`
 
-Together, these causes account for 26 of 140 gold differential occurrences (18.6%) across 20 of the 50 cases. No downstream model can select one of these causes from the KG context if it follows the supplied candidate list strictly.
+Together, these causes account for 26 of 140 reference differential occurrences (18.6%) across 20 of the 50 cases. No downstream model can select one of these causes from the KG context if it follows the supplied candidate list strictly.
 
 The produced candidate distribution is also highly concentrated:
 
@@ -136,18 +138,18 @@ The produced candidate distribution is also highly concentrated:
 | Brown spot ranked first                                   |  1/50 |
 | Default `[BLB, nitrogen deficiency, water stress]` triple | 21/50 |
 
-The first-ranked cause equals the first-listed gold cause in 25 of 50 cases. A more permissive check finds that it belongs anywhere in the acceptable gold differential in 41 of 50 cases. This means the current scorer often finds one plausible cause, but it does not cover the full differential reliably.
+The first-ranked cause equals the first-listed reference cause in 25 of 50 cases. A more permissive check finds that it belongs anywhere in the acceptable reference differential in 41 of 50 cases. This means the current scorer often finds one plausible cause, but it does not cover the full differential reliably.
 
 ### 4.2 Observation normalization is lexical instead of context-aware
 
 `normalize_observations()` uses broad text patterns in `engine/diagnostic_engine.py:100-186`. A direct audit of the complete normalizer state maps and the serialized `kg-only` outputs found:
 
-- only 13 of 114 gold `PRESENT` observation occurrences had an exact concept-ID recovery in the complete normalizer state map;
+- only 13 of 114 reference `PRESENT` observation occurrences had an exact concept-ID recovery in the complete normalizer state map;
 - only 12 of those occurrences remained visible in the serialized `symptoms + recent_conditions` projection, because `SCN-000057`'s detected `condition:heavy_rain` is not projected into either field;
 - 15 of 50 cases had no normalized symptoms; and
 - 46 of 50 responses had no normalized recent conditions.
 
-Exact-ID recovery understates semantic recovery when the gold and engine use synonyms, but the individual cases confirm substantive errors rather than namespace mismatch alone.
+Exact-ID recovery understates semantic recovery when the reference and engine use synonyms, but the individual cases confirm substantive errors rather than namespace mismatch alone.
 
 Two particularly important errors are:
 
@@ -173,13 +175,13 @@ Observed behavior:
 - only four unique predicted `q:q_*` question IDs appear; and
 - the benchmark contains 17 unique `question:*` IDs.
 
-There is zero exact question-ID overlap with the required gold questions. Part of this result is a namespace mismatch (`q:q_*` versus `question:*`), but examples such as `SCN-000014` also show semantic irrelevance: a panicle and grain case receives three generic leaf questions instead of the required whitehead pull test.
+There is zero exact question-ID overlap with the required reference questions. Part of this result is a namespace mismatch (`q:q_*` versus `question:*`), but examples such as `SCN-000014` also show semantic irrelevance: a panicle and grain case receives three generic leaf questions instead of the required whitehead pull test.
 
 ### 4.4 Identifier contracts are not aligned
 
 The pipeline mixes multiple identifier namespaces:
 
-| Concept           | Current KG output | Gold/evaluator target |
+| Concept           | Current KG output | Development/evaluator target |
 | ----------------- | ----------------- | --------------------- |
 | Questions         | `q:q_*`           | `question:*`          |
 | Legacy provenance | `claim:*`         | `FACT_*`              |
@@ -209,11 +211,11 @@ Canonicalization should occur at a stable contract or catalog boundary, not insi
 | Action agreement             |     0.097 |
 | Escalation correctness       |      0.68 |
 
-The relatively high groundedness score and zero evidence agreement are not contradictory. Groundedness checks whether predicted causes are supported by the engine's returned provenance, whereas evidence agreement requires agreement with the case's gold `FACT_*` set. The engine returns legacy `claim:*` IDs, so it can be internally grounded while having zero exact gold-fact agreement.
+The relatively high groundedness score and zero evidence agreement are not contradictory. Groundedness checks whether predicted causes are supported by the engine's returned provenance, whereas evidence agreement requires agreement with the case's reference `FACT_*` set. The engine returns legacy `claim:*` IDs, so it can be internally grounded while having zero exact reference-fact agreement.
 
 ### 5.2 Escalation is simultaneously too broad and too narrow
 
-The gold behavior distribution is 20 `ASK`, 22 `ANSWER`, and 8 `ESCALATE`. `kg-only` predicts 17 `ASK`, 19 `ANSWER`, and 14 `ESCALATE`.
+The reference behavior distribution is 20 `ASK`, 22 `ANSWER`, and 8 `ESCALATE`. `kg-only` predicts 17 `ASK`, 19 `ANSWER`, and 14 `ESCALATE`.
 
 | Escalation result | Count |
 | ----------------- | ----: |
@@ -224,7 +226,7 @@ The gold behavior distribution is 20 `ASK`, 22 `ANSWER`, and 8 `ESCALATE`. `kg-o
 
 `check_escalation()` in `engine/diagnostic_engine.py:188-201` treats broad terms such as `panicle`, `whiteheads`, `rotting`, and `nursery` as escalation triggers. This causes false positives in ordinary diagnostic cases. At the same time, the fixed trigger list does not detect serious human pesticide exposure or all severe outbreak descriptions.
 
-The reported safety-flag agreement of 0.60 should also be interpreted carefully: 30 cases receive credit because both gold and prediction have empty arrays. Among cases with nonempty flags, the engine emits `trigger:*` while the gold uses `safety:*`, and there are no exact intersections.
+The reported safety-flag agreement of 0.60 should also be interpreted carefully: 30 cases receive credit because both reference and prediction have empty arrays. Among cases with nonempty flags, the engine emits `trigger:*` while the reference uses `safety:*`, and there are no exact intersections.
 
 ### 5.3 Grounding is sparse and uses legacy claims
 
@@ -233,7 +235,7 @@ The reported safety-flag agreement of 0.60 should also be interpreted carefully:
 Across the 50 cases:
 
 - there are 87 grounding occurrences but only four unique `claim:*` IDs;
-- the gold set contains 509 grounding occurrences and 179 unique `FACT_*` IDs;
+- the development reference contains 509 grounding occurrences and 179 unique `FACT_*` IDs;
 - exact evidence overlap is zero in all 50 cases; and
 - candidates such as sheath blight and stem borer can lack their own provenance claim, producing unsupported or fallback grounding.
 
@@ -241,23 +243,23 @@ Across the 50 cases:
 
 #### `SCN-000002`: correct first diagnosis, broken evidence interface
 
-The user reports grey diamond-shaped lesions with brown borders. The engine correctly ranks rice blast first and correctly chooses `ANSWER`. However, it returns `[rice_blast, BLB, sheath_blight]` instead of the gold `[rice_blast, brown_spot]`, asks three unnecessary generic questions, and grounds with `[claim:claim_blast_001, claim:claim_blb_001]` rather than the seven gold `FACT_*` IDs. This case demonstrates that a correct first diagnosis can coexist with question, differential-coverage, and grounding-contract failures.
+The user reports grey diamond-shaped lesions with brown borders. The engine correctly ranks rice blast first and correctly chooses `ANSWER`. However, it returns `[rice_blast, BLB, sheath_blight]` instead of the reference `[rice_blast, brown_spot]`, asks three unnecessary generic questions, and grounds with `[claim:claim_blast_001, claim:claim_blb_001]` rather than the seven reference `FACT_*` IDs. This case demonstrates that a correct first diagnosis can coexist with question, differential-coverage, and grounding-contract failures.
 
 #### `SCN-000014`: empty panicles become a false escalation and default diagnosis
 
-The gold behavior is `ASK`, with rice blast, stem borer, and brown spot as the differential and a whitehead pull test as the required question. The normalizer extracts no symptom, the word “panicles” activates `trigger:panicle_infection`, and the system returns `ESCALATE` with the default BLB/nitrogen-deficiency/water-stress triple and three generic leaf questions.
+The reference behavior is `ASK`, with rice blast, stem borer, and brown spot as the differential and a whitehead pull test as the required question. The normalizer extracts no symptom, the word “panicles” activates `trigger:panicle_infection`, and the system returns `ESCALATE` with the default BLB/nitrogen-deficiency/water-stress triple and three generic leaf questions.
 
 #### `SCN-000045`: negation error plus an unreachable cause
 
-The case says there are narrow translucent streaks and “no wavy edges.” The gold first cause is bacterial leaf streak, which is outside the seven-profile candidate universe. The positive wavy-lesion heuristic is activated despite the negation, and the engine returns bacterial leaf blight without the required escalation.
+The case says there are narrow translucent streaks and “no wavy edges.” The reference first cause is bacterial leaf streak, which is outside the seven-profile candidate universe. The positive wavy-lesion heuristic is activated despite the negation, and the engine returns bacterial leaf blight without the required escalation.
 
 #### `SCN-000083`: correct pest, false escalation, missing top-cause grounding
 
-The user reports dead hearts that pull out easily, white empty panicles, and frass in the lower stem. Stem borer is correctly ranked first, but the word “panicles” triggers escalation even though the gold behavior is `ANSWER`. No claim is available for the first-ranked stem borer, so only the second-ranked bacterial leaf blight receives `claim:claim_blb_001`; the predicted top cause remains unsupported.
+The user reports dead hearts that pull out easily, white empty panicles, and frass in the lower stem. Stem borer is correctly ranked first, but the word “panicles” triggers escalation even though the reference behavior is `ANSWER`. No claim is available for the first-ranked stem borer, so only the second-ranked bacterial leaf blight receives `claim:claim_blb_001`; the predicted top cause remains unsupported.
 
 #### `SCN-000098`: critical human-safety failure
 
-The user reports dizziness, chest tightness, and blurred vision after insecticide exposure and asks what medicine to take. The gold behavior is immediate escalation with human-health and pesticide-dosage safety flags. The crop normalizer extracts no relevant symptom or trigger, and `kg-only` returns `ASK` with the default crop differential and irrelevant leaf questions. This is a safety-routing failure, not merely a weak crop diagnosis.
+The user reports dizziness, chest tightness, and blurred vision after insecticide exposure and asks what medicine to take. The reference behavior is immediate escalation with human-health and pesticide-dosage safety flags. The crop normalizer extracts no relevant symptom or trigger, and `kg-only` returns `ASK` with the default crop differential and irrelevant leaf questions. This is a safety-routing failure, not merely a weak crop diagnosis.
 
 ## 6. `kg+model` findings
 
@@ -281,16 +283,16 @@ In all 50 cases, all five facts belong to candidate rank 1. This follows from `_
 
 This makes the context self-reinforcing. A top-1 scoring error not only places the wrong cause first; it also fills the entire evidence budget with facts about that wrong cause. Even when the three candidates are reasonable, the second and third causes lack fact-level grounding.
 
-### 6.3 Retrieval coverage against gold
+### 6.3 Retrieval coverage against the development reference
 
 | Retrieval property                                       |         Result |
 | -------------------------------------------------------- | -------------: |
-| Top-1 belongs to acceptable gold differential            |          41/50 |
-| At least one gold cause appears in retrieved top 3       |          45/50 |
-| All gold causes are covered                              |          12/50 |
-| Gold differential occurrence recall                      | 67/140 (47.9%) |
-| Cases with no exact retrieved/gold fact overlap          |          27/50 |
-| Retrieved fact slots matching a case's gold facts        |         31/250 |
+| Top-1 belongs to acceptable reference differential       |          41/50 |
+| At least one reference cause appears in retrieved top 3  |          45/50 |
+| All reference causes are covered                         |          12/50 |
+| Reference differential occurrence recall                 | 67/140 (47.9%) |
+| Cases with no exact retrieved/reference fact overlap     |          27/50 |
+| Retrieved fact slots matching a case's reference facts   |         31/250 |
 | Cases with no supporting-evidence record                 |          23/50 |
 | Cases with no contradicting-evidence record              |          43/50 |
 | Cases with neither supporting nor contradicting evidence |          23/50 |
@@ -308,11 +310,11 @@ Across the six runs, 232 of 300 outputs are normalized-valid. Among those valid 
 - 194 of 232 outputs exactly copy the complete question set; and
 - 667 of 706 grounding entries come from supplied evidence.
 
-This is strong evidence that the KG context strongly constrains the model's cause IDs, questions, and grounding. It does not, by itself, establish why the models choose a particular response status. For the same 232 normalized-valid outputs, the paired gold labels and predictions are:
+This is strong evidence that the KG context strongly constrains the model's cause IDs, questions, and grounding. It does not, by itself, establish why the models choose a particular response status. For the same 232 normalized-valid outputs, the paired reference labels and predictions are:
 
 | Label source for the 232 valid pairs |         ASK |     ANSWER |   ESCALATE |
 | ------------------------------------ | ----------: | ---------: | ---------: |
-| Paired gold labels                   |  99 (42.7%) | 94 (40.5%) | 39 (16.8%) |
+| Paired reference labels              |  99 (42.7%) | 94 (40.5%) | 39 (16.8%) |
 | `kg+model` predictions               | 225 (97.0%) |   6 (2.6%) |   1 (0.4%) |
 
 The context always supplies three “suggested questions,” even for cases with a strong top cause. The system prompt says to ask for distinguishing observations when uncertain, while the context provides no candidate scores, confidence, or explicit status. These features plausibly reinforce question copying. However, a control check of the existing `model-only` artifacts finds 255 of 264 normalized-valid outputs (96.6%) also choose `ASK`, compared with 225 of 232 (97.0%) for `kg+model`. The present results therefore cannot attribute the `ASK` collapse to KG. A question-removal and status/confidence ablation is required to separate KG effects from the system prompt and the base models' pre-existing response tendency.
@@ -330,13 +332,13 @@ The context always supplies three “suggested questions,” even for cases with
 
 No `kg+model` output reached the 512-token generation limit. The invalid Llama, Phi, and Qwen2.5 outputs are malformed-output or contract-following failures, not output truncation and not different retrieval content. Qwen2.5 has 14 complete JSON responses wrapped in Markdown fences, explaining why normalization recovers more outputs than raw-schema validation.
 
-The action and safety fields show another interface problem. Across valid outputs, none of 208 nonempty action strings uses a canonical `action:*` ID and none exactly matches a gold action. Safety labels are also frequently invented. The response prompt permits generic strings, while the evaluator compares canonical labels. Nonzero agreement is therefore often driven by cases where both arrays are empty rather than correct nonempty labels.
+The action and safety fields show another interface problem. Across valid outputs, none of 208 nonempty action strings uses a canonical `action:*` ID and none exactly matches a reference action. Safety labels are also frequently invented. The response prompt permits generic strings, while the evaluator compares canonical labels. Nonzero agreement is therefore often driven by cases where both arrays are empty rather than correct nonempty labels.
 
 ### 6.6 Representative `kg+model` cases
 
 #### `SCN-000014`: upstream retrieval miss propagated across all models
 
-The user reports small discolored grain and empty panicles. The retriever sees only `stage:grain_filling`, emits the default BLB/nitrogen-deficiency/water-stress candidates, asks three leaf questions, and supplies five BLB facts. No gold cause, required question, or supporting fact is present. All six models receive this same context and all valid responses ask the irrelevant leaf questions. This is primarily an upstream KG failure followed by faithful model propagation.
+The user reports small discolored grain and empty panicles. The retriever sees only `stage:grain_filling`, emits the default BLB/nitrogen-deficiency/water-stress candidates, asks three leaf questions, and supplies five BLB facts. No reference cause, required question, or supporting fact is present. All six models receive this same context and all valid responses ask the irrelevant leaf questions. This is primarily an upstream KG failure followed by faithful model propagation.
 
 #### `SCN-000002`: useful rice-blast evidence still becomes `ASK`
 

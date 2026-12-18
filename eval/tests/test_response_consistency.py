@@ -397,7 +397,7 @@ class ResponseConsistencyTests(unittest.TestCase):
 
     def test_current_gold_target_text_oracle_has_only_two_known_internal_mismatches(self):
         scores = {}
-        for case in load_cases(ROOT / "data/eval/scenarios_gold_test.json"):
+        for case in load_cases(ROOT / "data/eval/dev_benchmark.json"):
             target = case["target_response"]
             result = self.evaluate(target, language=case.get("language"))
             scores[case["scenario_id"]] = result[

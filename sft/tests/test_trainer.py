@@ -105,7 +105,7 @@ class TrainerTests(unittest.TestCase):
         self.assertEqual(config["lora"]["lora_alpha"], 16)
         self.assertEqual(
             resolve_output_paths(config)["directory"].name,
-            "qwen3-4b_ep7_lr5e-4_seed7_r8",
+            "qwen3-4b_bf16_lora_ep7_lr5e-4_seed7_r8",
         )
 
         for flag, value in (

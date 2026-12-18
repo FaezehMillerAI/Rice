@@ -2,7 +2,7 @@
 # Rice Pathogen SALM — Evaluation Harness & Bake-Off Configuration
 # ==============================================================================
 
-# Twelve categories contain fourteen weighted metrics, using deterministic rules.
+# Thirteen categories contain fifteen weighted metrics, using deterministic rules.
 # Unsupported-claim rate = 1 - groundedness is reported without an extra weight.
 # Default weights total 1.00 (100%); edit unified_weights to tune the allocation.
 # Semantic categories are explicit benchmark proxies; see the report definitions.
@@ -15,10 +15,11 @@
 # Raw Markdown fence violations affect Schema Compliance only.
 unified_weights:
   behavior_correctness: 0.20       # ASK / ANSWER / ESCALATE
-  # Differential Metrics: 20% total, with three independently weighted scores.
+  # Differential Metrics: 15% total, with three independently weighted scores.
   differential_top1_precision: 0.05
   differential_top3_recall: 0.05
-  differential_f1: 0.10              # Full prediction vs target_response differential set F1
+  differential_f1: 0.05              # Full prediction vs target_response differential set F1
+  output_confounder_recall: 0.05      # Recall of annotations.required_confounders in the complete output differential; empty required set scores 1
   groundedness: 0.15                 # Fraction of unique differential causes matched by cited fact subjects
   question_agreement: 0.05           # Question-ID set agreement against target_response.observations_needed
   evidence_agreement: 0.05           # Citation-ID set agreement against target_response.grounding
@@ -38,9 +39,9 @@ resource_budgets:
   latency_s: 10.0
   memory_mib: 32768.0
 
-# Target benchmark: SME-authored records from the workbook scenario export.
+# Development benchmark: SME-authored records from the workbook scenario export.
 benchmark:
-  benchmark_file: "data/eval/scenarios_gold_test.json"
+  benchmark_file: "data/eval/dev_benchmark.json"
   format: "json"
   schema_version: "0.2.0"
   total_cases: 50

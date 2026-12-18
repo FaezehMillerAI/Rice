@@ -8,7 +8,7 @@ from eval.evaluate_unified import evaluate_prediction, load_cases, response_refe
 
 
 METRICS = ("differential_top1_precision", "differential_top3_recall", "differential_f1")
-CURRENT_GOLD_DATASET = Path(__file__).resolve().parents[2] / "data/eval/scenarios_gold_test.json"
+CURRENT_DEV_BENCHMARK = Path(__file__).resolve().parents[2] / "data/eval/dev_benchmark.json"
 
 
 def prediction(differential):
@@ -160,7 +160,7 @@ class RankedDifferentialTests(unittest.TestCase):
         self.assertEqual(trace["full_recall"], 1.0)
 
     def test_current_gold_target_is_a_perfect_differential_oracle(self):
-        cases = load_cases(CURRENT_GOLD_DATASET)
+        cases = load_cases(CURRENT_DEV_BENCHMARK)
         self.assertEqual(len(cases), 50)
         for case in cases:
             with self.subTest(scenario_id=case["scenario_id"]):

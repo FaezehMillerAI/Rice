@@ -8,7 +8,7 @@ This guide provides the shortest path for running the current SFT, unified evalu
 SFT data + KG context
         |
         v
-QLoRA/LoRA training -> adapter
+BF16 LoRA training -> adapter
         |
         +------> base/tuned evaluation
         |
@@ -77,7 +77,7 @@ The default configuration is `configs/sft/training_config.yaml`:
 - **Model:** Selected by a short name such as `qwen3-4b`.
 - **Data:** `data/sft/scenarios_train.json` (40 AI-drafted cases) and `data/sft/scenarios_val.json` (10 AI-drafted cases). The unsplit 50-case AI pool is `data/sft/scenarios_ai_train_val.json`.
 - **Training:** 3 epochs, learning rate `1e-4`, and LoRA rank 16.
-- **Quantization:** 4-bit NF4 QLoRA.
+- **Precision:** BF16 LoRA with an unquantized BF16 base model. Training requires a CUDA GPU with BF16 support.
 - **Output:** `outputs/sft/<experiment-name>/`.
 
 ### 3.1 Train Qwen3-4B
@@ -101,14 +101,14 @@ uv run --locked python -u -m sft.trainer \
 Default output directory:
 
 ~~~text
-outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16
+outputs/sft/qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16
 ~~~
 
 Follow the log or stop the training process:
 
 ~~~bash
-tail -f outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16/train.log
-kill "$(cat outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16/train.pid)"
+tail -f outputs/sft/qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16/train.log
+kill "$(cat outputs/sft/qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16/train.pid)"
 ~~~
 
 ### 3.2 Change the Learning Rate
@@ -151,7 +151,7 @@ tail -f outputs/sft/logs/lr_sweep_queue.log
 
 ## 4. Evaluation
 
-The default scoring configuration is `configs/eval/eval_config.yaml`, and the default benchmark is `data/eval/scenarios_gold_test.json` (50 `sme_authored` cases). Reports are written to:
+The default scoring configuration is `configs/eval/eval_config.yaml`, and the default development benchmark is `data/eval/dev_benchmark.json` (50 `sme_authored` cases). The archived `data/eval/scenarios_gold_test.json` snapshot remains unchanged and is not selected by default. Reports are written to:
 
 ~~~text
 outputs/eval/unified/<UTC_TIMESTAMP>/
@@ -186,14 +186,14 @@ uv run --locked python -u -m eval.evaluate_unified \
 
 Remove `--limit 1 --show-steps` for a full evaluation.
 
-The active prompt is `v0.4`. Add `--prompt-version v0.3` to replay the previous system-prompt condition with the same evaluator; `run_config.json` records the selected version and exact prompt SHA-256. Existing adapters trained under `v0.3` should use `--prompt-version v0.3` to match their original prompt condition; evaluating them under `v0.4` is a deliberate prompt-transfer comparison. Full run reproduction also requires the recorded Git revision, dataset, retriever and evaluator versions, model revision, and runtime arguments. See `docs/PROMPT_VERSION_HISTORY.md` for the immutable history.
+The active prompt is `v0.4`. Add `--prompt-version v0.3` to replay the previous system-prompt condition with the same evaluator; `run_config.json` records the selected version and exact prompt SHA-256. Existing adapters should use the prompt version recorded during training when reproducing their original condition. Full run reproduction also requires the recorded Git revision, dataset, retriever and evaluator versions, model revision, and runtime arguments. See the prompt-version history in `docs/` for the immutable history.
 
 ### 4.3 Tuned Adapter
 
 ~~~bash
 uv run --locked python -u -m eval.evaluate_unified \
   --modes model-only kg+model \
-  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16
+  --adapter outputs/sft/qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16
 ~~~
 
 The evaluator infers the base model from `adapter_config.json`. Do not pass an adapter path to `--model`.
@@ -205,7 +205,7 @@ mkdir -p outputs/eval/logs
 
 nohup uv run --locked python -u -m eval.evaluate_unified \
   --modes model-only kg+model \
-  --adapter outputs/sft/qwen3-4b_ep3_lr1e-4_seed42_r16 \
+  --adapter outputs/sft/qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16 \
   > outputs/eval/logs/qwen3-4b_tuned.log 2>&1 &
 ~~~
 
@@ -248,7 +248,7 @@ adapter -> merged-hf -> Q4_K_M GGUF -> Ollama tag
 The following examples use:
 
 ~~~bash
-RUN=qwen3-4b_ep3_lr1e-4_seed42_r16
+RUN=qwen3-4b_bf16_lora_ep3_lr1e-4_seed42_r16
 DEPLOY=outputs/deploy/$RUN
 TAG=rice-qwen3-4b-lr1e-4:q4_k_m
 LLAMA_CPP=../llama.cpp

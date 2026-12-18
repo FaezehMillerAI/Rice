@@ -26,7 +26,7 @@ models:
     target_modules: [q_proj, v_proj]
 
 quantization:
-  load_in_4bit: true
+  load_in_4bit: false
   bnb_4bit_quant_type: nf4
   bnb_4bit_use_double_quant: true
 
@@ -61,7 +61,7 @@ dataset:
 
 output:
   root_dir: outputs/sft
-  experiment_name: '{model}_ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}'
+  experiment_name: '{model}_bf16_lora_ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}'
   sample_preview_filename: sample_preview.json
   run_config_filename: run_config.json
   log_filename: train.log

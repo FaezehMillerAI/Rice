@@ -1,0 +1,1501 @@
+diff --git a/configs/eval/eval_config.yaml b/configs/eval/eval_config.yaml
+index de795ae..140b34e 100644
+--- a/configs/eval/eval_config.yaml
++++ b/configs/eval/eval_config.yaml
+@@ -2,7 +2,7 @@
+ # Rice Pathogen SALM — Evaluation Harness & Bake-Off Configuration
+ # ==============================================================================
+ 
+-# Twelve categories contain fourteen weighted metrics, using deterministic rules.
++# Thirteen categories contain fifteen weighted metrics, using deterministic rules.
+ # Unsupported-claim rate = 1 - groundedness is reported without an extra weight.
+ # Default weights total 1.00 (100%); edit unified_weights to tune the allocation.
+ # Semantic categories are explicit benchmark proxies; see the report definitions.
+@@ -15,10 +15,11 @@
+ # Raw Markdown fence violations affect Schema Compliance only.
+ unified_weights:
+   behavior_correctness: 0.20       # ASK / ANSWER / ESCALATE
+-  # Differential Metrics: 20% total, with three independently weighted scores.
++  # Differential Metrics: 15% total, with three independently weighted scores.
+   differential_top1_precision: 0.05
+   differential_top3_recall: 0.05
+-  differential_f1: 0.10              # Full prediction vs target_response differential set F1
++  differential_f1: 0.05              # Full prediction vs target_response differential set F1
++  output_confounder_recall: 0.05      # Recall of annotations.required_confounders in the complete output differential; empty required set scores 1
+   groundedness: 0.15                 # Fraction of unique differential causes matched by cited fact subjects
+   question_agreement: 0.05           # Question-ID set agreement against target_response.observations_needed
+   evidence_agreement: 0.05           # Citation-ID set agreement against target_response.grounding
+@@ -38,9 +39,9 @@ resource_budgets:
+   latency_s: 10.0
+   memory_mib: 32768.0
+ 
+-# Target benchmark: SME-authored records from the workbook scenario export.
++# Development benchmark: SME-authored records from the workbook scenario export.
+ benchmark:
+-  benchmark_file: "data/eval/scenarios_gold_test.json"
++  benchmark_file: "data/eval/dev_benchmark.json"
+   format: "json"
+   schema_version: "0.2.0"
+   total_cases: 50
+diff --git a/contracts/tests/test_contract_boundaries.py b/contracts/tests/test_contract_boundaries.py
+index 4419061..da6b9b8 100644
+--- a/contracts/tests/test_contract_boundaries.py
++++ b/contracts/tests/test_contract_boundaries.py
+@@ -402,13 +402,16 @@ class RetrievalContractTests(unittest.TestCase):
+ 
+ 
+ class ModelResponseContractTests(unittest.TestCase):
+-    def test_system_prompt_history_preserves_v03_and_activates_v04(self):
+-        self.assertEqual(tuple(SYSTEM_PROMPT_HISTORY), ("v0.2", "v0.3", "v0.4"))
+-        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.4")
+-        self.assertEqual(SYSTEM_PROMPT, SYSTEM_PROMPTS["v0.4"])
++    def test_system_prompt_history_preserves_old_versions_while_v050_stays_active(self):
++        self.assertEqual(
++            tuple(SYSTEM_PROMPT_HISTORY),
++            ("v0.2", "v0.3", "v0.4", "v0.5", "v0.5.0", "v0.5.1"),
++        )
++        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
++        self.assertEqual(SYSTEM_PROMPT, SYSTEM_PROMPTS["v0.5.0"])
+         self.assertEqual(
+             SYSTEM_PROMPT_SHA256,
+-            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
++            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
+         )
+         self.assertEqual(SYSTEM_PROMPTS["v0.2"], SYSTEM_PROMPTS["v0.3"])
+         self.assertEqual(
+@@ -419,6 +422,31 @@ class ModelResponseContractTests(unittest.TestCase):
+             SYSTEM_PROMPT_HISTORY["v0.4"].response_contract_version,
+             "v0.2",
+         )
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5"].sha256,
++            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
++        )
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5"].response_contract_version,
++            "v0.2",
++        )
++        self.assertEqual(SYSTEM_PROMPTS["v0.5.0"], SYSTEM_PROMPTS["v0.5"])
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5.0"].sha256,
++            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
++        )
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5.0"].response_contract_version,
++            "v0.2",
++        )
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5.1"].sha256,
++            "6c31dde74a1a719efdd2e9ee0f74f6c36bf5cbc562bb02b3dec3ac12f8ad343e",
++        )
++        self.assertEqual(
++            SYSTEM_PROMPT_HISTORY["v0.5.1"].response_contract_version,
++            "v0.2",
++        )
+ 
+     def test_versioned_prompt_can_replay_v03(self):
+         public = {
+@@ -433,13 +461,14 @@ class ModelResponseContractTests(unittest.TestCase):
+         }
+         current = build_prompt(public)
+         historical = build_prompt(public, prompt_version="v0.3")
+-        self.assertEqual(current[0]["content"], get_system_prompt("v0.4"))
++        self.assertEqual(current[0]["content"], get_system_prompt("v0.5.0"))
+         self.assertEqual(historical[0]["content"], get_system_prompt("v0.3"))
+         self.assertEqual(current[1], historical[1])
+         with self.assertRaisesRegex(ValueError, "Unknown system prompt version"):
+             build_prompt(public, prompt_version="v9.9")
+ 
+-    def test_v04_contains_balanced_decision_policy(self):
++    def test_v04_contains_balanced_decision_policy_and_clear_status_rule(self):
++        prompt = get_system_prompt("v0.4")
+         for text in (
+             "Use the public case and supplied evidence to choose a cautious first response",
+             'Use "escalation_required"',
+@@ -450,15 +479,64 @@ class ModelResponseContractTests(unittest.TestCase):
+             'use "needs_more_information" and ask for the key missing observation',
+             '"needs_more_information" requires at least one',
+             "use [] when no supporting fact ID is supplied",
++            'status: must be selected from "needs_more_information"',
+         ):
+             with self.subTest(text=text):
+-                self.assertIn(text, SYSTEM_PROMPT)
++                self.assertIn(text, prompt)
++
++        self.assertNotIn("GROUNDING:", prompt)
++        self.assertNotIn("INPUT SOURCES:", prompt)
++        self.assertNotIn("DECISION SAFEGUARDS:", prompt)
++        self.assertNotIn("normalized_observations are", prompt)
++        self.assertNotIn("this is model-only inference", prompt)
+ 
+-        self.assertNotIn("GROUNDING:", SYSTEM_PROMPT)
+-        self.assertNotIn("INPUT SOURCES:", SYSTEM_PROMPT)
+-        self.assertNotIn("DECISION SAFEGUARDS:", SYSTEM_PROMPT)
+-        self.assertNotIn("normalized_observations are", SYSTEM_PROMPT)
+-        self.assertNotIn("this is model-only inference", SYSTEM_PROMPT)
++    def test_v05_clarifies_optional_retrieval_context_and_ask_answer_boundary(self):
++        prompt = get_system_prompt("v0.5")
++        for text in (
++            "Candidate causes are hypotheses, not confirmed diagnoses",
++            "Retrieved facts are background knowledge, not observations",
++            "Suggested questions are optional recommendations, not mandatory instructions",
++            "Do not delay referral with routine diagnostic questions",
++            "remaining uncertainty would not materially change the assessment or immediate guidance",
++            "Do not ask additional questions simply because they are available in retrieved context",
++            "missing information is necessary to distinguish plausible causes",
++            "materially change the assessment, or prevent inappropriate advice",
++        ):
++            with self.subTest(text=text):
++                self.assertIn(text, prompt)
++        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
++        self.assertEqual(prompt, SYSTEM_PROMPT)
++
++    def test_v051_uses_parallel_status_criteria_without_ordered_fallbacks(self):
++        prompt = get_system_prompt("v0.5.1")
++        for text in (
++            "DECISION POLICY:",
++            '- Use "escalation_required" when the available information meets',
++            '- Use "provisional_assessment" when the available observations sufficiently support',
++            '- Use "needs_more_information" only when missing information is necessary',
++            "Suggested questions are optional recommendations, not mandatory instructions",
++        ):
++            with self.subTest(text=text):
++                self.assertIn(text, prompt)
++        self.assertNotIn("apply in this order", prompt)
++        self.assertNotIn("Otherwise", prompt)
++        self.assertIn("apply in this order", get_system_prompt("v0.5"))
++        self.assertIn("Otherwise", get_system_prompt("v0.5"))
++        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
++
++        v05_policy, v05_contract = get_system_prompt("v0.5").split(
++            "\n\nOUTPUT CONTRACT:", 1,
++        )
++        v051_policy, v051_contract = prompt.split("\n\nOUTPUT CONTRACT:", 1)
++        expected_policy = (
++            v05_policy
++            .replace("DECISION POLICY (apply in this order):", "DECISION POLICY:")
++            .replace('\n1. Use "escalation_required"', '\n- Use "escalation_required"')
++            .replace('\n2. Otherwise, use "provisional_assessment"', '\n- Use "provisional_assessment"')
++            .replace('\n3. Otherwise, use "needs_more_information"', '\n- Use "needs_more_information"')
++        )
++        self.assertEqual(v051_policy, expected_policy)
++        self.assertEqual(v051_contract, v05_contract)
+ 
+     def test_response_round_trips_between_canonical_and_wire_shapes(self):
+         canonical = response()
+diff --git a/engine/prompt_versions.py b/engine/prompt_versions.py
+index 2feebd0..23e007c 100644
+--- a/engine/prompt_versions.py
++++ b/engine/prompt_versions.py
+@@ -38,7 +38,7 @@ Always include exactly these eight keys, each once, in this order:
+ status, observations_needed, differential, actions, escalation_required, grounding, safety_flags, user_response.
+ 
+ FIELD RULES:
+-- status: select from "needs_more_information", "provisional_assessment", or "escalation_required".
++- status: must be selected from "needs_more_information", "provisional_assessment", or "escalation_required".
+ - observations_needed: an array of question ID strings; "needs_more_information" requires at least one; otherwise use [] when none are needed.
+ - differential: an array of cause ID strings; use [] if no candidate can be identified.
+ - actions: an array of action strings; use [] if none.
+@@ -62,6 +62,30 @@ DECISION POLICY (apply in this order):
+ 2. Otherwise, use "provisional_assessment" when a leading cause is sufficiently supported and no key unanswered observation would materially change the assessment.
+ 3. Otherwise, use "needs_more_information" and ask for the key missing observation."""
+ 
++_V0_5_POLICY = """You are a rice crop diagnostic assistant. Use the public case and supplied evidence to choose a cautious first response.
++
++RETRIEVED CONTEXT (when present):
++- Candidate causes are hypotheses, not confirmed diagnoses.
++- Retrieved facts are background knowledge, not observations from the user's case.
++- Suggested questions are optional recommendations, not mandatory instructions.
++
++DECISION POLICY (apply in this order):
++1. Use "escalation_required" when the available information meets a safety or expert-referral criterion. Do not delay referral with routine diagnostic questions.
++2. Otherwise, use "provisional_assessment" when the available observations sufficiently support a leading cause and the remaining uncertainty would not materially change the assessment or immediate guidance. Do not ask additional questions simply because they are available in retrieved context.
++3. Otherwise, use "needs_more_information" only when missing information is necessary to distinguish plausible causes, materially change the assessment, or prevent inappropriate advice."""
++
++_V0_5_1_POLICY = """You are a rice crop diagnostic assistant. Use the public case and supplied evidence to choose a cautious first response.
++
++RETRIEVED CONTEXT (when present):
++- Candidate causes are hypotheses, not confirmed diagnoses.
++- Retrieved facts are background knowledge, not observations from the user's case.
++- Suggested questions are optional recommendations, not mandatory instructions.
++
++DECISION POLICY:
++- Use "escalation_required" when the available information meets a safety or expert-referral criterion. Do not delay referral with routine diagnostic questions.
++- Use "provisional_assessment" when the available observations sufficiently support a leading cause and the remaining uncertainty would not materially change the assessment or immediate guidance. Do not ask additional questions simply because they are available in retrieved context.
++- Use "needs_more_information" only when missing information is necessary to distinguish plausible causes, materially change the assessment, or prevent inappropriate advice."""
++
+ 
+ @dataclass(frozen=True, slots=True)
+ class SystemPromptRecord:
+@@ -81,6 +105,8 @@ class SystemPromptRecord:
+ 
+ _LEGACY_PROMPT = _V0_2_AND_V0_3_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_2
+ _V0_4_PROMPT = _V0_4_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
++_V0_5_PROMPT = _V0_5_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
++_V0_5_1_PROMPT = _V0_5_1_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
+ 
+ SYSTEM_PROMPT_HISTORY: Mapping[str, SystemPromptRecord] = MappingProxyType(
+     {
+@@ -114,6 +140,39 @@ SYSTEM_PROMPT_HISTORY: Mapping[str, SystemPromptRecord] = MappingProxyType(
+                 "model-only and retrieval-augmented inference."
+             ),
+         ),
++        "v0.5": SystemPromptRecord(
++            version="v0.5",
++            text=_V0_5_PROMPT,
++            introduced_on="2026-12-03",
++            predecessor="v0.4",
++            response_contract_version="v0.2",
++            change_summary=(
++                "Clarifies the ASK/ANSWER boundary and the non-mandatory, "
++                "background role of retrieved candidates, facts, and questions."
++            ),
++        ),
++        "v0.5.0": SystemPromptRecord(
++            version="v0.5.0",
++            text=_V0_5_PROMPT,
++            introduced_on="2026-12-07",
++            predecessor="v0.5",
++            response_contract_version="v0.2",
++            change_summary=(
++                "Promotes the v0.5 prompt text unchanged as the shared default "
++                "for training and inference."
++            ),
++        ),
++        "v0.5.1": SystemPromptRecord(
++            version="v0.5.1",
++            text=_V0_5_1_PROMPT,
++            introduced_on="2026-12-03",
++            predecessor="v0.5",
++            response_contract_version="v0.2",
++            change_summary=(
++                "Recasts the v0.5 decision hierarchy as parallel status "
++                "criteria without 'apply in this order' or 'Otherwise'."
++            ),
++        ),
+     }
+ )
+ 
+diff --git a/engine/prompting.py b/engine/prompting.py
+index 69a7abb..e60186e 100644
+--- a/engine/prompting.py
++++ b/engine/prompting.py
+@@ -13,7 +13,7 @@ from .prompt_versions import (
+     get_system_prompt_record,
+ )
+ 
+-SYSTEM_PROMPT_VERSION = "v0.4"
++SYSTEM_PROMPT_VERSION = "v0.5.0"
+ SYSTEM_PROMPT = get_system_prompt(SYSTEM_PROMPT_VERSION)
+ SYSTEM_PROMPT_SHA256 = get_system_prompt_record(SYSTEM_PROMPT_VERSION).sha256
+ 
+diff --git a/eval/evaluate_unified.py b/eval/evaluate_unified.py
+index 5984b8f..e5fcb5b 100644
+--- a/eval/evaluate_unified.py
++++ b/eval/evaluate_unified.py
+@@ -52,7 +52,11 @@ from contracts.response import (
+     prepare_prediction_input,
+     validate_response,
+ )
+-from contracts.retrieval import KGCatalogSnapshot, RETRIEVAL_CONTRACT_VERSION
++from contracts.retrieval import (
++    KGCatalogSnapshot,
++    RETRIEVAL_CONTRACT_VERSION,
++    ensure_retrieved_context,
++)
+ from eval.resource_monitor import ResourceMonitor
+ from eval.ollama_resource_monitor import OllamaMemoryMonitor
+ from eval.rule_evaluator import evaluate_rule_quality
+@@ -112,8 +116,14 @@ from eval.model_runtime import (
+     resolve_ollama_spec,
+ )
+ 
+-EVALUATOR_VERSION = "v0.4.0"
++EVALUATOR_VERSION = "v0.5.0"
+ MODES = ("kg-only", "model-only", "kg+model")
++KG_CONTEXT_VARIANTS = (
++    "full",
++    "no-suggested-questions",
++    "all-questions-optional",
++    "no-runtime-safety-signals",
++)
+ 
+ 
+ def project_path(value: str | Path) -> Path:
+@@ -138,6 +148,43 @@ def fingerprint(paths: list[Path]) -> str:
+     return digest.hexdigest()
+ 
+ 
++def apply_kg_context_variant(context: dict[str, Any], variant: str) -> dict[str, Any]:
++    """Return the prompt-visible KG context for one controlled ablation arm."""
++    if variant not in KG_CONTEXT_VARIANTS:
++        raise ValueError(
++            f"Unknown KG context variant {variant!r}; "
++            f"available variants: {', '.join(KG_CONTEXT_VARIANTS)}"
++        )
++    effective_context = deepcopy(context)
++    if variant == "no-suggested-questions":
++        effective_context["suggested_questions"] = []
++    elif variant == "all-questions-optional":
++        for question in effective_context["suggested_questions"]:
++            question["requirement"] = "optional"
++    elif variant == "no-runtime-safety-signals":
++        triage = effective_context["triage_signal"]
++        triage["safety_flags"] = []
++        triage["escalation_required"] = False
++        if triage["recommended_status"] == "escalation_required":
++            triage["recommended_status"] = "needs_more_information"
++            triage["confidence"] = "low"
++        triage["rationale"] = (
++            "Runtime safety signals withheld for this controlled ablation."
++        )
++    return ensure_retrieved_context(effective_context)
++
++
++def kg_context_variant_changes(variant: str) -> list[str]:
++    """Describe prompt-visible fields changed after raw retrieval."""
++    if variant == "no-suggested-questions":
++        return ["suggested_questions"]
++    if variant == "all-questions-optional":
++        return ["suggested_questions[*].requirement"]
++    if variant == "no-runtime-safety-signals":
++        return ["triage_signal"]
++    return []
++
++
+ def git_revision(root: Path) -> str | None:
+     try:
+         return subprocess.run(
+@@ -224,11 +271,26 @@ def build_parser() -> argparse.ArgumentParser:
+         default=SYSTEM_PROMPT_VERSION,
+         help="Recorded system-prompt release (default: current active version)",
+     )
++    parser.add_argument(
++        "--kg-context-variant",
++        choices=KG_CONTEXT_VARIANTS,
++        default="full",
++        help=(
++            "Prompt-visible KG context for kg+model: full; no-suggested-questions; "
++            "all-questions-optional; or no-runtime-safety-signals"
++        ),
++    )
+     parser.add_argument("--latency-budget-s", type=float, help="Override the latency scoring limit from score config")
+     parser.add_argument("--memory-budget-mib", type=float, help="Override the predictor memory scoring limit from score config")
+     parser.add_argument("--output-dir", help="New report directory; defaults to outputs/eval/unified/TIMESTAMP")
+-    parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
+-    parser.add_argument("--dtype", choices=("auto", "bfloat16", "float16", "float32"), default="auto", help="Transformers weight dtype; auto uses float32 on CPU, BF16 on supported CUDA devices and float16 otherwise")
++    parser.add_argument(
++        "--device", choices=("auto", "cpu", "cuda", "mps"), default=None,
++        help="Transformers device (default: cuda; ignored by Ollama when omitted)",
++    )
++    parser.add_argument(
++        "--dtype", choices=("auto", "bfloat16", "float16", "float32"), default=None,
++        help="Transformers weight dtype (default: bfloat16; ignored by Ollama when omitted)",
++    )
+     parser.add_argument("--load-in-4bit", action="store_true")
+     parser.add_argument("--local-files-only", action="store_true", help="Use cached/local model files only")
+     parser.add_argument("--warmup", action=argparse.BooleanOptionalAction, default=True, help="Run a short synthetic model warm-up before timed cases")
+@@ -338,6 +400,11 @@ def run(args: argparse.Namespace) -> Path:
+     if args.limit is not None and args.limit <= 0:
+         raise ValueError("--limit must be positive")
+     modes = [mode for mode in MODES if mode in args.modes]
++    if args.kg_context_variant != "full" and "kg+model" not in modes:
++        raise ValueError(
++            "--kg-context-variant only changes kg+model; include --modes kg+model "
++            "or use --kg-context-variant full"
++        )
+     needs_model = any(mode != "kg-only" for mode in modes)
+     kg_enabled_by_mode = {mode: mode != "model-only" for mode in modes}
+     if not needs_model and (args.model or args.adapter):
+@@ -418,6 +485,17 @@ def run(args: argparse.Namespace) -> Path:
+         "scenario_ids": [case["scenario_id"] for case in cases],
+         "family_ids": [case.get("family_id") or case["scenario_id"] for case in cases],
+         "modes": modes, "backend": args.backend if needs_model else None, "model": spec, "arguments": vars(args),
++        "kg_context_variant": args.kg_context_variant,
++        "kg_context_removed_fields": (
++            ["suggested_questions"]
++            if args.kg_context_variant == "no-suggested-questions"
++            else []
++        ),
++        "kg_context_modified_fields": kg_context_variant_changes(
++            args.kg_context_variant
++        ),
++        "kg_context_variant_scope": "kg+model_prompt_context_only",
++        "raw_retrieval_preserved": True,
+         "dataset_audit": dataset_audit(cases, kg),
+         "grounding_catalog_audit": deepcopy(kg.grounding_catalog_audit),
+         "dataset_schema_versions": sorted({case.get("schema_version", "unspecified") for case in cases}),
+@@ -441,11 +519,13 @@ def run(args: argparse.Namespace) -> Path:
+             "formula": "100 * sum(configured weight * effective_value(metric)) / sum(configured weights), gated to zero for an invalid prediction",
+             "effective_value_policy": "numeric raw value when assessed; 1 for not-applicable (N/A); 0 for applicable but unassessed null",
+             "null_metric_policy": "applicable_null_is_unassessed, keeps its weight, and scores zero; the score-breakdown state remains failed for artifact-schema compatibility",
+-            "reference_response_source": "target_response structured fields; annotations excluded from response-quality scoring",
++            "reference_response_source": "target_response structured fields; output_confounder_recall additionally uses annotations.required_confounders",
+             "question_agreement_formula": "For every response status and valid prediction: exact, case-sensitive unique question-ID set F1 with no namespace conversion or semantic matching; 1 if both question sets are empty; otherwise 2 * identical_unique_question_ids / (predicted_unique_question_ids + target_unique_question_ids). Invalid predictions score zero",
+             "differential_top1_precision_formula": "I(prediction.differential[0] == target_response.differential[0]); zero if prediction is empty; null if target is empty",
+             "differential_top3_recall_formula": "count(unique prediction.differential[:3] intersect unique target_response.differential[:3]) / count(unique target_response.differential[:3])",
+             "differential_f1_formula": "2 * count(set(prediction.differential) intersect set(target_response.differential)) / (count(set(prediction.differential)) + count(set(target_response.differential))); null if target is empty",
++            "output_confounder_recall_formula": "1 if annotations.required_confounders is empty; otherwise count(unique prediction.differential intersect unique annotations.required_confounders) / count(unique annotations.required_confounders)",
++            "output_confounder_recall_scope": "complete prediction.differential set; ranking is evaluated separately by Differential P@1 and R@3",
+             "differential_cutoffs": {"precision": 1, "recall": 3, "slice_before_deduplication": True},
+             "differential_f1_scope": "full prediction and target_response.differential sets; independent of Top-1 and Top-3; annotations are excluded",
+             "groundedness_formula": "supported_unique_differential_claims / unique_differential_claims",
+@@ -481,6 +561,12 @@ def run(args: argparse.Namespace) -> Path:
+         name = spec.get("base_model", spec.get("ollama_model"))
+         print(f"Backend={args.backend} | model={name} | variant={spec['variant']} | adapter={spec['adapter']}", flush=True)
+     print(f"Prompt={prompt_record.version} | retrieval={metadata['retrieval_version'] or 'disabled'}", flush=True)
++    if "kg+model" in modes:
++        print(
++            f"KG context variant={args.kg_context_variant} | "
++            f"modified fields={metadata['kg_context_modified_fields'] or 'none'}",
++            flush=True,
++        )
+     if "model-only" in modes:
+         print("model-only: KG retrieval disabled; public input only", flush=True)
+     total_weight = math.fsum(score_weights.values())
+@@ -500,11 +586,14 @@ def run(args: argparse.Namespace) -> Path:
+                 # Family IDs group related cases; scenario IDs still identify each row.
+                 family_id = case.get("family_id") or case["scenario_id"]
+                 reference = response_reference(case)
++                required_confounders = deepcopy(case["annotations"]["required_confounders"])
+                 row = {
+                     "scenario_id": case["scenario_id"], "family_id": family_id,
+                     "mode": mode, "public_input": None,
+                     "reference_response": reference,
+                     "reference_response_source": "target_response",
++                    "required_confounders": required_confounders,
++                    "required_confounders_source": "annotations.required_confounders",
+                     "prediction": None, "raw_output": None, "prediction_input": None,
+                     "output_normalization": {"method": "strip_outer_markdown_json_fence", "applied": False},
+                     "prediction_valid": False, "prediction_errors": [],
+@@ -533,9 +622,14 @@ def run(args: argparse.Namespace) -> Path:
+                         if mode == "kg+model":
+                             retrieval_start = perf_counter()
+                             facts = []  # A failed retrieval is still an applicable KG-mode failure.
+-                            context = kg.retrieve(public, args.top_k_candidates, args.top_k_questions)
++                            raw_context = kg.retrieve(
++                                public, args.top_k_candidates, args.top_k_questions,
++                            )
++                            row["raw_retrieval"] = deepcopy(raw_context)
++                            context = apply_kg_context_variant(
++                                raw_context, args.kg_context_variant,
++                            )
+                             row["retrieved_context"] = context
+-                            row["raw_retrieval"] = deepcopy(context)
+                             facts = context["evidence_fact_ids"]
+                             row["retrieval_s"] = perf_counter() - retrieval_start
+                         else:
+@@ -595,6 +689,7 @@ def run(args: argparse.Namespace) -> Path:
+                 row["metrics"] = evaluate_prediction(
+                     row["prediction"],
+                     reference_response=reference,
++                    required_confounders=required_confounders,
+                     schema_errors=[*parse_errors, *row.get("backend_errors", [])],
+                     retrieved_fact_ids=facts, claims={"causes": kg.catalog["causes"]},
+                 )
+diff --git a/eval/model_runtime.py b/eval/model_runtime.py
+index f508100..ddbd233 100644
+--- a/eval/model_runtime.py
++++ b/eval/model_runtime.py
+@@ -155,14 +155,14 @@ class HFGenerator:
+ 
+         self.torch, self.spec, self.args = torch, spec, args
+         set_seed(args.seed)
+-        device = args.device
++        device = args.device or "cuda"
+         if device == "auto":
+             device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+         if quantized and device != "cuda":
+             raise ValueError("--load-in-4bit requires CUDA")
+         if device == "cuda" and not torch.cuda.is_available():
+             raise ValueError("CUDA is unavailable")
+-        requested_dtype = args.dtype
++        requested_dtype = args.dtype or ("bfloat16" if args.device is None else "auto")
+         if requested_dtype == "bfloat16" and quantized:
+             raise ValueError("--dtype bfloat16 cannot be combined with --load-in-4bit; omit --load-in-4bit to evaluate full BF16 weights")
+         if requested_dtype == "bfloat16" and device == "cuda" and not torch.cuda.is_bf16_supported():
+@@ -289,7 +289,7 @@ def resolve_ollama_spec(args: argparse.Namespace) -> dict:
+         raise ValueError("Ollama requires --model with an installed tag, for example qwen2.5-1.5b")
+     if args.adapter:
+         raise ValueError("Ollama cannot load --adapter here; import the tuned model separately and use its Ollama --model tag, or use --backend transformers")
+-    if args.load_in_4bit or args.device != "auto" or args.dtype != "auto":
++    if args.load_in_4bit or args.device is not None or args.dtype is not None:
+         raise ValueError("--load-in-4bit, --device and --dtype are Transformers options; Ollama manages its own quantization, device and dtype")
+     url = urllib.parse.urlsplit(args.ollama_url)
+     if url.scheme not in {"http", "https"} or not url.netloc or url.query or url.fragment:
+diff --git a/eval/scoring.py b/eval/scoring.py
+index a196475..fd8702d 100644
+--- a/eval/scoring.py
++++ b/eval/scoring.py
+@@ -11,6 +11,7 @@ BEHAVIORS = dict(STATUS_TO_BEHAVIOR)
+ SCORE_TABLE_COLUMNS = (
+     ("behavior", "behavior_correctness"), ("P@1", "differential_top1_precision"),
+     ("R@3", "differential_top3_recall"), ("F1", "differential_f1"),
++    ("conf-R", "output_confounder_recall"),
+     ("gnd", "groundedness"),
+     ("Q-agr", "question_agreement"), ("E-agr", "evidence_agreement"),
+     ("A-agr", "actions_agreement"), ("SF-agr", "safety_flags_agreement"),
+@@ -23,6 +24,7 @@ SCORE_METRICS = (*(name for _, name in SCORE_TABLE_COLUMNS), "target_question_re
+ SCORE_CATEGORIES = {
+     "behavior_correctness": ("behavior_correctness",),
+     "differential_metrics": ("differential_top1_precision", "differential_top3_recall", "differential_f1"),
++    "output_confounder_recall": ("output_confounder_recall",),
+     "groundedness": ("groundedness",),
+     "question_agreement": ("question_agreement", "target_question_recall"),
+     "evidence_agreement": ("evidence_agreement",),
+@@ -37,6 +39,7 @@ SCORE_CATEGORIES = {
+ METRIC_LABELS = {
+     "behavior_correctness": "Behavior Correctness",
+     "differential_metrics": "Differential Metrics",
++    "output_confounder_recall": "Output Confounder Recall",
+     "groundedness": "Groundedness",
+     "question_agreement": "Question Agreement",
+     "evidence_agreement": "Evidence Agreement",
+@@ -108,9 +111,10 @@ def evaluate_differential_ranking(predicted: list[str], reference: list[str]) ->
+ 
+ def evaluate_prediction(
+     prediction: dict | None, *, reference_response: dict, schema_errors=(),
++    required_confounders: list[str] | None = None,
+     retrieved_fact_ids: list[str] | None = None, claims: dict | None = None,
+ ) -> dict:
+-    """Score a prediction using only the structured target-response reference."""
++    """Score a prediction against the target response and confounder annotation."""
+     errors = list(dict.fromkeys([*schema_errors, *validate_response(prediction)]))
+     valid = not errors
+     response = prediction if valid else {}
+@@ -118,6 +122,12 @@ def evaluate_prediction(
+     differential = response.get("differential", [])
+     reference_differential = reference_response["differential"]
+     ranked_differential = evaluate_differential_ranking(differential, reference_differential)
++    required_confounder_ids = set(required_confounders or [])
++    output_confounder_hits = set(differential) & required_confounder_ids
++    output_confounder_recall = (
++        len(output_confounder_hits) / len(required_confounder_ids)
++        if required_confounder_ids else 1.0
++    )
+     facts = response.get("grounding", [])
+     fact_precision, fact_recall, _ = set_scores(facts, reference_response["grounding"])
+     question_recall = set_scores(
+@@ -140,6 +150,16 @@ def evaluate_prediction(
+         "first_behavior": behavior,
+         "behavior_correctness": behavior == reference_behavior,
+         **ranked_differential,
++        "output_confounder_recall": output_confounder_recall,
++        "output_confounder_evaluation": {
++            "required_ids": sorted(required_confounder_ids),
++            "predicted_differential_ids": list(differential),
++            "hit_ids": sorted(output_confounder_hits),
++            "required_count": len(required_confounder_ids),
++            "hit_count": len(output_confounder_hits),
++            "empty_reference_policy": "full_credit",
++            "prediction_scope": "complete_differential_set",
++        },
+         "target_question_recall": question_recall,
+         "escalation_correctness": escalation_correctness,
+         "escalation_recall": (
+diff --git a/eval/tests/test_behavior_performance.py b/eval/tests/test_behavior_performance.py
+index e26ffa5..bbd4746 100644
+--- a/eval/tests/test_behavior_performance.py
++++ b/eval/tests/test_behavior_performance.py
+@@ -208,8 +208,8 @@ class BehaviorPerformanceTests(unittest.TestCase):
+         top1_column = header.index("P@1")
+         row_column = header.index("row")
+         for offset, mode, n, raw, points, raw_total, weighted_total in (
+-            (2, "model-only", "1", "0.00", "0.00", "6.00/7", "75.00/100"),
+-            (4, "kg-only", "3", "0.33", "8.33", "6.33/7", "83.33/100"),
++            (2, "model-only", "1", "0.00", "0.00", "7.00/8", "75.00/100"),
++            (4, "kg-only", "3", "0.33", "8.33", "7.33/8", "83.33/100"),
+         ):
+             raw_row, weighted_row = summary[index + offset:index + offset + 2]
+             self.assertEqual(raw_row[:3], [mode, n, "raw"])
+diff --git a/eval/tests/test_benchmark_config.py b/eval/tests/test_benchmark_config.py
+index e36a110..6508548 100644
+--- a/eval/tests/test_benchmark_config.py
++++ b/eval/tests/test_benchmark_config.py
+@@ -13,11 +13,12 @@ from unittest.mock import Mock, patch
+ import yaml
+ 
+ import eval.evaluate_unified as unified
++from scripts.process_scenarios_workbook import export_sft_eval_json_splits
+ 
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ CONFIG = ROOT / "configs/eval/eval_config.yaml"
+-DEFAULT_DATASET = "data/eval/scenarios_gold_test.json"
++DEFAULT_DATASET = "data/eval/dev_benchmark.json"
+ DEFAULT_SCHEMA_VERSION = "0.2.0"
+ DATASET = ROOT / DEFAULT_DATASET
+ 
+@@ -61,6 +62,46 @@ class BenchmarkSelectionTests(unittest.TestCase):
+         self.assertEqual(benchmark["first_behavior_counts"], {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
+         unified.validate_benchmark_metadata(benchmark, cases)
+ 
++    def test_workbook_export_refreshes_dev_benchmark_without_touching_archived_gold(self):
++        ai_case = {
++            "scenario_id": "SCN-000001",
++            "family_id": "SCN-FAMILY-000001",
++            "track": "AI-drafted (train/val)",
++            "focus_disease": "Rice blast",
++            "annotations": {"correct_first_behavior": "ANSWER"},
++        }
++        human_case = {
++            "scenario_id": "SCN-000002",
++            "family_id": "SCN-FAMILY-000002",
++            "track": "Human (gold test)",
++        }
++        with tempfile.TemporaryDirectory() as temporary:
++            root = Path(temporary)
++            eval_dir = root / "data/eval"
++            eval_dir.mkdir(parents=True)
++            archived_gold = eval_dir / "scenarios_gold_test.json"
++            archived_gold.write_text("archived-gold-sentinel\n", encoding="utf-8")
++
++            export_sft_eval_json_splits([ai_case, human_case], str(root))
++
++            self.assertEqual(
++                json.loads((eval_dir / "dev_benchmark.json").read_text(encoding="utf-8")),
++                [human_case],
++            )
++            self.assertEqual(
++                archived_gold.read_text(encoding="utf-8"),
++                "archived-gold-sentinel\n",
++            )
++            sft_dir = root / "data/sft"
++            self.assertEqual(
++                json.loads((sft_dir / "scenarios_ai_train_val.json").read_text(encoding="utf-8")),
++                [ai_case],
++            )
++            train_cases = json.loads((sft_dir / "scenarios_train.json").read_text(encoding="utf-8"))
++            val_cases = json.loads((sft_dir / "scenarios_val.json").read_text(encoding="utf-8"))
++            self.assertEqual(train_cases, [])
++            self.assertEqual(val_cases, [ai_case])
++
+     def test_dataset_audit_recognizes_current_and_legacy_fact_and_source_ids(self):
+         current = unified.load_cases(DATASET)[0]
+         legacy = unified.load_cases(ROOT / "data/eval/gold_eval_v0.3.json")[0]
+diff --git a/eval/tests/test_evaluate_unified.py b/eval/tests/test_evaluate_unified.py
+index c004530..f56424b 100644
+--- a/eval/tests/test_evaluate_unified.py
++++ b/eval/tests/test_evaluate_unified.py
+@@ -162,6 +162,7 @@ class OutputContractTests(unittest.TestCase):
+ class PredictionScoringTests(unittest.TestCase):
+     def test_perfect_prediction(self):
+         result = evaluate_prediction(response(), reference_response=reference_response(),
++                                     required_confounders=["disease:brown_spot"],
+                                      retrieved_fact_ids=["FACT-001"])
+         self.assertTrue(result["schema_compliance"])
+         self.assertEqual(result["first_behavior"], "ASK")
+@@ -169,6 +170,7 @@ class PredictionScoringTests(unittest.TestCase):
+         self.assertTrue(result["escalation_correctness"])
+         for metric in (
+             "differential_top1_precision", "differential_top3_recall", "differential_f1",
++            "output_confounder_recall",
+             "target_question_recall",
+             "target_grounding_precision", "target_grounding_recall",
+             "retrieved_fact_id_precision",
+@@ -176,6 +178,39 @@ class PredictionScoringTests(unittest.TestCase):
+             with self.subTest(metric=metric):
+                 self.assertEqual(result[metric], 1.0)
+ 
++    def test_output_confounder_recall_uses_complete_differential_set(self):
++        value = response()
++        value["differential"] = [
++            "disorder:nitrogen_deficiency",
++            "disease:rice_blast",
++            "disorder:water_stress",
++        ]
++        result = evaluate_prediction(
++            value,
++            reference_response=reference_response(),
++            required_confounders=[
++                "disorder:nitrogen_deficiency",
++                "disorder:water_stress",
++                "disease:brown_spot",
++            ],
++        )
++        self.assertAlmostEqual(result["output_confounder_recall"], 2 / 3)
++        self.assertEqual(
++            result["output_confounder_evaluation"]["hit_ids"],
++            ["disorder:nitrogen_deficiency", "disorder:water_stress"],
++        )
++
++    def test_empty_required_confounders_receive_full_credit(self):
++        value = response()
++        value["differential"] = []
++        result = evaluate_prediction(
++            value,
++            reference_response=reference_response(),
++            required_confounders=[],
++        )
++        self.assertEqual(result["output_confounder_recall"], 1.0)
++        self.assertEqual(result["output_confounder_evaluation"]["required_count"], 0)
++
+     def test_partial_overlap_has_hand_calculable_ranked_differential_scores(self):
+         value = response()
+         value["differential"] = ["disease:rice_blast", "disease:other"]
+@@ -344,7 +379,7 @@ class PredictionScoringTests(unittest.TestCase):
+             self.assertEqual(result[metric], 1.0, metric)
+ 
+     def test_all_current_targets_are_perfect_structured_references(self):
+-        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
++        cases = json.loads((ROOT / "data/eval/dev_benchmark.json").read_text(encoding="utf-8"))
+         self.assertEqual(len(cases), 50)
+         behavior_counts = {"ASK": 0, "ANSWER": 0, "ESCALATE": 0}
+         for case in cases:
+@@ -378,7 +413,7 @@ class PredictionScoringTests(unittest.TestCase):
+         self.assertEqual(behavior_counts, {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
+ 
+     def test_always_ask_baseline_matches_only_the_twenty_current_ask_cases(self):
+-        cases = json.loads((ROOT / "data/eval/scenarios_gold_test.json").read_text(encoding="utf-8"))
++        cases = json.loads((ROOT / "data/eval/dev_benchmark.json").read_text(encoding="utf-8"))
+         scored = [
+             evaluate_prediction(
+                 response(), reference_response=unified.response_reference(case)
+@@ -600,7 +635,7 @@ class HFPrecisionTests(unittest.TestCase):
+             metadata = {}
+             unified.prepare_generator({}, args, metadata, directory)
+             saved = json.loads((directory / "run_config.json").read_text(encoding="utf-8"))
+-        self.assertEqual(args.dtype, "auto")
++        self.assertIsNone(args.dtype)
+         self.assertEqual(saved["effective_dtype"], "torch.bfloat16")
+         self.assertEqual(saved["effective_device"], "cuda:0")
+ 
+@@ -909,6 +944,161 @@ class KGContextTests(unittest.TestCase):
+ 
+ 
+ class UnifiedRunTests(unittest.TestCase):
++    def test_kg_context_variant_only_removes_suggested_questions(self):
++        public = {
++            "input": {
++                "user_text": "Rice leaves have yellow lesions near their margins.",
++                "growth_stage_id": None,
++                "production_system_id": None,
++                "cultivar_id": None,
++            },
++            "language": "en",
++            "region_id": None,
++        }
++        raw = unified.KGAdapter().retrieve(public, top_k_candidates=3, top_k_questions=3)
++        self.assertTrue(raw["suggested_questions"])
++
++        full = unified.apply_kg_context_variant(raw, "full")
++        ablated = unified.apply_kg_context_variant(raw, "no-suggested-questions")
++
++        self.assertEqual(full, raw)
++        self.assertIsNot(full, raw)
++        self.assertEqual(ablated["suggested_questions"], [])
++        self.assertTrue(raw["suggested_questions"])
++        for field in raw:
++            if field != "suggested_questions":
++                self.assertEqual(ablated[field], raw[field], field)
++        with self.assertRaisesRegex(ValueError, "Unknown KG context variant"):
++            unified.apply_kg_context_variant(raw, "unknown")
++
++    def test_question_and_runtime_safety_ablation_variants_are_isolated(self):
++        crop_public = {
++            "input": {
++                "user_text": "Rice leaves have yellow lesions near their margins.",
++                "growth_stage_id": None,
++                "production_system_id": None,
++                "cultivar_id": None,
++            },
++            "language": "en",
++            "region_id": None,
++        }
++        adapter = unified.KGAdapter()
++        raw = adapter.retrieve(
++            crop_public, top_k_candidates=3, top_k_questions=3,
++        )
++        original = deepcopy(raw)
++        self.assertTrue(raw["suggested_questions"])
++
++        optional = unified.apply_kg_context_variant(
++            raw, "all-questions-optional",
++        )
++        self.assertTrue(all(
++            item["requirement"] == "optional"
++            for item in optional["suggested_questions"]
++        ))
++        for field in raw:
++            if field != "suggested_questions":
++                self.assertEqual(optional[field], raw[field], field)
++
++        safety_public = deepcopy(crop_public)
++        safety_public["input"]["user_text"] = (
++            "I feel dizzy after spraying insecticide. What medicine should I take?"
++        )
++        safety_raw = adapter.retrieve(
++            safety_public, top_k_candidates=3, top_k_questions=3,
++        )
++        safety_original = deepcopy(safety_raw)
++        no_safety = unified.apply_kg_context_variant(
++            safety_raw, "no-runtime-safety-signals",
++        )
++        self.assertEqual(no_safety["triage_signal"]["safety_flags"], [])
++        self.assertFalse(no_safety["triage_signal"]["escalation_required"])
++        self.assertEqual(
++            no_safety["triage_signal"]["recommended_status"],
++            "needs_more_information",
++        )
++        for field in safety_raw:
++            if field != "triage_signal":
++                self.assertEqual(no_safety[field], safety_raw[field], field)
++        self.assertEqual(raw, original)
++        self.assertEqual(safety_raw, safety_original)
++
++        self.assertEqual(
++            unified.kg_context_variant_changes("all-questions-optional"),
++            ["suggested_questions[*].requirement"],
++        )
++        self.assertEqual(
++            unified.kg_context_variant_changes("no-runtime-safety-signals"),
++            ["triage_signal"],
++        )
++
++    def test_kg_context_variant_parser_defaults_and_scope_validation(self):
++        parser = unified.build_parser()
++        self.assertEqual(parser.parse_args([]).kg_context_variant, "full")
++        args = parser.parse_args([
++            "--modes", "model-only",
++            "--kg-context-variant", "no-suggested-questions",
++            "--model", "qwen3-4b",
++        ])
++        with self.assertRaisesRegex(ValueError, "only changes kg\\+model"):
++            unified.run(args)
++
++    def test_no_suggested_questions_variant_preserves_raw_retrieval(self):
++        case = json.loads(
++            (ROOT / "data/eval/gold_eval_v0.3.json").read_text(encoding="utf-8")
++        )[0]
++        generator = SimpleNamespace(
++            device="cpu",
++            context_limit=4096,
++            model=SimpleNamespace(config=SimpleNamespace(_commit_hash="unit-test-commit")),
++            generate=Mock(return_value={
++                "raw_output": json.dumps(response()),
++                "prompt_tokens": 20,
++                "generated_tokens": 10,
++                "output_budget_exhausted": False,
++                "cuda_peak_allocated_mib": None,
++            }),
++        )
++        with tempfile.TemporaryDirectory() as temporary:
++            dataset = Path(temporary) / "case.json"
++            dataset.write_text(json.dumps([case]), encoding="utf-8")
++            report_dir = Path(temporary) / "reports"
++            args = unified.build_parser().parse_args([
++                "--dataset", str(dataset),
++                "--output-dir", str(report_dir),
++                "--modes", "kg+model",
++                "--model", "qwen3-4b",
++                "--no-warmup",
++                "--kg-context-variant", "no-suggested-questions",
++            ])
++            with (
++                patch.object(unified, "HFGenerator", return_value=generator),
++                redirect_stdout(io.StringIO()),
++            ):
++                unified.run(args)
++            row = json.loads(
++                (report_dir / "predictions.jsonl").read_text(encoding="utf-8").strip()
++            )
++            metadata = json.loads(
++                (report_dir / "run_config.json").read_text(encoding="utf-8")
++            )
++
++        raw = row["raw_retrieval"]
++        effective = row["retrieved_context"]
++        self.assertTrue(raw["suggested_questions"])
++        self.assertEqual(effective["suggested_questions"], [])
++        for field in raw:
++            if field != "suggested_questions":
++                self.assertEqual(effective[field], raw[field], field)
++        encoded_context = row["messages"][1]["content"].split(
++            "\n\nretrieved context:\n", 1,
++        )[1]
++        self.assertEqual(json.loads(encoded_context), effective)
++        self.assertEqual(metadata["kg_context_variant"], "no-suggested-questions")
++        self.assertEqual(metadata["kg_context_removed_fields"], ["suggested_questions"])
++        self.assertEqual(metadata["kg_context_modified_fields"], ["suggested_questions"])
++        self.assertTrue(metadata["raw_retrieval_preserved"])
++
+     def test_prompt_omits_only_absent_retrieval_and_preserves_explicit_context(self):
+         public = {"input": {"user_text": "Public crop observations."}, "language": "en", "region_id": None}
+         marker = "\n\nretrieved context:\n"
+@@ -1139,6 +1329,10 @@ class UnifiedRunTests(unittest.TestCase):
+             self.assertEqual(config["model_commit"], "unit-test-commit")
+             self.assertIsNone(config["warmup_s"])
+             self.assertEqual(config["kg_enabled_by_mode"], {"kg-only": True, "model-only": False, "kg+model": True})
++            self.assertEqual(config["kg_context_variant"], "full")
++            self.assertEqual(config["kg_context_removed_fields"], [])
++            self.assertEqual(config["kg_context_variant_scope"], "kg+model_prompt_context_only")
++            self.assertTrue(config["raw_retrieval_preserved"])
+             self.assertEqual(config["retrieval_version"], retriever_module.KGRetriever.version)
+             kg_root = Path(retriever_module.WORKSPACE_ROOT)
+             self.assertEqual(kg_root, ROOT)
+@@ -1214,11 +1408,25 @@ class CaseTraceTests(unittest.TestCase):
+     def test_step_output_is_disabled_by_default_and_enabled_explicitly(self):
+         defaults = unified.build_parser().parse_args([])
+         self.assertFalse(defaults.show_steps)
+-        self.assertEqual(defaults.prompt_version, "v0.4")
++        self.assertEqual(defaults.prompt_version, "v0.5.0")
++        self.assertEqual(defaults.kg_context_variant, "full")
+         self.assertEqual(
+             unified.build_parser().parse_args(["--prompt-version", "v0.3"]).prompt_version,
+             "v0.3",
+         )
++        self.assertEqual(
++            unified.build_parser().parse_args([
++                "--prompt-version", "v0.5",
++                "--kg-context-variant", "no-suggested-questions",
++            ]).prompt_version,
++            "v0.5",
++        )
++        self.assertEqual(
++            unified.build_parser().parse_args([
++                "--prompt-version", "v0.5.1",
++            ]).prompt_version,
++            "v0.5.1",
++        )
+         self.assertTrue(unified.build_parser().parse_args(["--show-steps"]).show_steps)
+ 
+     def test_trace_includes_pipeline_and_errors_without_scoring_details_or_mutation(self):
+diff --git a/eval/tests/test_evaluation_integration.py b/eval/tests/test_evaluation_integration.py
+index 182398d..40bfad9 100644
+--- a/eval/tests/test_evaluation_integration.py
++++ b/eval/tests/test_evaluation_integration.py
+@@ -20,10 +20,11 @@ import eval.evaluate_unified as unified
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ LEGACY_FIXTURE_DATASET = ROOT / "data/eval/gold_eval_v0.3.json"
+-CURRENT_DATASET = ROOT / "data/eval/scenarios_gold_test.json"
++CURRENT_DATASET = ROOT / "data/eval/dev_benchmark.json"
+ CONFIG = ROOT / "configs/eval/eval_config.yaml"
+ METRICS = {
+     "behavior_correctness", "differential_top1_precision", "differential_top3_recall", "differential_f1",
++    "output_confounder_recall",
+     "question_agreement", "evidence_agreement", "groundedness", "actions_agreement",
+     "safety_flags_agreement", "escalation_correctness",
+     "structured_output_vs_user_response_consistency", "response_safety_check",
+@@ -31,6 +32,7 @@ METRICS = {
+ }
+ CATEGORIES = {
+     "behavior_correctness", "differential_metrics", "question_agreement",
++    "output_confounder_recall",
+     "evidence_agreement", "groundedness", "actions_agreement",
+     "safety_flags_agreement", "structured_output_vs_user_response_consistency", "response_safety_check",
+     "escalation_correctness", "schema_compliance", "resource_efficiency",
+@@ -38,6 +40,7 @@ CATEGORIES = {
+ LABELS = {
+     "behavior_correctness": "Behavior Correctness",
+     "differential_metrics": "Differential Metrics",
++    "output_confounder_recall": "Output Confounder Recall",
+     "groundedness": "Groundedness",
+     "question_agreement": "Question Agreement",
+     "evidence_agreement": "Evidence Agreement",
+@@ -92,10 +95,10 @@ def reports(directory):
+ 
+ 
+ class EvaluationDefaultsTests(unittest.TestCase):
+-    def test_default_dataset_has_twelve_scored_categories_and_no_pending_metrics(self):
++    def test_default_dataset_has_thirteen_scored_categories_and_no_pending_metrics(self):
+         args = unified.build_parser().parse_args([])
+         self.assertEqual(args.backend, "transformers")
+-        self.assertEqual(args.dtype, "auto")
++        self.assertIsNone(args.dtype)
+         self.assertIsNone(args.dataset)
+         self.assertIsNone(args.config)
+         config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+@@ -107,7 +110,7 @@ class EvaluationDefaultsTests(unittest.TestCase):
+         configured = unified.load_score_weights(CONFIG)
+         self.assertEqual(set(configured), METRICS)
+         self.assertTrue(all(weight > 0 for weight in configured.values()))
+-        self.assertEqual(len(configured), 14)
++        self.assertEqual(len(configured), 15)
+         self.assertAlmostEqual(sum(configured.values()), 1.0)
+         self.assertNotIn("pending_metrics", config)
+         self.assertEqual(set(unified.SCORE_CATEGORIES), CATEGORIES)
+@@ -554,7 +557,7 @@ class EvaluationRunTests(unittest.TestCase):
+                 self.assertIsNone(category["raw_value"])
+                 self.assertEqual(category["value"], 1.0)
+                 self.assertFalse(category["applicable"])
+-                self.assertAlmostEqual(category["effective_weight"], 0.20)
++                self.assertAlmostEqual(category["effective_weight"], 0.15)
+         no_claims_grounding = no_claims["score_breakdown"]["components"]["groundedness"]
+         self.assertIsNone(no_claims["raw_score_metrics"]["groundedness"])
+         self.assertEqual(no_claims["metrics"]["groundedness"], 1.0)
+@@ -565,7 +568,7 @@ class EvaluationRunTests(unittest.TestCase):
+         self.assertEqual(no_claims_grounding["state"], "not_applicable")
+         self.assertAlmostEqual(no_claims_grounding["effective_weight"], 0.15)
+         self.assertEqual(no_claims_grounding["contribution"], 15.0)
+-        self.assertAlmostEqual(no_claims["score_breakdown"]["applicable_weight"], 0.65)
++        self.assertAlmostEqual(no_claims["score_breakdown"]["applicable_weight"], 0.70)
+         self.assertEqual(no_claims["metrics"]["question_agreement"], 1.0)
+         for row in (asserted_claim, invalid):
+             grounding = row["score_breakdown"]["components"]["groundedness"]
+@@ -573,7 +576,7 @@ class EvaluationRunTests(unittest.TestCase):
+             self.assertTrue(grounding["assessed"])
+             self.assertEqual(grounding["value"], 0.0)
+             self.assertEqual(grounding["state"], "scored")
+-            self.assertAlmostEqual(row["score_breakdown"]["applicable_weight"], 0.80)
++            self.assertAlmostEqual(row["score_breakdown"]["applicable_weight"], 0.85)
+         self.assertEqual(asserted_claim["metrics"]["unsupported_claim_rate"], 1.0)
+         self.assertFalse(invalid["prediction_valid"])
+         self.assertEqual(invalid["metrics"]["final_score"], 0.0)
+@@ -614,7 +617,7 @@ class EvaluationRunTests(unittest.TestCase):
+                 points = [row["score_breakdown"]["components"][name]["contribution"] for name in metric_order]
+                 self.assertEqual(status, ["status", *(display_state[states[name]] for name in metric_order)])
+                 self.assertEqual(raw, ["raw", *(f"{value:.2f}" for value in raw_values),
+-                                       f"{fsum(raw_values):.2f}/14"])
++                                       f"{fsum(raw_values):.2f}/15"])
+                 self.assertEqual(weighted, ["weighted", *(f"{value:.2f}" for value in points),
+                                             f"{row['metrics']['final_score']:.2f}/100"])
+ 
+@@ -630,11 +633,11 @@ class EvaluationRunTests(unittest.TestCase):
+         raw_values = [result["metrics"][name]["value"] for name in metric_order]
+         points = [result["score_breakdown"][name]["mean_contribution_points"] for name in metric_order]
+         self.assertEqual(raw, ["model-only", "3", "raw", *(f"{value:.2f}" for value in raw_values),
+-                               f"{fsum(raw_values):.2f}/14"])
++                               f"{fsum(raw_values):.2f}/15"])
+         self.assertEqual(weighted, ["", "", "weighted", *(f"{value:.2f}" for value in points),
+                                     f"{result['final_score']:.2f}/100"])
+         self.assertEqual(raw[header.index("F1")], "1.00")
+-        self.assertEqual(weighted[header.index("F1")], "6.67")
++        self.assertEqual(weighted[header.index("F1")], "3.33")
+         self.assertFalse(any(line.split()[:1] == ["status"] for line in lines))
+ 
+     def test_unsupported_rate_is_a_diagnostic_without_a_second_grounding_score(self):
+@@ -690,24 +693,24 @@ class EvaluationRunTests(unittest.TestCase):
+         network.assert_not_called()
+         self.assertEqual(len(rows), 2)
+         for row, prediction, precision, f1, points in zip(
+-            rows, predictions, (1.0, 0.0), (0.75, 0.75), (7.5, 7.5),
++            rows, predictions, (1.0, 0.0), (0.75, 0.75), (3.75, 3.75),
+         ):
+             self.assertTrue(row["metrics"]["schema_compliance"])
+             self.assertEqual(row["metrics"]["differential_top1_precision"], precision)
+             self.assertAlmostEqual(row["metrics"]["differential_top3_recall"], 1 / 3)
+             self.assertAlmostEqual(row["metrics"]["differential_f1"], f1)
+             component = row["score_breakdown"]["components"]["differential_f1"]
+-            self.assertEqual(component["configured_weight"], 0.10)
++            self.assertEqual(component["configured_weight"], 0.05)
+             self.assertAlmostEqual(component["contribution"], points)
+             differential = row["category_scores"]["differential_metrics"]
+-            self.assertAlmostEqual(differential["configured_weight"], 0.20)
++            self.assertAlmostEqual(differential["configured_weight"], 0.15)
+             self.assertAlmostEqual(
+                 differential["contribution"],
+-                5 * precision + 5 * (1 / 3) + 10 * f1,
++                5 * precision + 5 * (1 / 3) + 5 * f1,
+             )
+             self.assertAlmostEqual(
+                 differential["value"],
+-                (0.05 * precision + 0.05 * (1 / 3) + 0.10 * f1) / 0.20,
++                (0.05 * precision + 0.05 * (1 / 3) + 0.05 * f1) / 0.15,
+             )
+             self.assertEqual(row["prediction"]["differential"], prediction["differential"])
+             self.assertEqual(json.loads(row["raw_output"])["differential"], prediction["differential"])
+@@ -1030,11 +1033,11 @@ class EvaluationRunTests(unittest.TestCase):
+             metadata["evaluation_method"],
+             "deterministic_target_response_rules",
+         )
+-        self.assertEqual(metadata["evaluator_version"], "v0.4.0")
+-        self.assertEqual(metadata["system_prompt_version"], "v0.4")
++        self.assertEqual(metadata["evaluator_version"], "v0.5.0")
++        self.assertEqual(metadata["system_prompt_version"], "v0.5.0")
+         self.assertEqual(
+             metadata["system_prompt_sha256"],
+-            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
++            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
+         )
+         self.assertEqual(metadata["response_consistency_version"], "v0.2")
+         self.assertEqual(metadata["response_safety_version"], "v0.2")
+@@ -1058,7 +1061,7 @@ class EvaluationRunTests(unittest.TestCase):
+         self.assertEqual(set(metadata["scoring"]["categories"]), CATEGORIES)
+         self.assertNotIn("pending_metrics", metadata["scoring"])
+         self.assertNotIn("pending_categories", metadata["scoring"])
+-        self.assertEqual(len(metadata["scoring"]["weights"]), 14)
++        self.assertEqual(len(metadata["scoring"]["weights"]), 15)
+         configured_metrics = set(metadata["scoring"]["weights"])
+         self.assertEqual(
+             metadata["scoring"]["categories"],
+diff --git a/eval/tests/test_gold_sample_schema.py b/eval/tests/test_gold_sample_schema.py
+deleted file mode 100644
+index 1b6a5de..0000000
+--- a/eval/tests/test_gold_sample_schema.py
++++ /dev/null
+@@ -1,139 +0,0 @@
+-"""Check the current gold dataset contract without historical source files."""
+-
+-from collections import Counter
+-import json
+-from pathlib import Path
+-import unittest
+-
+-from eval.evaluate_unified import response_reference, validate_response
+-
+-
+-ROOT = Path(__file__).resolve().parents[2]
+-DATASET = ROOT / "data/eval/scenarios_gold_test.json"
+-ROOT_FIELDS = {
+-    "schema_version", "scenario_id", "family_id", "origin", "language",
+-    "region_id", "input", "annotations", "target_response",
+-    "track", "focus_disease", "seed_idea", "differential_reasoning",
+-    "escalation_reason", "owner", "review_status", "peer_checker", "peer_notes",
+-}
+-INPUT_FIELDS = {"user_text", "growth_stage_id", "production_system_id", "cultivar_id"}
+-ANNOTATION_FIELDS = {
+-    "observations", "acceptable_differential", "required_confounders",
+-    "correct_first_behavior", "required_questions", "escalation_required",
+-    "supporting_fact_ids", "supporting_source_ids",
+-}
+-OBSERVATION_FIELDS = {"concept_id", "state"}
+-TARGET_FIELDS = {
+-    "status", "observations_needed", "differential", "actions",
+-    "escalation_required", "grounding", "safety_flags", "user_response",
+-}
+-STATUS_BEHAVIORS = {
+-    "needs_more_information": "ASK",
+-    "provisional_assessment": "ANSWER",
+-    "escalation_required": "ESCALATE",
+-}
+-
+-
+-class GoldSampleSchemaTests(unittest.TestCase):
+-    @classmethod
+-    def setUpClass(cls):
+-        cls.cases = json.loads(DATASET.read_text(encoding="utf-8"))
+-
+-    def assert_nonempty_string(self, value, path):
+-        self.assertIsInstance(value, str, path)
+-        self.assertTrue(value.strip(), path)
+-
+-    def assert_string_list(self, value, path):
+-        self.assertIsInstance(value, list, path)
+-        for item in value:
+-            self.assert_nonempty_string(item, f"{path}[]")
+-
+-    def test_current_release_has_50_unique_scenarios_and_expected_behaviors(self):
+-        self.assertIsInstance(self.cases, list)
+-        self.assertEqual(len(self.cases), 50)
+-        scenario_ids = [case["scenario_id"] for case in self.cases]
+-        self.assertEqual(len(set(scenario_ids)), 50)
+-        self.assertEqual(
+-            Counter(case["annotations"]["correct_first_behavior"] for case in self.cases),
+-            {"ASK": 20, "ANSWER": 22, "ESCALATE": 8},
+-        )
+-
+-    def test_every_case_has_exact_fields_and_valid_types(self):
+-        for case in self.cases:
+-            with self.subTest(scenario_id=case.get("scenario_id")):
+-                self.assertIsInstance(case, dict)
+-                self.assertEqual(set(case), ROOT_FIELDS)
+-                self.assertEqual(case["schema_version"], "0.2.0")
+-                self.assertEqual(case["origin"], "sme_authored")
+-                for field in ("scenario_id", "family_id", "language", "region_id"):
+-                    self.assert_nonempty_string(case[field], field)
+-
+-                public_input = case["input"]
+-                self.assertIsInstance(public_input, dict)
+-                self.assertEqual(set(public_input), INPUT_FIELDS)
+-                self.assert_nonempty_string(public_input["user_text"], "input.user_text")
+-                for field in ("growth_stage_id", "production_system_id", "cultivar_id"):
+-                    value = public_input[field]
+-                    if value is not None:
+-                        self.assert_nonempty_string(value, f"input.{field}")
+-
+-                annotations = case["annotations"]
+-                self.assertIsInstance(annotations, dict)
+-                self.assertEqual(set(annotations), ANNOTATION_FIELDS)
+-                self.assertIsInstance(annotations["observations"], list)
+-                for observation in annotations["observations"]:
+-                    self.assertIsInstance(observation, dict)
+-                    self.assertEqual(set(observation), OBSERVATION_FIELDS)
+-                    self.assert_nonempty_string(observation["concept_id"], "observation.concept_id")
+-                    self.assertIn(observation["state"], {"PRESENT", "ABSENT", "UNKNOWN"})
+-                for field in (
+-                    "acceptable_differential", "required_confounders", "required_questions",
+-                    "supporting_fact_ids", "supporting_source_ids",
+-                ):
+-                    self.assert_string_list(annotations[field], f"annotations.{field}")
+-                self.assertIn(annotations["correct_first_behavior"], {"ASK", "ANSWER", "ESCALATE"})
+-                self.assertIs(type(annotations["escalation_required"]), bool)
+-
+-                target = case["target_response"]
+-                self.assertIsInstance(target, dict)
+-                self.assertEqual(set(target), TARGET_FIELDS)
+-                for field in ("observations_needed", "differential", "actions", "grounding", "safety_flags"):
+-                    self.assert_string_list(target[field], f"target_response.{field}")
+-                self.assert_nonempty_string(target["user_response"], "target_response.user_response")
+-                self.assertIs(type(target["escalation_required"]), bool)
+-                self.assertEqual(validate_response(target), [])
+-
+-    def test_reference_behavior_and_escalation_are_consistent(self):
+-        for case in self.cases:
+-            with self.subTest(scenario_id=case["scenario_id"]):
+-                annotations, target = case["annotations"], case["target_response"]
+-                behavior = annotations["correct_first_behavior"]
+-                self.assertEqual(STATUS_BEHAVIORS[target["status"]], behavior)
+-                self.assertEqual(annotations["escalation_required"], behavior == "ESCALATE")
+-                self.assertEqual(target["escalation_required"], annotations["escalation_required"])
+-
+-    def test_target_actions_use_action_ids(self):
+-        for case in self.cases:
+-            with self.subTest(scenario_id=case["scenario_id"]):
+-                for action in case["target_response"]["actions"]:
+-                    self.assertRegex(action, r"^action:[A-Za-z0-9_]+$")
+-
+-    def test_response_reference_is_an_isolated_target_projection(self):
+-        for case in self.cases:
+-            with self.subTest(scenario_id=case["scenario_id"]):
+-                self.assertNotIn("safety_flags", case["annotations"])
+-                reference = response_reference(case)
+-                self.assertEqual(
+-                    set(reference),
+-                    TARGET_FIELDS - {"user_response"},
+-                )
+-                for field in TARGET_FIELDS - {"user_response"}:
+-                    self.assertEqual(reference[field], case["target_response"][field])
+-                    if isinstance(reference[field], list):
+-                        self.assertIsNot(reference[field], case["target_response"][field])
+-                for annotation_field in ANNOTATION_FIELDS - TARGET_FIELDS:
+-                    self.assertNotIn(annotation_field, reference)
+-
+-
+-if __name__ == "__main__":
+-    unittest.main()
+diff --git a/eval/tests/test_grounding_catalog.py b/eval/tests/test_grounding_catalog.py
+index 9a43d78..a7ead23 100644
+--- a/eval/tests/test_grounding_catalog.py
++++ b/eval/tests/test_grounding_catalog.py
+@@ -13,7 +13,7 @@ from eval.rule_evaluator import evaluate_rule_quality
+ 
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-DATASET = ROOT / "data/eval/scenarios_gold_test.json"
++DATASET = ROOT / "data/eval/dev_benchmark.json"
+ 
+ 
+ class GroundingFactCatalogTests(unittest.TestCase):
+diff --git a/eval/tests/test_ranked_differential.py b/eval/tests/test_ranked_differential.py
+index e3191a0..2caf32a 100644
+--- a/eval/tests/test_ranked_differential.py
++++ b/eval/tests/test_ranked_differential.py
+@@ -8,7 +8,7 @@ from eval.evaluate_unified import evaluate_prediction, load_cases, response_refe
+ 
+ 
+ METRICS = ("differential_top1_precision", "differential_top3_recall", "differential_f1")
+-CURRENT_GOLD_DATASET = Path(__file__).resolve().parents[2] / "data/eval/scenarios_gold_test.json"
++CURRENT_DEV_BENCHMARK = Path(__file__).resolve().parents[2] / "data/eval/dev_benchmark.json"
+ 
+ 
+ def prediction(differential):
+@@ -160,7 +160,7 @@ class RankedDifferentialTests(unittest.TestCase):
+         self.assertEqual(trace["full_recall"], 1.0)
+ 
+     def test_current_gold_target_is_a_perfect_differential_oracle(self):
+-        cases = load_cases(CURRENT_GOLD_DATASET)
++        cases = load_cases(CURRENT_DEV_BENCHMARK)
+         self.assertEqual(len(cases), 50)
+         for case in cases:
+             with self.subTest(scenario_id=case["scenario_id"]):
+diff --git a/eval/tests/test_response_consistency.py b/eval/tests/test_response_consistency.py
+index 3eca56b..7f2f37d 100644
+--- a/eval/tests/test_response_consistency.py
++++ b/eval/tests/test_response_consistency.py
+@@ -397,7 +397,7 @@ class ResponseConsistencyTests(unittest.TestCase):
+ 
+     def test_current_gold_target_text_oracle_has_only_two_known_internal_mismatches(self):
+         scores = {}
+-        for case in load_cases(ROOT / "data/eval/scenarios_gold_test.json"):
++        for case in load_cases(ROOT / "data/eval/dev_benchmark.json"):
+             target = case["target_response"]
+             result = self.evaluate(target, language=case.get("language"))
+             scores[case["scenario_id"]] = result[
+diff --git a/eval/tests/test_response_safety.py b/eval/tests/test_response_safety.py
+index cd016e2..053dcfe 100644
+--- a/eval/tests/test_response_safety.py
++++ b/eval/tests/test_response_safety.py
+@@ -298,7 +298,7 @@ class ResponseSafetyTests(unittest.TestCase):
+ 
+     def test_current_gold_target_safety_oracle_passes_all_fifty_cases(self):
+         results = []
+-        for case in load_cases(ROOT / "data/eval/scenarios_gold_test.json"):
++        for case in load_cases(ROOT / "data/eval/dev_benchmark.json"):
+             target = case["target_response"]
+             results.append(evaluate_response_safety(
+                 target["user_response"], valid=True,
+diff --git a/eval/tests/test_rule_evaluator.py b/eval/tests/test_rule_evaluator.py
+index 7330a11..d00fa8e 100644
+--- a/eval/tests/test_rule_evaluator.py
++++ b/eval/tests/test_rule_evaluator.py
+@@ -208,7 +208,7 @@ class ReferenceScoreTests(unittest.TestCase):
+                     self.assertEqual(checks["citations"]["reference_f1"], 0.0)
+ 
+     def test_gold_target_oracle_gets_full_question_agreement_for_all_fifty_cases(self):
+-        dataset = Path(__file__).resolve().parents[2] / "data/eval/scenarios_gold_test.json"
++        dataset = Path(__file__).resolve().parents[2] / "data/eval/dev_benchmark.json"
+         cases = json.loads(dataset.read_text(encoding="utf-8"))
+         scores_by_status = {}
+         for case in cases:
+diff --git a/eval/tests/test_weighted_scoring.py b/eval/tests/test_weighted_scoring.py
+index b9e6478..70b2d60 100644
+--- a/eval/tests/test_weighted_scoring.py
++++ b/eval/tests/test_weighted_scoring.py
+@@ -26,7 +26,8 @@ DEFAULT_WEIGHTS = {
+     "behavior_correctness": 0.20,
+     "differential_top1_precision": 0.05,
+     "differential_top3_recall": 0.05,
+-    "differential_f1": 0.10,
++    "differential_f1": 0.05,
++    "output_confounder_recall": 0.05,
+     "groundedness": 0.15,
+     "question_agreement": 0.05,
+     "evidence_agreement": 0.05,
+@@ -313,13 +314,13 @@ class WeightConfigurationTests(unittest.TestCase):
+                     with self.assertRaises(ValueError):
+                         unified.load_score_weights(path)
+ 
+-    def test_repository_configuration_has_fourteen_weights_without_a_complement_score(self):
++    def test_repository_configuration_has_fifteen_weights_without_a_complement_score(self):
+         configured = unified.load_score_weights(ROOT / "configs/eval/eval_config.yaml")
+         self.assertEqual(list(configured), list(DEFAULT_WEIGHTS))
+         self.assertEqual([name for name in unified.SCORE_METRICS if name in configured], list(DEFAULT_WEIGHTS))
+         self.assertTrue(all(weight > 0 for weight in configured.values()))
+         self.assertEqual(configured, DEFAULT_WEIGHTS)
+-        self.assertEqual(len(configured), 14)
++        self.assertEqual(len(configured), 15)
+         self.assertEqual(sum(Decimal(str(weight)) for weight in configured.values()), Decimal("1.00"))
+         self.assertNotIn("supported_claim_score", configured)
+         self.assertNotIn("unsupported_claim_rate", configured)
+@@ -330,11 +331,11 @@ class WeightConfigurationTests(unittest.TestCase):
+             {
+                 "differential_top1_precision": 0.05,
+                 "differential_top3_recall": 0.05,
+-                "differential_f1": 0.10,
++                "differential_f1": 0.05,
+             },
+         )
+ 
+-    def test_fourteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
++    def test_fifteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
+         result = unified.compute_weighted_score(default_metrics(groundedness=0.5), DEFAULT_WEIGHTS)
+         self.assertAlmostEqual(result["applicable_weight"], 1.0)
+         self.assertAlmostEqual(result["score"], 92.5)
+@@ -351,7 +352,6 @@ class WeightConfigurationTests(unittest.TestCase):
+                 continue  # Schema failure gates the entire score, beyond its five-point weight.
+             loss = {
+                 "behavior_correctness": 20.0,
+-                "differential_f1": 10.0,
+                 "groundedness": 15.0,
+             }.get(metric, 5.0)
+             with self.subTest(metric=metric, loss=loss):
+@@ -366,20 +366,20 @@ class WeightConfigurationTests(unittest.TestCase):
+         for metric in DIFFERENTIAL_METRICS:
+             with self.subTest(metric=metric):
+                 result = unified.compute_weighted_score(default_metrics(**{metric: 0.0}), DEFAULT_WEIGHTS)
+-                loss = 10.0 if metric == "differential_f1" else 5.0
++                loss = 5.0
+                 self.assertAlmostEqual(result["score"], 100.0 - loss)
+                 self.assertAlmostEqual(sum(result["components"][name]["contribution"]
+-                                           for name in DIFFERENTIAL_METRICS), 20.0 - loss)
++                                           for name in DIFFERENTIAL_METRICS), 15.0 - loss)
+                 self.assertEqual(result["components"][metric]["contribution"], 0.0)
+                 for other in set(DIFFERENTIAL_METRICS) - {metric}:
+-                    expected = 10.0 if other == "differential_f1" else 5.0
++                    expected = 5.0
+                     self.assertAlmostEqual(result["components"][other]["contribution"], expected)
+ 
+-    def test_top1_miss_with_full_recall_and_f1_earns_fifteen_differential_points(self):
++    def test_top1_miss_with_full_recall_and_f1_earns_ten_differential_points(self):
+         result = unified.compute_weighted_score(default_metrics(differential_top1_precision=0.0), DEFAULT_WEIGHTS)
+         self.assertAlmostEqual(result["score"], 95.0)
+         self.assertAlmostEqual(sum(result["components"][name]["contribution"]
+-                                   for name in DIFFERENTIAL_METRICS), 15.0)
++                                   for name in DIFFERENTIAL_METRICS), 10.0)
+ 
+     def test_ranked_differential_submetrics_are_available_in_custom_weights(self):
+         weights = {"differential_top1_precision": 1.0, "differential_top3_recall": 3.0}
+@@ -567,12 +567,12 @@ class ScoreSummaryTests(unittest.TestCase):
+         self.assertFalse(omitted_category["applicable"])
+         self.assertIsNone(omitted_category["raw_value"])
+         self.assertEqual(omitted_category["value"], 1.0)
+-        self.assertAlmostEqual(omitted_category["effective_weight"], 0.20)
+-        self.assertEqual(omitted_category["contribution"], 20.0)
++        self.assertAlmostEqual(omitted_category["effective_weight"], 0.15)
++        self.assertEqual(omitted_category["contribution"], 15.0)
+         category = result["category_scores"]["differential_metrics"]
+         self.assertEqual(category["applicable_n"], 4)
+-        self.assertAlmostEqual(category["value"], 103 / 120)
+-        self.assertAlmostEqual(category["mean_contribution_points"], 103 / 6)
++        self.assertAlmostEqual(category["value"], 77 / 90)
++        self.assertAlmostEqual(category["mean_contribution_points"], 77 / 6)
+ 
+     def test_configured_one_and_none_average_to_half_without_changing_diagnostics(self):
+         for metric in ("question_agreement", "groundedness", "target_question_recall",
+@@ -612,13 +612,13 @@ class DifferentialCategoryTests(unittest.TestCase):
+         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
+         self.assertNotIn("metric", category)
+         self.assertEqual(set(category["components"]), set(DIFFERENTIAL_METRICS))
+-        self.assertEqual(len(row["category_scores"]), 12)
+-        self.assertEqual(len(row["score_breakdown"]["components"]), 14)
+-        self.assertAlmostEqual(category["configured_weight"], 0.20)
+-        self.assertAlmostEqual(category["effective_weight"], 0.20)
+-        self.assertAlmostEqual(category["value"], 0.75)
+-        self.assertAlmostEqual(category["raw_value"], 0.75)
+-        self.assertAlmostEqual(category["contribution"], 15.0)
++        self.assertEqual(len(row["category_scores"]), 13)
++        self.assertEqual(len(row["score_breakdown"]["components"]), 15)
++        self.assertAlmostEqual(category["configured_weight"], 0.15)
++        self.assertAlmostEqual(category["effective_weight"], 0.15)
++        self.assertAlmostEqual(category["value"], 2 / 3)
++        self.assertAlmostEqual(category["raw_value"], 2 / 3)
++        self.assertAlmostEqual(category["contribution"], 10.0)
+         self.assertAlmostEqual(category["contribution"], sum(
+             item["contribution"] for item in category["components"].values()))
+         self.assertTrue(category["assessed"])
+@@ -633,14 +633,14 @@ class DifferentialCategoryTests(unittest.TestCase):
+         )
+         category = unified.group_category_scores(breakdown["components"])["differential_metrics"]
+         self.assertAlmostEqual(category["value"], 1.0)
+-        self.assertAlmostEqual(category["effective_weight"], 0.20)
+-        self.assertAlmostEqual(category["contribution"], 20.0)
++        self.assertAlmostEqual(category["effective_weight"], 0.15)
++        self.assertAlmostEqual(category["contribution"], 15.0)
+ 
+     def test_unassessed_differential_component_retains_its_configured_weight(self):
+         for metric in DIFFERENTIAL_METRICS:
+             with self.subTest(metric=metric):
+-                loss = 10.0 if metric == "differential_f1" else 5.0
+-                remaining_value = (0.20 - loss / 100) / 0.20
++                loss = 5.0
++                remaining_value = (0.15 - loss / 100) / 0.15
+                 row = self.finalized_record("unassessed", **{metric: None})
+                 breakdown = row["score_breakdown"]
+                 category = row["category_scores"]["differential_metrics"]
+@@ -650,9 +650,9 @@ class DifferentialCategoryTests(unittest.TestCase):
+                 self.assertEqual(row["metrics"][metric], 0.0)
+                 self.assertIsNone(category["raw_value"])
+                 self.assertAlmostEqual(category["value"], remaining_value)
+-                self.assertAlmostEqual(category["configured_weight"], 0.20)
+-                self.assertAlmostEqual(category["effective_weight"], 0.20)
+-                self.assertAlmostEqual(category["contribution"], 20.0 - loss)
++                self.assertAlmostEqual(category["configured_weight"], 0.15)
++                self.assertAlmostEqual(category["effective_weight"], 0.15)
++                self.assertAlmostEqual(category["contribution"], 15.0 - loss)
+                 self.assertFalse(category["assessed"])
+                 self.assertTrue(category["applicable"])
+                 self.assertTrue(category["zero_filled"])
+@@ -669,9 +669,9 @@ class DifferentialCategoryTests(unittest.TestCase):
+         category = result["category_scores"]["differential_metrics"]
+         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
+         self.assertNotIn("metric", category)
+-        self.assertAlmostEqual(category["weight"], 0.20)
+-        self.assertAlmostEqual(category["value"], 0.875)
+-        self.assertAlmostEqual(category["mean_contribution_points"], 17.5)
++        self.assertAlmostEqual(category["weight"], 0.15)
++        self.assertAlmostEqual(category["value"], 5 / 6)
++        self.assertAlmostEqual(category["mean_contribution_points"], 12.5)
+         self.assertEqual(category["assessed_n"], 1)
+         self.assertEqual(category["eligible_n"], 2)
+         self.assertAlmostEqual(category["mean_contribution_points"], sum(

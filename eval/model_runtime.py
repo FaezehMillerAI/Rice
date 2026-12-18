@@ -155,14 +155,14 @@ class HFGenerator:
 
         self.torch, self.spec, self.args = torch, spec, args
         set_seed(args.seed)
-        device = args.device
+        device = args.device or "cuda"
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
         if quantized and device != "cuda":
             raise ValueError("--load-in-4bit requires CUDA")
         if device == "cuda" and not torch.cuda.is_available():
             raise ValueError("CUDA is unavailable")
-        requested_dtype = args.dtype
+        requested_dtype = args.dtype or ("bfloat16" if args.device is None else "auto")
         if requested_dtype == "bfloat16" and quantized:
             raise ValueError("--dtype bfloat16 cannot be combined with --load-in-4bit; omit --load-in-4bit to evaluate full BF16 weights")
         if requested_dtype == "bfloat16" and device == "cuda" and not torch.cuda.is_bf16_supported():
@@ -289,7 +289,7 @@ def resolve_ollama_spec(args: argparse.Namespace) -> dict:
         raise ValueError("Ollama requires --model with an installed tag, for example qwen2.5-1.5b")
     if args.adapter:
         raise ValueError("Ollama cannot load --adapter here; import the tuned model separately and use its Ollama --model tag, or use --backend transformers")
-    if args.load_in_4bit or args.device != "auto" or args.dtype != "auto":
+    if args.load_in_4bit or args.device is not None or args.dtype is not None:
         raise ValueError("--load-in-4bit, --device and --dtype are Transformers options; Ollama manages its own quantization, device and dtype")
     url = urllib.parse.urlsplit(args.ollama_url)
     if url.scheme not in {"http", "https"} or not url.netloc or url.query or url.fragment:

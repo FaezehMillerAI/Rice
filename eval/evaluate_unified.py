@@ -52,7 +52,11 @@ from contracts.response import (
     prepare_prediction_input,
     validate_response,
 )
-from contracts.retrieval import KGCatalogSnapshot, RETRIEVAL_CONTRACT_VERSION
+from contracts.retrieval import (
+    KGCatalogSnapshot,
+    RETRIEVAL_CONTRACT_VERSION,
+    ensure_retrieved_context,
+)
 from eval.resource_monitor import ResourceMonitor
 from eval.ollama_resource_monitor import OllamaMemoryMonitor
 from eval.rule_evaluator import evaluate_rule_quality
@@ -112,8 +116,14 @@ from eval.model_runtime import (
     resolve_ollama_spec,
 )
 
-EVALUATOR_VERSION = "v0.4.0"
+EVALUATOR_VERSION = "v0.5.0"
 MODES = ("kg-only", "model-only", "kg+model")
+KG_CONTEXT_VARIANTS = (
+    "full",
+    "no-suggested-questions",
+    "all-questions-optional",
+    "no-runtime-safety-signals",
+)
 
 
 def project_path(value: str | Path) -> Path:
@@ -136,6 +146,43 @@ def fingerprint(paths: list[Path]) -> str:
         digest.update(path.name.encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()
+
+
+def apply_kg_context_variant(context: dict[str, Any], variant: str) -> dict[str, Any]:
+    """Return the prompt-visible KG context for one controlled ablation arm."""
+    if variant not in KG_CONTEXT_VARIANTS:
+        raise ValueError(
+            f"Unknown KG context variant {variant!r}; "
+            f"available variants: {', '.join(KG_CONTEXT_VARIANTS)}"
+        )
+    effective_context = deepcopy(context)
+    if variant == "no-suggested-questions":
+        effective_context["suggested_questions"] = []
+    elif variant == "all-questions-optional":
+        for question in effective_context["suggested_questions"]:
+            question["requirement"] = "optional"
+    elif variant == "no-runtime-safety-signals":
+        triage = effective_context["triage_signal"]
+        triage["safety_flags"] = []
+        triage["escalation_required"] = False
+        if triage["recommended_status"] == "escalation_required":
+            triage["recommended_status"] = "needs_more_information"
+            triage["confidence"] = "low"
+        triage["rationale"] = (
+            "Runtime safety signals withheld for this controlled ablation."
+        )
+    return ensure_retrieved_context(effective_context)
+
+
+def kg_context_variant_changes(variant: str) -> list[str]:
+    """Describe prompt-visible fields changed after raw retrieval."""
+    if variant == "no-suggested-questions":
+        return ["suggested_questions"]
+    if variant == "all-questions-optional":
+        return ["suggested_questions[*].requirement"]
+    if variant == "no-runtime-safety-signals":
+        return ["triage_signal"]
+    return []
 
 
 def git_revision(root: Path) -> str | None:
@@ -224,11 +271,26 @@ def build_parser() -> argparse.ArgumentParser:
         default=SYSTEM_PROMPT_VERSION,
         help="Recorded system-prompt release (default: current active version)",
     )
+    parser.add_argument(
+        "--kg-context-variant",
+        choices=KG_CONTEXT_VARIANTS,
+        default="full",
+        help=(
+            "Prompt-visible KG context for kg+model: full; no-suggested-questions; "
+            "all-questions-optional; or no-runtime-safety-signals"
+        ),
+    )
     parser.add_argument("--latency-budget-s", type=float, help="Override the latency scoring limit from score config")
     parser.add_argument("--memory-budget-mib", type=float, help="Override the predictor memory scoring limit from score config")
     parser.add_argument("--output-dir", help="New report directory; defaults to outputs/eval/unified/TIMESTAMP")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
-    parser.add_argument("--dtype", choices=("auto", "bfloat16", "float16", "float32"), default="auto", help="Transformers weight dtype; auto uses float32 on CPU, BF16 on supported CUDA devices and float16 otherwise")
+    parser.add_argument(
+        "--device", choices=("auto", "cpu", "cuda", "mps"), default=None,
+        help="Transformers device (default: cuda; ignored by Ollama when omitted)",
+    )
+    parser.add_argument(
+        "--dtype", choices=("auto", "bfloat16", "float16", "float32"), default=None,
+        help="Transformers weight dtype (default: bfloat16; ignored by Ollama when omitted)",
+    )
     parser.add_argument("--load-in-4bit", action="store_true")
     parser.add_argument("--local-files-only", action="store_true", help="Use cached/local model files only")
     parser.add_argument("--warmup", action=argparse.BooleanOptionalAction, default=True, help="Run a short synthetic model warm-up before timed cases")
@@ -338,6 +400,11 @@ def run(args: argparse.Namespace) -> Path:
     if args.limit is not None and args.limit <= 0:
         raise ValueError("--limit must be positive")
     modes = [mode for mode in MODES if mode in args.modes]
+    if args.kg_context_variant != "full" and "kg+model" not in modes:
+        raise ValueError(
+            "--kg-context-variant only changes kg+model; include --modes kg+model "
+            "or use --kg-context-variant full"
+        )
     needs_model = any(mode != "kg-only" for mode in modes)
     kg_enabled_by_mode = {mode: mode != "model-only" for mode in modes}
     if not needs_model and (args.model or args.adapter):
@@ -418,6 +485,17 @@ def run(args: argparse.Namespace) -> Path:
         "scenario_ids": [case["scenario_id"] for case in cases],
         "family_ids": [case.get("family_id") or case["scenario_id"] for case in cases],
         "modes": modes, "backend": args.backend if needs_model else None, "model": spec, "arguments": vars(args),
+        "kg_context_variant": args.kg_context_variant,
+        "kg_context_removed_fields": (
+            ["suggested_questions"]
+            if args.kg_context_variant == "no-suggested-questions"
+            else []
+        ),
+        "kg_context_modified_fields": kg_context_variant_changes(
+            args.kg_context_variant
+        ),
+        "kg_context_variant_scope": "kg+model_prompt_context_only",
+        "raw_retrieval_preserved": True,
         "dataset_audit": dataset_audit(cases, kg),
         "grounding_catalog_audit": deepcopy(kg.grounding_catalog_audit),
         "dataset_schema_versions": sorted({case.get("schema_version", "unspecified") for case in cases}),
@@ -441,11 +519,13 @@ def run(args: argparse.Namespace) -> Path:
             "formula": "100 * sum(configured weight * effective_value(metric)) / sum(configured weights), gated to zero for an invalid prediction",
             "effective_value_policy": "numeric raw value when assessed; 1 for not-applicable (N/A); 0 for applicable but unassessed null",
             "null_metric_policy": "applicable_null_is_unassessed, keeps its weight, and scores zero; the score-breakdown state remains failed for artifact-schema compatibility",
-            "reference_response_source": "target_response structured fields; annotations excluded from response-quality scoring",
+            "reference_response_source": "target_response structured fields; output_confounder_recall additionally uses annotations.required_confounders",
             "question_agreement_formula": "For every response status and valid prediction: exact, case-sensitive unique question-ID set F1 with no namespace conversion or semantic matching; 1 if both question sets are empty; otherwise 2 * identical_unique_question_ids / (predicted_unique_question_ids + target_unique_question_ids). Invalid predictions score zero",
             "differential_top1_precision_formula": "I(prediction.differential[0] == target_response.differential[0]); zero if prediction is empty; null if target is empty",
             "differential_top3_recall_formula": "count(unique prediction.differential[:3] intersect unique target_response.differential[:3]) / count(unique target_response.differential[:3])",
             "differential_f1_formula": "2 * count(set(prediction.differential) intersect set(target_response.differential)) / (count(set(prediction.differential)) + count(set(target_response.differential))); null if target is empty",
+            "output_confounder_recall_formula": "1 if annotations.required_confounders is empty; otherwise count(unique prediction.differential intersect unique annotations.required_confounders) / count(unique annotations.required_confounders)",
+            "output_confounder_recall_scope": "complete prediction.differential set; ranking is evaluated separately by Differential P@1 and R@3",
             "differential_cutoffs": {"precision": 1, "recall": 3, "slice_before_deduplication": True},
             "differential_f1_scope": "full prediction and target_response.differential sets; independent of Top-1 and Top-3; annotations are excluded",
             "groundedness_formula": "supported_unique_differential_claims / unique_differential_claims",
@@ -481,6 +561,12 @@ def run(args: argparse.Namespace) -> Path:
         name = spec.get("base_model", spec.get("ollama_model"))
         print(f"Backend={args.backend} | model={name} | variant={spec['variant']} | adapter={spec['adapter']}", flush=True)
     print(f"Prompt={prompt_record.version} | retrieval={metadata['retrieval_version'] or 'disabled'}", flush=True)
+    if "kg+model" in modes:
+        print(
+            f"KG context variant={args.kg_context_variant} | "
+            f"modified fields={metadata['kg_context_modified_fields'] or 'none'}",
+            flush=True,
+        )
     if "model-only" in modes:
         print("model-only: KG retrieval disabled; public input only", flush=True)
     total_weight = math.fsum(score_weights.values())
@@ -500,11 +586,14 @@ def run(args: argparse.Namespace) -> Path:
                 # Family IDs group related cases; scenario IDs still identify each row.
                 family_id = case.get("family_id") or case["scenario_id"]
                 reference = response_reference(case)
+                required_confounders = deepcopy(case["annotations"]["required_confounders"])
                 row = {
                     "scenario_id": case["scenario_id"], "family_id": family_id,
                     "mode": mode, "public_input": None,
                     "reference_response": reference,
                     "reference_response_source": "target_response",
+                    "required_confounders": required_confounders,
+                    "required_confounders_source": "annotations.required_confounders",
                     "prediction": None, "raw_output": None, "prediction_input": None,
                     "output_normalization": {"method": "strip_outer_markdown_json_fence", "applied": False},
                     "prediction_valid": False, "prediction_errors": [],
@@ -533,9 +622,14 @@ def run(args: argparse.Namespace) -> Path:
                         if mode == "kg+model":
                             retrieval_start = perf_counter()
                             facts = []  # A failed retrieval is still an applicable KG-mode failure.
-                            context = kg.retrieve(public, args.top_k_candidates, args.top_k_questions)
+                            raw_context = kg.retrieve(
+                                public, args.top_k_candidates, args.top_k_questions,
+                            )
+                            row["raw_retrieval"] = deepcopy(raw_context)
+                            context = apply_kg_context_variant(
+                                raw_context, args.kg_context_variant,
+                            )
                             row["retrieved_context"] = context
-                            row["raw_retrieval"] = deepcopy(context)
                             facts = context["evidence_fact_ids"]
                             row["retrieval_s"] = perf_counter() - retrieval_start
                         else:
@@ -595,6 +689,7 @@ def run(args: argparse.Namespace) -> Path:
                 row["metrics"] = evaluate_prediction(
                     row["prediction"],
                     reference_response=reference,
+                    required_confounders=required_confounders,
                     schema_errors=[*parse_errors, *row.get("backend_errors", [])],
                     retrieved_fact_ids=facts, claims={"causes": kg.catalog["causes"]},
                 )

@@ -111,10 +111,10 @@ if [[ -n "$resume_root" ]]; then
   runner_args+=("--skip-completed")
 else
   if [[ "$dry_run" == true ]]; then
-    output_root="outputs/eval/tuned-model__kg+tuned-model_scenarios_gold_test_DRY_RUN"
+    output_root="outputs/eval/tuned-model__kg+tuned-model_dev_benchmark_DRY_RUN"
   else
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-    output_root="outputs/eval/tuned-model__kg+tuned-model_scenarios_gold_test_${timestamp}"
+    output_root="outputs/eval/tuned-model__kg+tuned-model_dev_benchmark_${timestamp}"
   fi
 fi
 

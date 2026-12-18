@@ -1,5 +1,5 @@
 version: 1
-name: epoch_grid_lr5e-4
+name: epoch_grid_lr5e-4_bf16
 base_config: configs/sft/training_config.yaml
 
 models:

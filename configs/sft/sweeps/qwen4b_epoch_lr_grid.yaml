@@ -1,0 +1,31 @@
+version: 1
+name: qwen4b_epoch_lr_grid_bf16
+base_config: configs/sft/training_config_qwen4b_sweep.yaml
+
+models:
+  - qwen3-4b
+  - qwen3.5-4b
+
+# Cartesian product: 2 models x 3 learning rates x 3 epoch budgets
+# x 1 seed x 3 LoRA ranks = 54 trials.
+grid:
+  learning_rate: [1.0e-4, 5.0e-4, 1.0e-3]
+  num_train_epochs: [1, 2, 3]
+  seed: [42]
+  lora_rank: [8, 16, 32]
+
+lora:
+  # Alpha is fixed at 2 x rank and is not an independent sweep dimension.
+  alpha_to_rank_ratio: 2
+
+output:
+  root_dir: outputs/sft/sweeps
+  directory_template: >-
+    {name}/{model}/ep{num_train_epochs}_lr{learning_rate}_seed{seed}_r{lora_rank}
+  completion_marker: COMPLETED.json
+  manifest_filename: manifest.jsonl
+  trial_log_filename: train.log
+
+execution:
+  continue_on_error: true
+  lock_file: outputs/sft/.training_queue.lock

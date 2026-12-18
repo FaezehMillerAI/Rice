@@ -402,13 +402,16 @@ class RetrievalContractTests(unittest.TestCase):
 
 
 class ModelResponseContractTests(unittest.TestCase):
-    def test_system_prompt_history_preserves_v03_and_activates_v04(self):
-        self.assertEqual(tuple(SYSTEM_PROMPT_HISTORY), ("v0.2", "v0.3", "v0.4"))
-        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.4")
-        self.assertEqual(SYSTEM_PROMPT, SYSTEM_PROMPTS["v0.4"])
+    def test_system_prompt_history_preserves_old_versions_while_v050_stays_active(self):
+        self.assertEqual(
+            tuple(SYSTEM_PROMPT_HISTORY),
+            ("v0.2", "v0.3", "v0.4", "v0.5", "v0.5.0", "v0.5.1"),
+        )
+        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
+        self.assertEqual(SYSTEM_PROMPT, SYSTEM_PROMPTS["v0.5.0"])
         self.assertEqual(
             SYSTEM_PROMPT_SHA256,
-            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
+            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
         )
         self.assertEqual(SYSTEM_PROMPTS["v0.2"], SYSTEM_PROMPTS["v0.3"])
         self.assertEqual(
@@ -417,6 +420,31 @@ class ModelResponseContractTests(unittest.TestCase):
         )
         self.assertEqual(
             SYSTEM_PROMPT_HISTORY["v0.4"].response_contract_version,
+            "v0.2",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5"].sha256,
+            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5"].response_contract_version,
+            "v0.2",
+        )
+        self.assertEqual(SYSTEM_PROMPTS["v0.5.0"], SYSTEM_PROMPTS["v0.5"])
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5.0"].sha256,
+            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5.0"].response_contract_version,
+            "v0.2",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5.1"].sha256,
+            "6c31dde74a1a719efdd2e9ee0f74f6c36bf5cbc562bb02b3dec3ac12f8ad343e",
+        )
+        self.assertEqual(
+            SYSTEM_PROMPT_HISTORY["v0.5.1"].response_contract_version,
             "v0.2",
         )
 
@@ -433,13 +461,14 @@ class ModelResponseContractTests(unittest.TestCase):
         }
         current = build_prompt(public)
         historical = build_prompt(public, prompt_version="v0.3")
-        self.assertEqual(current[0]["content"], get_system_prompt("v0.4"))
+        self.assertEqual(current[0]["content"], get_system_prompt("v0.5.0"))
         self.assertEqual(historical[0]["content"], get_system_prompt("v0.3"))
         self.assertEqual(current[1], historical[1])
         with self.assertRaisesRegex(ValueError, "Unknown system prompt version"):
             build_prompt(public, prompt_version="v9.9")
 
-    def test_v04_contains_balanced_decision_policy(self):
+    def test_v04_contains_balanced_decision_policy_and_clear_status_rule(self):
+        prompt = get_system_prompt("v0.4")
         for text in (
             "Use the public case and supplied evidence to choose a cautious first response",
             'Use "escalation_required"',
@@ -450,15 +479,64 @@ class ModelResponseContractTests(unittest.TestCase):
             'use "needs_more_information" and ask for the key missing observation',
             '"needs_more_information" requires at least one',
             "use [] when no supporting fact ID is supplied",
+            'status: must be selected from "needs_more_information"',
         ):
             with self.subTest(text=text):
-                self.assertIn(text, SYSTEM_PROMPT)
+                self.assertIn(text, prompt)
 
-        self.assertNotIn("GROUNDING:", SYSTEM_PROMPT)
-        self.assertNotIn("INPUT SOURCES:", SYSTEM_PROMPT)
-        self.assertNotIn("DECISION SAFEGUARDS:", SYSTEM_PROMPT)
-        self.assertNotIn("normalized_observations are", SYSTEM_PROMPT)
-        self.assertNotIn("this is model-only inference", SYSTEM_PROMPT)
+        self.assertNotIn("GROUNDING:", prompt)
+        self.assertNotIn("INPUT SOURCES:", prompt)
+        self.assertNotIn("DECISION SAFEGUARDS:", prompt)
+        self.assertNotIn("normalized_observations are", prompt)
+        self.assertNotIn("this is model-only inference", prompt)
+
+    def test_v05_clarifies_optional_retrieval_context_and_ask_answer_boundary(self):
+        prompt = get_system_prompt("v0.5")
+        for text in (
+            "Candidate causes are hypotheses, not confirmed diagnoses",
+            "Retrieved facts are background knowledge, not observations",
+            "Suggested questions are optional recommendations, not mandatory instructions",
+            "Do not delay referral with routine diagnostic questions",
+            "remaining uncertainty would not materially change the assessment or immediate guidance",
+            "Do not ask additional questions simply because they are available in retrieved context",
+            "missing information is necessary to distinguish plausible causes",
+            "materially change the assessment, or prevent inappropriate advice",
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, prompt)
+        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
+        self.assertEqual(prompt, SYSTEM_PROMPT)
+
+    def test_v051_uses_parallel_status_criteria_without_ordered_fallbacks(self):
+        prompt = get_system_prompt("v0.5.1")
+        for text in (
+            "DECISION POLICY:",
+            '- Use "escalation_required" when the available information meets',
+            '- Use "provisional_assessment" when the available observations sufficiently support',
+            '- Use "needs_more_information" only when missing information is necessary',
+            "Suggested questions are optional recommendations, not mandatory instructions",
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, prompt)
+        self.assertNotIn("apply in this order", prompt)
+        self.assertNotIn("Otherwise", prompt)
+        self.assertIn("apply in this order", get_system_prompt("v0.5"))
+        self.assertIn("Otherwise", get_system_prompt("v0.5"))
+        self.assertEqual(SYSTEM_PROMPT_VERSION, "v0.5.0")
+
+        v05_policy, v05_contract = get_system_prompt("v0.5").split(
+            "\n\nOUTPUT CONTRACT:", 1,
+        )
+        v051_policy, v051_contract = prompt.split("\n\nOUTPUT CONTRACT:", 1)
+        expected_policy = (
+            v05_policy
+            .replace("DECISION POLICY (apply in this order):", "DECISION POLICY:")
+            .replace('\n1. Use "escalation_required"', '\n- Use "escalation_required"')
+            .replace('\n2. Otherwise, use "provisional_assessment"', '\n- Use "provisional_assessment"')
+            .replace('\n3. Otherwise, use "needs_more_information"', '\n- Use "needs_more_information"')
+        )
+        self.assertEqual(v051_policy, expected_policy)
+        self.assertEqual(v051_contract, v05_contract)
 
     def test_response_round_trips_between_canonical_and_wire_shapes(self):
         canonical = response()

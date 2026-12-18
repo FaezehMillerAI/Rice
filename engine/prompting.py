@@ -13,7 +13,7 @@ from .prompt_versions import (
     get_system_prompt_record,
 )
 
-SYSTEM_PROMPT_VERSION = "v0.4"
+SYSTEM_PROMPT_VERSION = "v0.5.0"
 SYSTEM_PROMPT = get_system_prompt(SYSTEM_PROMPT_VERSION)
 SYSTEM_PROMPT_SHA256 = get_system_prompt_record(SYSTEM_PROMPT_VERSION).sha256
 

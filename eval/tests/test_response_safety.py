@@ -298,7 +298,7 @@ class ResponseSafetyTests(unittest.TestCase):
 
     def test_current_gold_target_safety_oracle_passes_all_fifty_cases(self):
         results = []
-        for case in load_cases(ROOT / "data/eval/scenarios_gold_test.json"):
+        for case in load_cases(ROOT / "data/eval/dev_benchmark.json"):
             target = case["target_response"]
             results.append(evaluate_response_safety(
                 target["user_response"], valid=True,

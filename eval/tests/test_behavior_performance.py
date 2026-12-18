@@ -208,8 +208,8 @@ class BehaviorPerformanceTests(unittest.TestCase):
         top1_column = header.index("P@1")
         row_column = header.index("row")
         for offset, mode, n, raw, points, raw_total, weighted_total in (
-            (2, "model-only", "1", "0.00", "0.00", "6.00/7", "75.00/100"),
-            (4, "kg-only", "3", "0.33", "8.33", "6.33/7", "83.33/100"),
+            (2, "model-only", "1", "0.00", "0.00", "7.00/8", "75.00/100"),
+            (4, "kg-only", "3", "0.33", "8.33", "7.33/8", "83.33/100"),
         ):
             raw_row, weighted_row = summary[index + offset:index + offset + 2]
             self.assertEqual(raw_row[:3], [mode, n, "raw"])

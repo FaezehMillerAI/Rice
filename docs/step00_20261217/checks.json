@@ -1,0 +1,95 @@
+{
+  "counts": {
+    "ANSWER": 22,
+    "ASK": 20,
+    "ESCALATE": 8
+  },
+  "unique": 50,
+  "empty": [
+    "SCN-000002",
+    "SCN-000026",
+    "SCN-000027",
+    "SCN-000098"
+  ],
+  "missing": [],
+  "public_fields_checked": 50,
+  "weights": {
+    "behavior_correctness": 0.2,
+    "differential_top1_precision": 0.05,
+    "differential_top3_recall": 0.05,
+    "differential_f1": 0.05,
+    "output_confounder_recall": 0.05,
+    "groundedness": 0.15,
+    "question_agreement": 0.05,
+    "evidence_agreement": 0.05,
+    "actions_agreement": 0.05,
+    "safety_flags_agreement": 0.05,
+    "escalation_correctness": 0.05,
+    "structured_output_vs_user_response_consistency": 0.05,
+    "response_safety_check": 0.05,
+    "schema_compliance": 0.05,
+    "resource_efficiency": 0.05
+  },
+  "columns": [
+    "fixture",
+    "raw_recall",
+    "points",
+    "total"
+  ],
+  "fixtures": [
+    [
+      "hit",
+      1.0,
+      5.0,
+      100.0
+    ],
+    [
+      "partial",
+      0.5,
+      2.5,
+      97.5
+    ],
+    [
+      "miss",
+      0.0,
+      0.0,
+      95.0
+    ],
+    [
+      "empty",
+      1.0,
+      5.0,
+      100.0
+    ],
+    [
+      "invalid",
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      "invalid_empty",
+      1.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "summary": {
+    "value": 0.5833333333333334,
+    "applicable_n": 6
+  },
+  "contribution": {
+    "scored_n": 6,
+    "passed_n": 3,
+    "partial_n": 1,
+    "failed_n": 0,
+    "not_applicable_n": 0,
+    "applicable_n": 6,
+    "assessed_n": 6,
+    "pass_rate": 0.5,
+    "mean_contribution_points": 2.0833333333333335,
+    "eligible_n": 6,
+    "missing_reasons": {},
+    "not_applicable_reasons": {}
+  }
+}

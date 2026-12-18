@@ -13,11 +13,12 @@ from unittest.mock import Mock, patch
 import yaml
 
 import eval.evaluate_unified as unified
+from scripts.process_scenarios_workbook import export_sft_eval_json_splits
 
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/eval/eval_config.yaml"
-DEFAULT_DATASET = "data/eval/scenarios_gold_test.json"
+DEFAULT_DATASET = "data/eval/dev_benchmark.json"
 DEFAULT_SCHEMA_VERSION = "0.2.0"
 DATASET = ROOT / DEFAULT_DATASET
 
@@ -60,6 +61,46 @@ class BenchmarkSelectionTests(unittest.TestCase):
                          )))
         self.assertEqual(benchmark["first_behavior_counts"], {"ASK": 20, "ANSWER": 22, "ESCALATE": 8})
         unified.validate_benchmark_metadata(benchmark, cases)
+
+    def test_workbook_export_refreshes_dev_benchmark_without_touching_archived_gold(self):
+        ai_case = {
+            "scenario_id": "SCN-000001",
+            "family_id": "SCN-FAMILY-000001",
+            "track": "AI-drafted (train/val)",
+            "focus_disease": "Rice blast",
+            "annotations": {"correct_first_behavior": "ANSWER"},
+        }
+        human_case = {
+            "scenario_id": "SCN-000002",
+            "family_id": "SCN-FAMILY-000002",
+            "track": "Human (gold test)",
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            eval_dir = root / "data/eval"
+            eval_dir.mkdir(parents=True)
+            archived_gold = eval_dir / "scenarios_gold_test.json"
+            archived_gold.write_text("archived-gold-sentinel\n", encoding="utf-8")
+
+            export_sft_eval_json_splits([ai_case, human_case], str(root))
+
+            self.assertEqual(
+                json.loads((eval_dir / "dev_benchmark.json").read_text(encoding="utf-8")),
+                [human_case],
+            )
+            self.assertEqual(
+                archived_gold.read_text(encoding="utf-8"),
+                "archived-gold-sentinel\n",
+            )
+            sft_dir = root / "data/sft"
+            self.assertEqual(
+                json.loads((sft_dir / "scenarios_ai_train_val.json").read_text(encoding="utf-8")),
+                [ai_case],
+            )
+            train_cases = json.loads((sft_dir / "scenarios_train.json").read_text(encoding="utf-8"))
+            val_cases = json.loads((sft_dir / "scenarios_val.json").read_text(encoding="utf-8"))
+            self.assertEqual(train_cases, [])
+            self.assertEqual(val_cases, [ai_case])
 
     def test_dataset_audit_recognizes_current_and_legacy_fact_and_source_ids(self):
         current = unified.load_cases(DATASET)[0]

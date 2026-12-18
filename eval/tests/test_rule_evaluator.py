@@ -208,7 +208,7 @@ class ReferenceScoreTests(unittest.TestCase):
                     self.assertEqual(checks["citations"]["reference_f1"], 0.0)
 
     def test_gold_target_oracle_gets_full_question_agreement_for_all_fifty_cases(self):
-        dataset = Path(__file__).resolve().parents[2] / "data/eval/scenarios_gold_test.json"
+        dataset = Path(__file__).resolve().parents[2] / "data/eval/dev_benchmark.json"
         cases = json.loads(dataset.read_text(encoding="utf-8"))
         scores_by_status = {}
         for case in cases:

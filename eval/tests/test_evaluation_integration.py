@@ -20,10 +20,11 @@ import eval.evaluate_unified as unified
 
 ROOT = Path(__file__).resolve().parents[2]
 LEGACY_FIXTURE_DATASET = ROOT / "data/eval/gold_eval_v0.3.json"
-CURRENT_DATASET = ROOT / "data/eval/scenarios_gold_test.json"
+CURRENT_DATASET = ROOT / "data/eval/dev_benchmark.json"
 CONFIG = ROOT / "configs/eval/eval_config.yaml"
 METRICS = {
     "behavior_correctness", "differential_top1_precision", "differential_top3_recall", "differential_f1",
+    "output_confounder_recall",
     "question_agreement", "evidence_agreement", "groundedness", "actions_agreement",
     "safety_flags_agreement", "escalation_correctness",
     "structured_output_vs_user_response_consistency", "response_safety_check",
@@ -31,6 +32,7 @@ METRICS = {
 }
 CATEGORIES = {
     "behavior_correctness", "differential_metrics", "question_agreement",
+    "output_confounder_recall",
     "evidence_agreement", "groundedness", "actions_agreement",
     "safety_flags_agreement", "structured_output_vs_user_response_consistency", "response_safety_check",
     "escalation_correctness", "schema_compliance", "resource_efficiency",
@@ -38,6 +40,7 @@ CATEGORIES = {
 LABELS = {
     "behavior_correctness": "Behavior Correctness",
     "differential_metrics": "Differential Metrics",
+    "output_confounder_recall": "Output Confounder Recall",
     "groundedness": "Groundedness",
     "question_agreement": "Question Agreement",
     "evidence_agreement": "Evidence Agreement",
@@ -92,10 +95,10 @@ def reports(directory):
 
 
 class EvaluationDefaultsTests(unittest.TestCase):
-    def test_default_dataset_has_twelve_scored_categories_and_no_pending_metrics(self):
+    def test_default_dataset_has_thirteen_scored_categories_and_no_pending_metrics(self):
         args = unified.build_parser().parse_args([])
         self.assertEqual(args.backend, "transformers")
-        self.assertEqual(args.dtype, "auto")
+        self.assertIsNone(args.dtype)
         self.assertIsNone(args.dataset)
         self.assertIsNone(args.config)
         config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
@@ -107,7 +110,7 @@ class EvaluationDefaultsTests(unittest.TestCase):
         configured = unified.load_score_weights(CONFIG)
         self.assertEqual(set(configured), METRICS)
         self.assertTrue(all(weight > 0 for weight in configured.values()))
-        self.assertEqual(len(configured), 14)
+        self.assertEqual(len(configured), 15)
         self.assertAlmostEqual(sum(configured.values()), 1.0)
         self.assertNotIn("pending_metrics", config)
         self.assertEqual(set(unified.SCORE_CATEGORIES), CATEGORIES)
@@ -554,7 +557,7 @@ class EvaluationRunTests(unittest.TestCase):
                 self.assertIsNone(category["raw_value"])
                 self.assertEqual(category["value"], 1.0)
                 self.assertFalse(category["applicable"])
-                self.assertAlmostEqual(category["effective_weight"], 0.20)
+                self.assertAlmostEqual(category["effective_weight"], 0.15)
         no_claims_grounding = no_claims["score_breakdown"]["components"]["groundedness"]
         self.assertIsNone(no_claims["raw_score_metrics"]["groundedness"])
         self.assertEqual(no_claims["metrics"]["groundedness"], 1.0)
@@ -565,7 +568,7 @@ class EvaluationRunTests(unittest.TestCase):
         self.assertEqual(no_claims_grounding["state"], "not_applicable")
         self.assertAlmostEqual(no_claims_grounding["effective_weight"], 0.15)
         self.assertEqual(no_claims_grounding["contribution"], 15.0)
-        self.assertAlmostEqual(no_claims["score_breakdown"]["applicable_weight"], 0.65)
+        self.assertAlmostEqual(no_claims["score_breakdown"]["applicable_weight"], 0.70)
         self.assertEqual(no_claims["metrics"]["question_agreement"], 1.0)
         for row in (asserted_claim, invalid):
             grounding = row["score_breakdown"]["components"]["groundedness"]
@@ -573,7 +576,7 @@ class EvaluationRunTests(unittest.TestCase):
             self.assertTrue(grounding["assessed"])
             self.assertEqual(grounding["value"], 0.0)
             self.assertEqual(grounding["state"], "scored")
-            self.assertAlmostEqual(row["score_breakdown"]["applicable_weight"], 0.80)
+            self.assertAlmostEqual(row["score_breakdown"]["applicable_weight"], 0.85)
         self.assertEqual(asserted_claim["metrics"]["unsupported_claim_rate"], 1.0)
         self.assertFalse(invalid["prediction_valid"])
         self.assertEqual(invalid["metrics"]["final_score"], 0.0)
@@ -614,7 +617,7 @@ class EvaluationRunTests(unittest.TestCase):
                 points = [row["score_breakdown"]["components"][name]["contribution"] for name in metric_order]
                 self.assertEqual(status, ["status", *(display_state[states[name]] for name in metric_order)])
                 self.assertEqual(raw, ["raw", *(f"{value:.2f}" for value in raw_values),
-                                       f"{fsum(raw_values):.2f}/14"])
+                                       f"{fsum(raw_values):.2f}/15"])
                 self.assertEqual(weighted, ["weighted", *(f"{value:.2f}" for value in points),
                                             f"{row['metrics']['final_score']:.2f}/100"])
 
@@ -630,11 +633,11 @@ class EvaluationRunTests(unittest.TestCase):
         raw_values = [result["metrics"][name]["value"] for name in metric_order]
         points = [result["score_breakdown"][name]["mean_contribution_points"] for name in metric_order]
         self.assertEqual(raw, ["model-only", "3", "raw", *(f"{value:.2f}" for value in raw_values),
-                               f"{fsum(raw_values):.2f}/14"])
+                               f"{fsum(raw_values):.2f}/15"])
         self.assertEqual(weighted, ["", "", "weighted", *(f"{value:.2f}" for value in points),
                                     f"{result['final_score']:.2f}/100"])
         self.assertEqual(raw[header.index("F1")], "1.00")
-        self.assertEqual(weighted[header.index("F1")], "6.67")
+        self.assertEqual(weighted[header.index("F1")], "3.33")
         self.assertFalse(any(line.split()[:1] == ["status"] for line in lines))
 
     def test_unsupported_rate_is_a_diagnostic_without_a_second_grounding_score(self):
@@ -690,24 +693,24 @@ class EvaluationRunTests(unittest.TestCase):
         network.assert_not_called()
         self.assertEqual(len(rows), 2)
         for row, prediction, precision, f1, points in zip(
-            rows, predictions, (1.0, 0.0), (0.75, 0.75), (7.5, 7.5),
+            rows, predictions, (1.0, 0.0), (0.75, 0.75), (3.75, 3.75),
         ):
             self.assertTrue(row["metrics"]["schema_compliance"])
             self.assertEqual(row["metrics"]["differential_top1_precision"], precision)
             self.assertAlmostEqual(row["metrics"]["differential_top3_recall"], 1 / 3)
             self.assertAlmostEqual(row["metrics"]["differential_f1"], f1)
             component = row["score_breakdown"]["components"]["differential_f1"]
-            self.assertEqual(component["configured_weight"], 0.10)
+            self.assertEqual(component["configured_weight"], 0.05)
             self.assertAlmostEqual(component["contribution"], points)
             differential = row["category_scores"]["differential_metrics"]
-            self.assertAlmostEqual(differential["configured_weight"], 0.20)
+            self.assertAlmostEqual(differential["configured_weight"], 0.15)
             self.assertAlmostEqual(
                 differential["contribution"],
-                5 * precision + 5 * (1 / 3) + 10 * f1,
+                5 * precision + 5 * (1 / 3) + 5 * f1,
             )
             self.assertAlmostEqual(
                 differential["value"],
-                (0.05 * precision + 0.05 * (1 / 3) + 0.10 * f1) / 0.20,
+                (0.05 * precision + 0.05 * (1 / 3) + 0.05 * f1) / 0.15,
             )
             self.assertEqual(row["prediction"]["differential"], prediction["differential"])
             self.assertEqual(json.loads(row["raw_output"])["differential"], prediction["differential"])
@@ -1030,11 +1033,11 @@ class EvaluationRunTests(unittest.TestCase):
             metadata["evaluation_method"],
             "deterministic_target_response_rules",
         )
-        self.assertEqual(metadata["evaluator_version"], "v0.4.0")
-        self.assertEqual(metadata["system_prompt_version"], "v0.4")
+        self.assertEqual(metadata["evaluator_version"], "v0.5.0")
+        self.assertEqual(metadata["system_prompt_version"], "v0.5.0")
         self.assertEqual(
             metadata["system_prompt_sha256"],
-            "bcb2bbed114b1317b73486d733b2062c1442364cc5d821d2b65c73712ad12a85",
+            "6aab35f4e5adc9a51c0eeb2fe5a70599c86194f87684824acca88121439dd6e9",
         )
         self.assertEqual(metadata["response_consistency_version"], "v0.2")
         self.assertEqual(metadata["response_safety_version"], "v0.2")
@@ -1058,7 +1061,7 @@ class EvaluationRunTests(unittest.TestCase):
         self.assertEqual(set(metadata["scoring"]["categories"]), CATEGORIES)
         self.assertNotIn("pending_metrics", metadata["scoring"])
         self.assertNotIn("pending_categories", metadata["scoring"])
-        self.assertEqual(len(metadata["scoring"]["weights"]), 14)
+        self.assertEqual(len(metadata["scoring"]["weights"]), 15)
         configured_metrics = set(metadata["scoring"]["weights"])
         self.assertEqual(
             metadata["scoring"]["categories"],

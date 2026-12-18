@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 mode="kg-only"
-output_dir="outputs/eval/${mode}_scenarios_gold_test_$(date -u +%Y%m%dT%H%M%SZ)"
+output_dir="outputs/eval/${mode}_dev_benchmark_$(date -u +%Y%m%dT%H%M%SZ)"
 
 echo "Evaluation mode: $mode"
 echo "Output directory: $output_dir"

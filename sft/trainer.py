@@ -193,7 +193,7 @@ def build_sft_config(config, *, use_cuda: bool, use_mps: bool, bf16: bool):
         load_best_model_at_end=LOAD_BEST_MODEL_AT_END,
         metric_for_best_model="eval_loss", greater_is_better=False,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
-        optim="paged_adamw_8bit" if use_cuda else "adamw_torch",
+        optim="adamw_torch",
         bf16=bf16, fp16=(use_cuda and not bf16) or use_mps, report_to="none",
         **training, **config["logging"],
     )
@@ -208,13 +208,18 @@ def load_trainable_model(config):
     use_cuda = torch.cuda.is_available()
     use_mps = hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
     bf16 = use_cuda and torch.cuda.is_bf16_supported()
+    quantization = config["quantization"]
+    if not quantization["load_in_4bit"] and not bf16:
+        raise RuntimeError(
+            "Full-precision LoRA training requires a CUDA GPU with BF16 support; "
+            "the default training path does not fall back to FP16, FP32, or QLoRA."
+        )
     settings = build_sft_config(config, use_cuda=use_cuda, use_mps=use_mps, bf16=bf16)
     dtype = torch.bfloat16 if bf16 else (torch.float16 if use_cuda or use_mps else torch.float32)
     kwargs = {
         "dtype": dtype, "trust_remote_code": False,
         "attn_implementation": "sdpa",
     }
-    quantization = config["quantization"]
     quantized = use_cuda and quantization["load_in_4bit"]
     if quantized:
         kwargs["quantization_config"] = BitsAndBytesConfig(

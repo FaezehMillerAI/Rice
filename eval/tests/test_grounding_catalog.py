@@ -13,7 +13,7 @@ from eval.rule_evaluator import evaluate_rule_quality
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "data/eval/scenarios_gold_test.json"
+DATASET = ROOT / "data/eval/dev_benchmark.json"
 
 
 class GroundingFactCatalogTests(unittest.TestCase):

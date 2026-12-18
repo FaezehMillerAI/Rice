@@ -4,7 +4,9 @@
 
 **Status:** knowledge graph and base model bake-off
 
-**Evaluation set:** `data/eval/scenarios_gold_test.json`
+**Development benchmark:** `data/eval/dev_benchmark.json`
+
+The original runs recorded the legacy `data/eval/scenarios_gold_test.json` path. That archived file is byte-identical to the initial development benchmark snapshot; the historical artifact directory names below are therefore retained unchanged.
 
 ## 1. Scope
 
@@ -20,8 +22,8 @@ Here is the structure of evaluation pipeline:
 
 ```mermaid
 flowchart TD
-    D["Gold test dataset"] --> P
-    D --> G["Gold references: evaluation only"]
+    D["Development benchmark"] --> P
+    D --> G["Reference targets: evaluation only"]
     subgraph W["Prediction window: latency and memory usage"]
         P["Public input only"]
         P -->|"kg-only"| K["DiagnosticEngine + response template"]
@@ -45,15 +47,15 @@ flowchart TD
 - Adding KG context improved four of the six base models, but reduced the scores of Qwen2.5-1.5B and Llama-3.2-3B. KG context is therefore useful only when the model can reliably follow the retrieval prompt and output contract.
 - Most model-based runs over-predicted `ASK` and rarely produced `ESCALATE`.
 - The current retriever always returned max five facts in the audited 50-case KG run, and all five facts were associated with the first-ranked candidate in every case. It also returned exactly three questions per case.
-- Legacy retrieval identifiers (`claim:*` and `q:q_*`) do not consistently align with the gold `FACT_*` and `question:*` identifiers. This directly depresses evidence and question agreement metrics.
+- Legacy retrieval identifiers (`claim:*` and `q:q_*`) do not consistently align with the reference `FACT_*` and `question:*` identifiers. This directly depresses evidence and question agreement metrics.
 
 ## 3. Experimental setup
 
-### 3.1 Gold test set
+### 3.1 Development benchmark
 
 All included runs used the same 50 SME-authored cases:
 
-| Gold first behavior |  Cases |
+| Reference first behavior |  Cases |
 | ------------------- | -----: |
 | ASK                 |     20 |
 | ANSWER              |     22 |
@@ -171,7 +173,7 @@ The following table shows the predicted first behavior among 50 cases. “No val
 | kg+model   | Qwen3.5-4B   |   47 |      2 |        1 |              0 |           0.125 |
 | kg+model   | SmolLM3-3B   |   50 |      0 |        0 |              0 |           0.000 |
 
-The model-based systems are strongly biased toward `ASK`. None of the `kg+model` systems recovered more than one of the eight gold `ESCALATE` cases.
+The model-based systems are strongly biased toward `ASK`. None of the `kg+model` systems recovered more than one of the eight reference `ESCALATE` cases.
 
 ## 6. Output validity and truncation
 
@@ -204,7 +206,7 @@ The `kg-only` run scored 0.0 for question agreement and 0.0 for evidence agreeme
 
 ## 9. Threats to validity
 
-- The test set has only 50 cases.
+- The development benchmark has only 50 cases.
 - The composite score combines pipeline behavior, evidence availability, schema compliance, safety rules, latency, and memory.
 - Known retrieval ID mismatches depress question and evidence agreement.
 - The retrieval implementation is still under revision, so rankings may change after it is corrected.
@@ -213,7 +215,7 @@ The `kg-only` run scored 0.0 for question agreement and 0.0 for evidence agreeme
 
 1. Normalize all question and fact identifiers to the benchmark contract.
 2. Rerun the same 13 complete baselines after the retrieval changes.
-3. Resume SFT only after retrieval is stable, then select checkpoints on a validation set before one final gold-test evaluation.
+3. Resume SFT only after retrieval is stable, select checkpoints on a validation set, and reserve a separate held-out test set for the final evaluation.
 
 ## 11. Result artifacts
 

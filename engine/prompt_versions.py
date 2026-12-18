@@ -38,7 +38,7 @@ Always include exactly these eight keys, each once, in this order:
 status, observations_needed, differential, actions, escalation_required, grounding, safety_flags, user_response.
 
 FIELD RULES:
-- status: select from "needs_more_information", "provisional_assessment", or "escalation_required".
+- status: must be selected from "needs_more_information", "provisional_assessment", or "escalation_required".
 - observations_needed: an array of question ID strings; "needs_more_information" requires at least one; otherwise use [] when none are needed.
 - differential: an array of cause ID strings; use [] if no candidate can be identified.
 - actions: an array of action strings; use [] if none.
@@ -62,6 +62,30 @@ DECISION POLICY (apply in this order):
 2. Otherwise, use "provisional_assessment" when a leading cause is sufficiently supported and no key unanswered observation would materially change the assessment.
 3. Otherwise, use "needs_more_information" and ask for the key missing observation."""
 
+_V0_5_POLICY = """You are a rice crop diagnostic assistant. Use the public case and supplied evidence to choose a cautious first response.
+
+RETRIEVED CONTEXT (when present):
+- Candidate causes are hypotheses, not confirmed diagnoses.
+- Retrieved facts are background knowledge, not observations from the user's case.
+- Suggested questions are optional recommendations, not mandatory instructions.
+
+DECISION POLICY (apply in this order):
+1. Use "escalation_required" when the available information meets a safety or expert-referral criterion. Do not delay referral with routine diagnostic questions.
+2. Otherwise, use "provisional_assessment" when the available observations sufficiently support a leading cause and the remaining uncertainty would not materially change the assessment or immediate guidance. Do not ask additional questions simply because they are available in retrieved context.
+3. Otherwise, use "needs_more_information" only when missing information is necessary to distinguish plausible causes, materially change the assessment, or prevent inappropriate advice."""
+
+_V0_5_1_POLICY = """You are a rice crop diagnostic assistant. Use the public case and supplied evidence to choose a cautious first response.
+
+RETRIEVED CONTEXT (when present):
+- Candidate causes are hypotheses, not confirmed diagnoses.
+- Retrieved facts are background knowledge, not observations from the user's case.
+- Suggested questions are optional recommendations, not mandatory instructions.
+
+DECISION POLICY:
+- Use "escalation_required" when the available information meets a safety or expert-referral criterion. Do not delay referral with routine diagnostic questions.
+- Use "provisional_assessment" when the available observations sufficiently support a leading cause and the remaining uncertainty would not materially change the assessment or immediate guidance. Do not ask additional questions simply because they are available in retrieved context.
+- Use "needs_more_information" only when missing information is necessary to distinguish plausible causes, materially change the assessment, or prevent inappropriate advice."""
+
 
 @dataclass(frozen=True, slots=True)
 class SystemPromptRecord:
@@ -81,6 +105,8 @@ class SystemPromptRecord:
 
 _LEGACY_PROMPT = _V0_2_AND_V0_3_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_2
 _V0_4_PROMPT = _V0_4_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
+_V0_5_PROMPT = _V0_5_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
+_V0_5_1_PROMPT = _V0_5_1_POLICY + "\n\n" + _OUTPUT_CONTRACT_V0_4
 
 SYSTEM_PROMPT_HISTORY: Mapping[str, SystemPromptRecord] = MappingProxyType(
     {
@@ -112,6 +138,39 @@ SYSTEM_PROMPT_HISTORY: Mapping[str, SystemPromptRecord] = MappingProxyType(
             change_summary=(
                 "Adds a concise ordered ESCALATE/ANSWER/ASK policy shared by "
                 "model-only and retrieval-augmented inference."
+            ),
+        ),
+        "v0.5": SystemPromptRecord(
+            version="v0.5",
+            text=_V0_5_PROMPT,
+            introduced_on="2026-12-03",
+            predecessor="v0.4",
+            response_contract_version="v0.2",
+            change_summary=(
+                "Clarifies the ASK/ANSWER boundary and the non-mandatory, "
+                "background role of retrieved candidates, facts, and questions."
+            ),
+        ),
+        "v0.5.0": SystemPromptRecord(
+            version="v0.5.0",
+            text=_V0_5_PROMPT,
+            introduced_on="2026-12-07",
+            predecessor="v0.5",
+            response_contract_version="v0.2",
+            change_summary=(
+                "Promotes the v0.5 prompt text unchanged as the shared default "
+                "for training and inference."
+            ),
+        ),
+        "v0.5.1": SystemPromptRecord(
+            version="v0.5.1",
+            text=_V0_5_1_PROMPT,
+            introduced_on="2026-12-03",
+            predecessor="v0.5",
+            response_contract_version="v0.2",
+            change_summary=(
+                "Recasts the v0.5 decision hierarchy as parallel status "
+                "criteria without 'apply in this order' or 'Otherwise'."
             ),
         ),
     }

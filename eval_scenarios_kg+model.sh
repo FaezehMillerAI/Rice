@@ -21,7 +21,7 @@ echo "Base models: ${models[*]}"
 echo "Run timestamp: $run_timestamp"
 
 for model in "${models[@]}"; do
-  output_dir="outputs/eval/${mode}_${model}_scenarios_gold_test_${run_timestamp}"
+  output_dir="outputs/eval/${mode}_${model}_dev_benchmark_${run_timestamp}"
 
   echo
   echo "Starting base-model evaluation: $model"
@@ -30,6 +30,8 @@ for model in "${models[@]}"; do
   if uv run --locked python -u -m eval.evaluate_unified \
     --modes "$mode" \
     --model "$model" \
+    --device cuda \
+    --dtype bfloat16 \
     --score-config configs/eval/eval_config.yaml \
     --output-dir "$output_dir" \
     "$@"; then

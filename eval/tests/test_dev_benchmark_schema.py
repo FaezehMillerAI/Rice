@@ -1,4 +1,4 @@
-"""Check the current gold dataset contract without historical source files."""
+"""Check the current development benchmark contract."""
 
 from collections import Counter
 import json
@@ -9,7 +9,7 @@ from eval.evaluate_unified import response_reference, validate_response
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATASET = ROOT / "data/eval/scenarios_gold_test.json"
+DATASET = ROOT / "data/eval/dev_benchmark.json"
 ROOT_FIELDS = {
     "schema_version", "scenario_id", "family_id", "origin", "language",
     "region_id", "input", "annotations", "target_response",
@@ -34,7 +34,7 @@ STATUS_BEHAVIORS = {
 }
 
 
-class GoldSampleSchemaTests(unittest.TestCase):
+class DevelopmentBenchmarkSchemaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases = json.loads(DATASET.read_text(encoding="utf-8"))

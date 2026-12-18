@@ -26,7 +26,8 @@ DEFAULT_WEIGHTS = {
     "behavior_correctness": 0.20,
     "differential_top1_precision": 0.05,
     "differential_top3_recall": 0.05,
-    "differential_f1": 0.10,
+    "differential_f1": 0.05,
+    "output_confounder_recall": 0.05,
     "groundedness": 0.15,
     "question_agreement": 0.05,
     "evidence_agreement": 0.05,
@@ -313,13 +314,13 @@ class WeightConfigurationTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         unified.load_score_weights(path)
 
-    def test_repository_configuration_has_fourteen_weights_without_a_complement_score(self):
+    def test_repository_configuration_has_fifteen_weights_without_a_complement_score(self):
         configured = unified.load_score_weights(ROOT / "configs/eval/eval_config.yaml")
         self.assertEqual(list(configured), list(DEFAULT_WEIGHTS))
         self.assertEqual([name for name in unified.SCORE_METRICS if name in configured], list(DEFAULT_WEIGHTS))
         self.assertTrue(all(weight > 0 for weight in configured.values()))
         self.assertEqual(configured, DEFAULT_WEIGHTS)
-        self.assertEqual(len(configured), 14)
+        self.assertEqual(len(configured), 15)
         self.assertEqual(sum(Decimal(str(weight)) for weight in configured.values()), Decimal("1.00"))
         self.assertNotIn("supported_claim_score", configured)
         self.assertNotIn("unsupported_claim_rate", configured)
@@ -330,11 +331,11 @@ class WeightConfigurationTests(unittest.TestCase):
             {
                 "differential_top1_precision": 0.05,
                 "differential_top3_recall": 0.05,
-                "differential_f1": 0.10,
+                "differential_f1": 0.05,
             },
         )
 
-    def test_fourteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
+    def test_fifteen_submetric_weights_score_one_hundred_and_preserve_groundedness_contribution(self):
         result = unified.compute_weighted_score(default_metrics(groundedness=0.5), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(result["applicable_weight"], 1.0)
         self.assertAlmostEqual(result["score"], 92.5)
@@ -351,7 +352,6 @@ class WeightConfigurationTests(unittest.TestCase):
                 continue  # Schema failure gates the entire score, beyond its five-point weight.
             loss = {
                 "behavior_correctness": 20.0,
-                "differential_f1": 10.0,
                 "groundedness": 15.0,
             }.get(metric, 5.0)
             with self.subTest(metric=metric, loss=loss):
@@ -366,20 +366,20 @@ class WeightConfigurationTests(unittest.TestCase):
         for metric in DIFFERENTIAL_METRICS:
             with self.subTest(metric=metric):
                 result = unified.compute_weighted_score(default_metrics(**{metric: 0.0}), DEFAULT_WEIGHTS)
-                loss = 10.0 if metric == "differential_f1" else 5.0
+                loss = 5.0
                 self.assertAlmostEqual(result["score"], 100.0 - loss)
                 self.assertAlmostEqual(sum(result["components"][name]["contribution"]
-                                           for name in DIFFERENTIAL_METRICS), 20.0 - loss)
+                                           for name in DIFFERENTIAL_METRICS), 15.0 - loss)
                 self.assertEqual(result["components"][metric]["contribution"], 0.0)
                 for other in set(DIFFERENTIAL_METRICS) - {metric}:
-                    expected = 10.0 if other == "differential_f1" else 5.0
+                    expected = 5.0
                     self.assertAlmostEqual(result["components"][other]["contribution"], expected)
 
-    def test_top1_miss_with_full_recall_and_f1_earns_fifteen_differential_points(self):
+    def test_top1_miss_with_full_recall_and_f1_earns_ten_differential_points(self):
         result = unified.compute_weighted_score(default_metrics(differential_top1_precision=0.0), DEFAULT_WEIGHTS)
         self.assertAlmostEqual(result["score"], 95.0)
         self.assertAlmostEqual(sum(result["components"][name]["contribution"]
-                                   for name in DIFFERENTIAL_METRICS), 15.0)
+                                   for name in DIFFERENTIAL_METRICS), 10.0)
 
     def test_ranked_differential_submetrics_are_available_in_custom_weights(self):
         weights = {"differential_top1_precision": 1.0, "differential_top3_recall": 3.0}
@@ -567,12 +567,12 @@ class ScoreSummaryTests(unittest.TestCase):
         self.assertFalse(omitted_category["applicable"])
         self.assertIsNone(omitted_category["raw_value"])
         self.assertEqual(omitted_category["value"], 1.0)
-        self.assertAlmostEqual(omitted_category["effective_weight"], 0.20)
-        self.assertEqual(omitted_category["contribution"], 20.0)
+        self.assertAlmostEqual(omitted_category["effective_weight"], 0.15)
+        self.assertEqual(omitted_category["contribution"], 15.0)
         category = result["category_scores"]["differential_metrics"]
         self.assertEqual(category["applicable_n"], 4)
-        self.assertAlmostEqual(category["value"], 103 / 120)
-        self.assertAlmostEqual(category["mean_contribution_points"], 103 / 6)
+        self.assertAlmostEqual(category["value"], 77 / 90)
+        self.assertAlmostEqual(category["mean_contribution_points"], 77 / 6)
 
     def test_configured_one_and_none_average_to_half_without_changing_diagnostics(self):
         for metric in ("question_agreement", "groundedness", "target_question_recall",
@@ -612,13 +612,13 @@ class DifferentialCategoryTests(unittest.TestCase):
         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
         self.assertNotIn("metric", category)
         self.assertEqual(set(category["components"]), set(DIFFERENTIAL_METRICS))
-        self.assertEqual(len(row["category_scores"]), 12)
-        self.assertEqual(len(row["score_breakdown"]["components"]), 14)
-        self.assertAlmostEqual(category["configured_weight"], 0.20)
-        self.assertAlmostEqual(category["effective_weight"], 0.20)
-        self.assertAlmostEqual(category["value"], 0.75)
-        self.assertAlmostEqual(category["raw_value"], 0.75)
-        self.assertAlmostEqual(category["contribution"], 15.0)
+        self.assertEqual(len(row["category_scores"]), 13)
+        self.assertEqual(len(row["score_breakdown"]["components"]), 15)
+        self.assertAlmostEqual(category["configured_weight"], 0.15)
+        self.assertAlmostEqual(category["effective_weight"], 0.15)
+        self.assertAlmostEqual(category["value"], 2 / 3)
+        self.assertAlmostEqual(category["raw_value"], 2 / 3)
+        self.assertAlmostEqual(category["contribution"], 10.0)
         self.assertAlmostEqual(category["contribution"], sum(
             item["contribution"] for item in category["components"].values()))
         self.assertTrue(category["assessed"])
@@ -633,14 +633,14 @@ class DifferentialCategoryTests(unittest.TestCase):
         )
         category = unified.group_category_scores(breakdown["components"])["differential_metrics"]
         self.assertAlmostEqual(category["value"], 1.0)
-        self.assertAlmostEqual(category["effective_weight"], 0.20)
-        self.assertAlmostEqual(category["contribution"], 20.0)
+        self.assertAlmostEqual(category["effective_weight"], 0.15)
+        self.assertAlmostEqual(category["contribution"], 15.0)
 
     def test_unassessed_differential_component_retains_its_configured_weight(self):
         for metric in DIFFERENTIAL_METRICS:
             with self.subTest(metric=metric):
-                loss = 10.0 if metric == "differential_f1" else 5.0
-                remaining_value = (0.20 - loss / 100) / 0.20
+                loss = 5.0
+                remaining_value = (0.15 - loss / 100) / 0.15
                 row = self.finalized_record("unassessed", **{metric: None})
                 breakdown = row["score_breakdown"]
                 category = row["category_scores"]["differential_metrics"]
@@ -650,9 +650,9 @@ class DifferentialCategoryTests(unittest.TestCase):
                 self.assertEqual(row["metrics"][metric], 0.0)
                 self.assertIsNone(category["raw_value"])
                 self.assertAlmostEqual(category["value"], remaining_value)
-                self.assertAlmostEqual(category["configured_weight"], 0.20)
-                self.assertAlmostEqual(category["effective_weight"], 0.20)
-                self.assertAlmostEqual(category["contribution"], 20.0 - loss)
+                self.assertAlmostEqual(category["configured_weight"], 0.15)
+                self.assertAlmostEqual(category["effective_weight"], 0.15)
+                self.assertAlmostEqual(category["contribution"], 15.0 - loss)
                 self.assertFalse(category["assessed"])
                 self.assertTrue(category["applicable"])
                 self.assertTrue(category["zero_filled"])
@@ -669,9 +669,9 @@ class DifferentialCategoryTests(unittest.TestCase):
         category = result["category_scores"]["differential_metrics"]
         self.assertEqual(category["metrics"], list(DIFFERENTIAL_METRICS))
         self.assertNotIn("metric", category)
-        self.assertAlmostEqual(category["weight"], 0.20)
-        self.assertAlmostEqual(category["value"], 0.875)
-        self.assertAlmostEqual(category["mean_contribution_points"], 17.5)
+        self.assertAlmostEqual(category["weight"], 0.15)
+        self.assertAlmostEqual(category["value"], 5 / 6)
+        self.assertAlmostEqual(category["mean_contribution_points"], 12.5)
         self.assertEqual(category["assessed_n"], 1)
         self.assertEqual(category["eligible_n"], 2)
         self.assertAlmostEqual(category["mean_contribution_points"], sum(

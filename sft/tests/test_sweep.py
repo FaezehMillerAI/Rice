@@ -14,9 +14,45 @@ from sft.trainer import load_config
 
 
 SWEEP_CONFIG = "configs/sft/sweeps/epoch_grid_lr5e-4.yaml"
+QWEN4B_SWEEP_CONFIG = "configs/sft/sweeps/qwen4b_epoch_lr_grid.yaml"
 
 
 class SweepTests(unittest.TestCase):
+    def test_qwen4b_epoch_lr_grid_expands_to_54_unique_trials(self):
+        plan = build_plan(QWEN4B_SWEEP_CONFIG)
+
+        self.assertEqual(plan.name, "qwen4b_epoch_lr_grid_bf16")
+        self.assertEqual(len(plan.trials), 54)
+        self.assertEqual(len({trial.output_dir for trial in plan.trials}), 54)
+        self.assertEqual(
+            {trial.model for trial in plan.trials},
+            {"qwen3-4b", "qwen3.5-4b"},
+        )
+        self.assertEqual(
+            {trial.learning_rate for trial in plan.trials},
+            {1e-4, 5e-4, 1e-3},
+        )
+        self.assertEqual(
+            {trial.num_train_epochs for trial in plan.trials},
+            {1, 2, 3},
+        )
+        self.assertEqual({trial.seed for trial in plan.trials}, {42})
+        self.assertEqual({trial.lora_rank for trial in plan.trials}, {8, 16, 32})
+        self.assertEqual({trial.lora_alpha for trial in plan.trials}, {16, 32, 64})
+        self.assertEqual(
+            {(trial.lora_rank, trial.lora_alpha) for trial in plan.trials},
+            {(8, 16), (16, 32), (32, 64)},
+        )
+        base = load_config(plan.base_config, "qwen3-4b")
+        self.assertEqual(base["logging"]["eval_steps"], 5)
+        self.assertEqual(base["logging"]["save_steps"], 5)
+        self.assertFalse(base["quantization"]["load_in_4bit"])
+        self.assertTrue(base["training"]["load_best_model_at_end"])
+        self.assertTrue(all(
+            trial.output_dir.parts[-3] == "qwen4b_epoch_lr_grid_bf16"
+            for trial in plan.trials
+        ))
+
     def test_epoch_grid_expands_to_60_unique_trials(self):
         plan = build_plan(SWEEP_CONFIG)
         self.assertEqual(len(plan.trials), 60)
