@@ -114,3 +114,43 @@ Out of 11 `GOLD=ANSWER` cases where the KG predicted `ASK`, **9 have the correct
    - `triage_signal` safety-only vs. full signal ablation
    - Question selection ablation (required only / optional only / both / none)
    - Safety routing + verifier (separately & together, reporting raw model vs. final system separately)
+
+---
+
+## 5. Follow-Up Analysis (per Dr. Srikanth, 2026-12-20)
+
+> **Benchmark Caveat:** Because the 50-case development benchmark (`data/eval/scenarios_gold_test.json`) was used to identify and resolve specific normalizer failures, **86.0% is a development/regression score**, not an independent measure of generalization. The separate SME-reviewed gold test set remains reserved for final evaluation.
+
+### A. Normalizer Generalization (`engine/tests/test_normalizer_generalization.py`)
+Added 6 test groups (18 total tests in `engine/tests`, all passing) covering unseen paraphrases, negations, and multi-turn follow-up expressions for whitehead pull tests, squeeze-test ooze, wavy margins, tip-to-base progression, stem frass/chewed material, conditions, and negated circular patterns.
+
+### B. Confounder Recall Decomposition (`44.2%` at `top_k=3`)
+
+`top_k` sweep across the 46 dev cases with `required_confounders`:
+- `top_k=3`: **`44.2%`**
+- `top_k=4`: **`50.7%`** (+6.5 pts)
+- `top_k=5`: **`54.7%`** (+10.5 pts)
+- `top_k=6`: **`55.8%`** (+11.6 pts)
+- `top_k=12` (current scoring ceiling): **`60.1%`** (+15.9 pts)
+
+Exact decomposition of all **63 `required_confounders`**:
+
+| Bucket | Count | Share | Implication |
+| --- | ---: | ---: | --- |
+| Hit in positions #2–#3 | 29 | 46.0% | Correctly retrieved as confounders |
+| **Score 0 / unranked (not surfaced)** | **18** | **28.6%** | **Primary bottleneck:** missing lookalike/confounder expansion |
+| Ranked #4–#6 (`top_k=3` cutoff) | 8 | 12.7% | Recovered by increasing `top_k` to 5–6 |
+| Ranked #1 (swapped with gold top-1) | 6 | 9.5% | Scoring puts confounder above gold top-1 |
+| Ranked #7+ (low score) | 2 | 3.2% | Candidate scoring limitation |
+| Not in KG `cause_profiles` | 0 | 0.0% | KG covers 100% of required confounders |
+
+### C. Offline Verifier Audit (`eval/audit_verifier_offline.py`)
+
+Added a standalone utility comparing **raw SLM outputs**, **verified outputs**, and **KG fallback responses**:
+
+| Run | Cases | Verifier Pass | Error Categories | Raw → Final Behavior | Raw → Final Top-1 | Fallback Impact |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| `kg+model_qwen3-4b` | 50 | **50/50 (100%)** | none | 46.0% → 46.0% | 50.0% → 50.0% | 0 fixed, 0 broke |
+| `kg+model_qwen2.5-1.5b` | 36 | **27/36 (75.0%)** | `graph_grounding`: 11 | 44.4% → **52.8%** | 38.9% → 38.9% | **+4 / -1** behavior (`SCN-000015`!); **+1 / -1** top-1 (`SCN-000019`) |
+
+*Key insight:* On `qwen2.5-1.5b`, falling back to KG never failed the verifier (`0` failures) and fixed 4 behavior errors, **but it also reintroduced 1 original KG behavior error (`SCN-000015`, dosage escalation) and 1 top-1 error (`SCN-000019`).**

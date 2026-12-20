@@ -374,7 +374,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         _compile(
             r"\b(?:(?:tiny|small|bore|entry|exit)?\s*holes?\s+in\s+(?:the\s+)?(?:lower\s+)?stems?|"
             r"frass|larva(?:e)?|caterpillar|feeding\s+tunnels?|"
-            r"chewed,?\s+(?:brown(?:ish)?|sawdust[- ]?like)\s+material\s+inside\s+(?:the\s+)?stem|"
+            r"chewed,?\s+(?:brown(?:ish)?|sawdust[- ]?like)\s+material(?:\s+inside\s+(?:the\s+)?stem)?|"
             r"(?:opened|split).*?stems?.*?(?:worms?|larva(?:e)?|caterpillar|borer)|"
             r"small\s+worms?\s+inside)\b"
         ),
@@ -734,10 +734,11 @@ _WHITEHEAD_PULL_POS_RE = _compile(
     r"(?:whiteheads?|every\s+single\s+one).*?separated\s+effortlessly|slid\s+right\s+out(?:\s+from\s+the\s+stem)?)"
 )
 _WHITEHEAD_PULL_NEG_RE = _compile(
-    r"(?:pulled?.*?(?:white\s*(?:panicles?|heads?)|panicles?|heads?|them)|"
-    r"(?:white\s*(?:panicles?|heads?)|panicles?|heads?)\s+.*?(?:pulled|pull)).*?"
+    r"(?:pull(?:ed|ing)?.*?(?:white\s*(?:panicles?|heads?)|panicles?|heads?|them)|"
+    r"(?:white\s*(?:panicles?|heads?)|panicles?|heads?)\s+.*?(?:pulled|pull|pulling)).*?"
     r"(?:stay(?:ed|s)?\s+firm(?:ly)?|stuck\s+firm|firmly\s+attached|remain(?:s|ed)?\s+attached|none\s+came\s+out|"
-    r"not\s+(?:easily\s+)?pulled|stay(?:ed)?\s+intact|held\s+tight|don'?t\s+pull\s+out|do\s+not\s+pull\s+out)"
+    r"not\s+(?:easily\s+)?pulled|stay(?:ed)?\s+intact|held\s+tight|don'?t\s+pull\s+out|do\s+not\s+pull\s+out)|"
+    r"(?:white\s*(?:panicles?|heads?)|panicles?|heads?)\s+(?:do\s+not|don'?t|won'?t|did\s+not|didn'?t)\s+(?:pull|slide|come)\s+out"
 )
 _DEADHEART_PULL_POS_RE = _compile(
     r"(?:central\s+(?:shoot|tiller)s?|dead\s*hearts?|wilted\s+shoots?|shoots?|they)\s*"
