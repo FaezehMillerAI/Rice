@@ -173,8 +173,8 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
     ObservationRule(
         "sign:yellowish_ooze_from_cut_leaf",
         _compile(
-            r"(?:(?:squeez(?:e|ed|ing)|cut)\s+(?:a\s+)?(?:leaf|leaves|wilted\s+leaves).*?(?:yellow(?:ish)?|milky)\s+(?:liquid|ooze|fluid)|"
-            r"(?:yellow(?:ish)?|milky)\s+(?:liquid|ooze|fluid)\s+(?:cam(?:e|es)|ooz(?:e|ed|es))\s+out(?:\s+of\s+(?:it|the\s+cut))?)"
+            r"(?:(?:squeez(?:e|ed|ing)(?:\s+test)?|cut(?:ting)?)\s+(?:after\s+cutting\s+|a\s+|the\s+)?(?:leaf|leaves|wilted\s+leaves).*?(?:yellow(?:ish)?|milky)\s+(?:liquid|ooze|fluid)|"
+            r"(?:yellow(?:ish)?|milky)\s+(?:liquid|ooze|fluid)\s+(?:cam(?:e|es)|com(?:e|es)|ooz(?:e|ed|es))\s+out(?:\s+of\s+(?:it|the\s+cut))?)"
         ),
         scope="sentence",
     ),
@@ -190,6 +190,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         _compile(
             r"\b(?:wavy[- ]?(?:edged?|margins?|lesions?|stripes?)|undulating\s+(?:edges?|margins?)|"
             r"(?:edges?|margins?)\s+(?:of\s+(?:the\s+)?)?(?:stripes?|lesions?)\s+(?:are|look|with)\s+wavy|"
+            r"(?:streaks?|lesions?|stripes?)\s+have\s+(?:the\s+)?wavy\s+(?:edges?|margins?)|"
             r"wavy\s+water[- ]?soaked)\b"
         ),
     ),
@@ -221,6 +222,8 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         "symptom:lesions_tip_to_base",
         _compile(
             r"\b(?:from\s+(?:the\s+)?(?:leaf\s+)?tips?\s+(?:down\s+)?(?:towards?|to)\s+(?:the\s+)?(?:base|bottom)|"
+            r"(?:going|spreading|moving|running)\s+(?:down\s+(?:the\s+leaf\s+)?)?(?:towards?|to)\s+(?:the\s+)?(?:base|bottom|shaft)|"
+            r"down\s+the\s+leaf\s+towards?\s+(?:the\s+)?(?:base|bottom|shaft)|"
             r"start(?:ing)?\s+(?:at|from)\s+(?:the\s+)?(?:leaf\s+)?tips?|tip\s+to\s+base)\b"
         ),
     ),
@@ -371,6 +374,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
         _compile(
             r"\b(?:(?:tiny|small|bore|entry|exit)?\s*holes?\s+in\s+(?:the\s+)?(?:lower\s+)?stems?|"
             r"frass|larva(?:e)?|caterpillar|feeding\s+tunnels?|"
+            r"chewed,?\s+(?:brown(?:ish)?|sawdust[- ]?like)\s+material\s+inside\s+(?:the\s+)?stem|"
             r"(?:opened|split).*?stems?.*?(?:worms?|larva(?:e)?|caterpillar|borer)|"
             r"small\s+worms?\s+inside)\b"
         ),
@@ -434,7 +438,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
     ObservationRule(
         "symptom:leaf_yellowing",
         _compile(
-            r"\b(?:leaves?\s+(?:are|were)\s+(?:turning\s+|turn\s+)?(?:pale\s+)?yellow(?:ing)?|"
+            r"\b(?:leaves?\s+(?:are|were|have\s+become)\s+(?:turning\s+|turn\s+)?(?:pale\s+)?yellow(?:ing)?|"
             r"(?:pale\s+)?yellow(?:ing)?\s+(?:leaves?|plants?|foliage)|uniformly\s+pale\s+yellow|chlorosis)\b"
         ),
     ),
@@ -490,7 +494,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
     ObservationRule(
         "symptom:leaf_drying",
         _compile(
-            r"\b(?:leaves?\s+(?:are|were)?\s*(?:drying(?:\s+out|\s+up)?|dying\s+up|wither(?:ing|ed)?)|"
+            r"\b(?:leaves?\s+(?:are|were|have\s+become)?\s*(?:drying(?:\s+out|\s+up)?|dying\s+up|wither(?:ing|ed)?|(?:\w+\s+and\s+)?dry)|"
             r"(?:drying|dying)\s+from\s+(?:the\s+)?bottom\s+up|dried[- ]?out\s+leaves?|withering)\b"
         ),
     ),
@@ -560,7 +564,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
     ),
     ObservationRule(
         "condition:heavy_dew",
-        _compile(r"\b(?:heavy\s+(?:morning\s+)?dew|leaves?\s+never\s+dry|prolonged\s+dew|misty\s+nights?)\b"),
+        _compile(r"\b(?:heavy\s+(?:morning\s+)?dew|dew\s+every\s+morning|leaves?\s+never\s+dry|prolonged\s+dew|misty\s+nights?)\b"),
     ),
     ObservationRule(
         "condition:cool_nights",
@@ -576,7 +580,7 @@ _POSITIVE_RULES: Tuple[ObservationRule, ...] = (
     ),
     ObservationRule(
         "condition:flooded_field",
-        _compile(r"\b(?:(?:field|nursery)\s+(?:is\s+)?(?:always\s+)?flooded|flooded\s+(?:field|paddy))\b"),
+        _compile(r"\b(?:(?:field|nursery)\s+(?:is\s+|has\s+)?(?:always\s+)?flooded|flooded\s+(?:field|paddy))\b"),
     ),
     ObservationRule(
         "condition:deepwater_continuous_flooding",
@@ -718,20 +722,21 @@ _NEGATIVE_RULES: Tuple[ObservationRule, ...] = (
     ),
     ObservationRule(
         "field_pattern:circular_patches",
-        _compile(r"\b(?:not\s+in\s+(?:round|circular)\s+patches)\b"),
+        _compile(r"\b(?:not\s+in\s+(?:round|circular)\s+patches|(?:lack|absence)\s+of\s+(?:infection\s+in\s+a\s+)?circular\s+(?:field\s+)?pattern|no\s+circular\s+(?:field\s+)?pattern)\b"),
         state="FALSE",
         allow_negation_flip=False,
     ),
 )
 
 _WHITEHEAD_PULL_POS_RE = _compile(
-    r"(?:white\s*(?:panicles?|heads?|empty\s+(?:panicles?|heads?))|panicles?|heads?|head\s+and\s+stem|they)\s*"
-    r"(?:slides?|slid|pulls?|pulled|came|comes)\s+(?:right\s+out|out\s+(?:very\s+)?easily)"
+    r"(?:(?:white\s*(?:panicles?|heads?|empty\s+(?:panicles?|heads?))|panicles?|heads?|head\s+and\s+stem|they|every\s+single\s+one)\s*"
+    r"(?:slides?|slid|pulls?|pulled|came|comes)\s+(?:right\s+out|out\s+(?:very\s+)?easily)|"
+    r"(?:whiteheads?|every\s+single\s+one).*?separated\s+effortlessly|slid\s+right\s+out(?:\s+from\s+the\s+stem)?)"
 )
 _WHITEHEAD_PULL_NEG_RE = _compile(
     r"(?:pulled?.*?(?:white\s*(?:panicles?|heads?)|panicles?|heads?|them)|"
     r"(?:white\s*(?:panicles?|heads?)|panicles?|heads?)\s+.*?(?:pulled|pull)).*?"
-    r"(?:stay(?:ed|s)?\s+firm(?:ly)?|stuck\s+firm|firmly\s+attached|none\s+came\s+out|"
+    r"(?:stay(?:ed|s)?\s+firm(?:ly)?|stuck\s+firm|firmly\s+attached|remain(?:s|ed)?\s+attached|none\s+came\s+out|"
     r"not\s+(?:easily\s+)?pulled|stay(?:ed)?\s+intact|held\s+tight|don'?t\s+pull\s+out|do\s+not\s+pull\s+out)"
 )
 _DEADHEART_PULL_POS_RE = _compile(

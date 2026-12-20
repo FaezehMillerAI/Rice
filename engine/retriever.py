@@ -152,6 +152,13 @@ class KGRetriever:
 
         if "growth_stage" in case_info and case_info["growth_stage"]:
             growth_stage = case_info["growth_stage"]
+        elif "growth_stage_id" in case_info and case_info["growth_stage_id"]:
+            stage_id = str(case_info["growth_stage_id"])
+            growth_stage = (
+                stage_id.replace("growth_stage:", "")
+                if stage_id.startswith("growth_stage:")
+                else stage_id
+            )
         elif "context" in case_info and isinstance(case_info["context"], dict):
             ctx = case_info["context"]
             growth_stage = ctx.get("growth_stage", growth_stage) or growth_stage
