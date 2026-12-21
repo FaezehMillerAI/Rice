@@ -405,9 +405,9 @@ class ResponseConsistencyTests(unittest.TestCase):
             ]
         self.assertEqual(
             {scenario_id: score for scenario_id, score in scores.items() if score != 1.0},
-            {"SCN-000021": 0.8, "SCN-000048": 0.76},
+            {},
         )
-        self.assertAlmostEqual(sum(scores.values()) / len(scores), 0.9912)
+        self.assertAlmostEqual(sum(scores.values()) / len(scores), 1.0)
 
 
 if __name__ == "__main__":

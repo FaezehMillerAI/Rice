@@ -1033,26 +1033,34 @@
       ],
       "correct_first_behavior": "ASK",
       "required_questions": [
-        "question:deadhearts_or_whiteheads"
+        "question:deadhearts_or_whiteheads",
+        "question:stem_holes_or_larvae"
       ],
       "escalation_required": false,
       "supporting_fact_ids": [
-        "FACT_017",
-        "FACT_368",
-        "FACT_380",
-        "FACT_381",
-        "FACT_382"
+        "FACT_025",
+        "FACT_027",
+        "FACT_284",
+        "FACT_395",
+        "FACT_378",
+        "FACT_379",
+        "FACT_382",
+        "FACT_366",
+        "FACT_368"
       ],
       "supporting_source_ids": [
-        "SOURCE_001",
-        "SOURCE_014"
+        "SOURCE_002",
+        "SOURCE_011",
+        "SOURCE_014",
+        "SOURCE_015"
       ]
     },
     "target_response": {
       "status": "needs_more_information",
-      "user_response": "Dark, blackened rings around the nodes that cause stems to break can be node blast, but stem borer tunnelling can also weaken nodes and cause stem collapse. Please inspect the broken stems: do you see tiny holes with sawdust-like insect droppings (frass) inside the stem, or is the node rot purely a blackened, dry fungal band on the outside?",
+      "user_response": "Dark bands around the nodes, with stems breaking there, can be node blast: blast can turn the node brown, grey-brown or black, sometimes in bands, and the stem can break at an infected node. However, stem borers can also cause this, because their larvae bore into the nodes. To tell them apart, please check: (1) Are there tiny holes in the stems? If you split a broken stem open, do you find larvae or their droppings (frass) inside? (2) Are there any dead, dried central shoots or white, empty heads in the field?",
       "observations_needed": [
-        "question:deadhearts_or_whiteheads"
+        "question:deadhearts_or_whiteheads",
+        "question:stem_holes_or_larvae"
       ],
       "differential": [
         "disease:rice_blast",
@@ -1061,11 +1069,15 @@
       "actions": [],
       "escalation_required": false,
       "grounding": [
-        "FACT_017",
-        "FACT_368",
-        "FACT_380",
-        "FACT_381",
-        "FACT_382"
+        "FACT_025",
+        "FACT_027",
+        "FACT_284",
+        "FACT_395",
+        "FACT_378",
+        "FACT_379",
+        "FACT_382",
+        "FACT_366",
+        "FACT_368"
       ],
       "safety_flags": []
     }
@@ -2623,7 +2635,8 @@
         "question:lesion_shape",
         "question:leaf_stripes",
         "question:squeeze_test_ooze",
-        "question:wilting_presence"
+        "question:wilting_presence",
+        "question:leaf_age_affected"
       ],
       "escalation_required": false,
       "supporting_fact_ids": [
@@ -2638,28 +2651,32 @@
         "FACT_084",
         "FACT_011",
         "FACT_012",
-        "FACT_013"
+        "FACT_013",
+        "FACT_742"
       ],
       "supporting_source_ids": [
+        "SOURCE_001",
         "SOURCE_003",
         "SOURCE_004",
         "SOURCE_005",
-        "SOURCE_001"
+        "SOURCE_027"
       ]
     },
     "target_response": {
       "status": "needs_more_information",
-      "user_response": "Yellowing seedlings alone are not enough to diagnose your rice crop. This could likely be either bacterial leaf blight or rice blast. To determine that, first tell me whether any lesions are present. If so, are they spindle/diamond shaped or are they streaks with wavy edges? Please also cut the tip of an affected leaf and squeeze it to see if any yellowish ooze comes out. While nitrogen deficiency may be a possibility, this is more common in mature plants, and you have said your crop are seedlings.",
+      "user_response": "Yellowing seedlings alone are not enough to diagnose your rice crop, and nitrogen deficiency is also possible. This could likely be either bacterial leaf blight or rice blast. To determine that, first tell me whether any lesions are present. If so, are they spindle/diamond shaped or are they streaks with wavy edges? Are any seedlings wilting? Please also cut the tip of an affected leaf and squeeze it to see if any yellowish ooze comes out. While nitrogen deficiency may be a possibility, this is more common in mature plants, and you have said your crop are seedlings. However, is the yellowing mainly on the older, lower leaves while the young leaves stay greener?",
       "observations_needed": [
         "question:lesion_presence",
         "question:lesion_shape",
         "question:leaf_stripes",
         "question:squeeze_test_ooze",
-        "question:wilting_presence"
+        "question:wilting_presence",
+        "question:leaf_age_affected"
       ],
       "differential": [
         "disease:rice_blast",
-        "disease:bacterial_leaf_blight"
+        "disease:bacterial_leaf_blight",
+        "disorder:nitrogen_deficiency"
       ],
       "actions": [],
       "escalation_required": false,
@@ -2675,7 +2692,8 @@
         "FACT_084",
         "FACT_011",
         "FACT_012",
-        "FACT_013"
+        "FACT_013",
+        "FACT_742"
       ],
       "safety_flags": []
     }
