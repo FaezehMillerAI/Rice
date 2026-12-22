@@ -1,6 +1,6 @@
 # Experiment index for 17 December 2026
 
-[18 December evaluation report](../../docs/12_18_26%20Model%20Fine-tuning%20and%20Evaluation.md) · [Training and sweep records](../sft/sweeps/) · [All experiments](../README.md)
+[18 December evaluation report](../../docs/12_18_26%20Model%20Fine-tuning%20and%20Evaluation-Fei.md) · [Training and sweep records](../sft/sweeps/) · [All experiments](../README.md)
 
 We evaluated the models on 50 development cases. The fine-tuning pilot used 40 training cases and 10 validation cases. The baseline used prompt v0.5.0, retrieval v0.3 and retrieval contract v0.4.
 

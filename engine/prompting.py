@@ -7,6 +7,7 @@ from contracts.retrieval import (
     PublicCase,
     RetrievedContext,
     encode_retrieved_context,
+    RETRIEVAL_WIRE_FIELDS,
 )
 from .prompt_versions import (
     get_system_prompt,
@@ -14,6 +15,7 @@ from .prompt_versions import (
 )
 
 SYSTEM_PROMPT_VERSION = "v0.5.0"
+ADVISORY_FIELDS = ("recommended_status", "confidence", "rationale")
 SYSTEM_PROMPT = get_system_prompt(SYSTEM_PROMPT_VERSION)
 SYSTEM_PROMPT_SHA256 = get_system_prompt_record(SYSTEM_PROMPT_VERSION).sha256
 
@@ -38,11 +40,17 @@ def build_prompt(
     retrieval: RetrievedContext | None = None,
     *,
     prompt_version: str | None = None,
+    hide_advisory_triage: bool = False,
 ) -> list[dict[str, str]]:
     """Build a current or explicitly versioned prompt from public-only input."""
     user_content = "User query:\n" + json.dumps(public_case, ensure_ascii=False, indent=2)
     if retrieval is not None:
         payload = encode_retrieved_context(retrieval)
+        if hide_advisory_triage:
+            # Project only after contract validation. Never mutate the retriever result.
+            triage = payload[RETRIEVAL_WIRE_FIELDS["triage_signal"]]
+            for field in ADVISORY_FIELDS:
+                del triage[field]
         user_content += "\n\nretrieved context:\n" + json.dumps(
             payload,
             ensure_ascii=False,

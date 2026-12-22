@@ -1,0 +1,4 @@
+﻿mode,behavior,precision,recall,f1,support,predicted_n,tp,fp,fn
+kg+model,ASK,0.875,0.7,0.7777777777777778,20,16,14,2,6
+kg+model,ANSWER,0.8,0.9090909090909091,0.851063829787234,22,25,20,5,2
+kg+model,ESCALATE,0.8888888888888888,1.0,0.9411764705882353,8,9,8,1,0

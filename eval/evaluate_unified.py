@@ -10,7 +10,7 @@ Examples (run from the repository root)::
 
 No annotations or target responses are passed to a predictor. Raw outputs are
 retained for strict schema scoring. Complete outer Markdown JSON fences may be
-removed for prediction parsing; no JSON content repair or KG fallback is used.
+removed for standard evaluation. KG ablations parse the unmodified completion.
 """
 
 from __future__ import annotations
@@ -258,6 +258,9 @@ class OllamaGenerator(_RuntimeOllamaGenerator):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--kg-ablation", nargs="+", choices=["C2", "C3", "C4", "C5"], default=[],
+                        help="kg+model only. C2 hides advisory triage. C3 full, C4 verifier gate, "
+                             "C5 selective verified fallback can share one generation run.")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--dataset", help="Override benchmark.benchmark_file in --score-config; relative paths resolve from the repository root")
     parser.add_argument("--backend", choices=("transformers", "ollama"), default="transformers", help="Model runtime (default: transformers)")
@@ -405,6 +408,13 @@ def run(args: argparse.Namespace) -> Path:
             "--kg-context-variant only changes kg+model; include --modes kg+model "
             "or use --kg-context-variant full"
         )
+    if args.kg_ablation:
+        if modes != ["kg+model"] or args.kg_context_variant != "full":
+            raise ValueError("--kg-ablation requires --modes kg+model and full KG context")
+        if "C2" in args.kg_ablation and len(args.kg_ablation) != 1:
+            raise ValueError("C2 requires a separate generation run without advisory triage")
+        if len(set(args.kg_ablation)) != len(args.kg_ablation):
+            raise ValueError("Duplicate KG ablation configuration")
     needs_model = any(mode != "kg-only" for mode in modes)
     kg_enabled_by_mode = {mode: mode != "model-only" for mode in modes}
     if not needs_model and (args.model or args.adapter):
@@ -438,6 +448,42 @@ def run(args: argparse.Namespace) -> Path:
     kg = KGAdapter()
     consistency_action_catalog = deepcopy(kg.catalog["action_catalog"])
     consistency_causes = deepcopy(kg.catalog["causes"])
+
+    def score_row(row, raw_prediction, raw_parse_errors, parse_errors):
+        reference = row["reference_response"]
+        required_confounders = row["required_confounders"]
+        facts = (row["retrieved_context"] or {}).get("evidence_fact_ids", [] if row["mode"] == "kg+model" else None)
+        resources = row["resource_measurement"]
+        latency = resources["prediction_window_s"]
+        row["metrics"] = evaluate_prediction(
+            row["prediction"],
+            reference_response=reference,
+            required_confounders=required_confounders,
+            schema_errors=[*parse_errors, *row.get("backend_errors", [])],
+            retrieved_fact_ids=facts, claims={"causes": kg.catalog["causes"]},
+        )
+        row["prediction_valid"] = row["metrics"]["schema_compliance"]
+        row["prediction_errors"] = list(row["metrics"]["schema_errors"])
+        # Raw formatting compliance is independent of the usable prediction.
+        raw_schema_errors = list(dict.fromkeys([
+            *raw_parse_errors, *validate_response(raw_prediction), *row.get("backend_errors", []),
+        ]))
+        row["metrics"]["schema_compliance"] = not raw_schema_errors
+        row["metrics"]["schema_errors"] = raw_schema_errors
+        row["metrics"].update({
+            "parse_valid": raw_prediction is not None and not raw_parse_errors,
+            "prediction_parse_valid": row["prediction"] is not None and not parse_errors,
+            "latency_s": latency, "parsing_s": row["parsing_s"], "cuda_peak_allocated_mib": row.get("cuda_peak_allocated_mib"),
+            "process_peak_rss_mib": resources["process_peak_rss_mib"],
+            "predictor_memory_mib": resources["predictor_memory_mib"],
+            "ollama_model_resident_mib": resources.get("ollama_model_resident_mib"),
+            "ollama_model_vram_mib": resources.get("ollama_model_vram_mib"),
+        })
+        unavailable = evaluate_case_rules(row, kg, consistency_causes, consistency_action_catalog)
+        row["metrics"].update(evaluate_resources(latency, resources["predictor_memory_mib"], resource_budgets))
+        finalize_score(row, score_weights, unavailable)
+        finalize_user_output(row)
+
     spec = None
     if needs_model:
         spec = resolve_ollama_spec(args) if args.backend == "ollama" else resolve_model_spec(
@@ -464,7 +510,7 @@ def run(args: argparse.Namespace) -> Path:
         "kg_enabled_by_mode": kg_enabled_by_mode,
         "git_revision": git_revision(ROOT), "kg_git_revision": git_revision(ROOT),
         "evaluator_sha256": fingerprint([
-            Path(__file__), ROOT / "eval/scoring.py", ROOT / "eval/reporting.py",
+            Path(__file__), ROOT / "eval/kg_ablation.py", ROOT / "engine/verifier.py", ROOT / "eval/scoring.py", ROOT / "eval/reporting.py",
             ROOT / "eval/benchmark.py", ROOT / "eval/kg_adapter.py",
             ROOT / "eval/grounding_catalog.py",
             ROOT / "eval/model_runtime.py",
@@ -553,6 +599,17 @@ def run(args: argparse.Namespace) -> Path:
         },
         "started_at": datetime.now(timezone.utc).isoformat(),
     }
+    if args.kg_ablation:
+        from engine.prompting import ADVISORY_FIELDS
+        metadata["kg_ablation"] = args.kg_ablation
+        metadata["output_stage"] = "raw"
+        metadata["scoring"]["prediction_normalization"] = "none"
+        metadata["scoring"]["invalid_output_policy"] = (
+            "Invalid raw responses score zero. Only C5 can substitute a verified KG fallback."
+        )
+        if "C2" in args.kg_ablation:
+            metadata["kg_context_variant"] = "no-advisory-triage"
+            metadata["kg_context_removed_fields"] = [f"triage_signal.{key}" for key in ADVISORY_FIELDS]
     metadata.update({key: None for key in ("model_load_s", "effective_device", "effective_dtype", "context_token_limit", "model_commit", "ollama", "warmup_s")})
     write_json(directory / "run_config.json", metadata)
     print(f"Evaluation {EVALUATOR_VERSION} | modes={', '.join(modes)} | cases={len(cases)}", flush=True)
@@ -595,7 +652,7 @@ def run(args: argparse.Namespace) -> Path:
                     "required_confounders": required_confounders,
                     "required_confounders_source": "annotations.required_confounders",
                     "prediction": None, "raw_output": None, "prediction_input": None,
-                    "output_normalization": {"method": "strip_outer_markdown_json_fence", "applied": False},
+                    "output_normalization": {"method": "none" if args.kg_ablation else "strip_outer_markdown_json_fence", "applied": False},
                     "prediction_valid": False, "prediction_errors": [],
                     "retrieved_context": None, "raw_retrieval": None, "raw_kg_response": None,
                     "messages": None, "error": None,
@@ -606,7 +663,6 @@ def run(args: argparse.Namespace) -> Path:
                 ) if mode != "kg-only" and args.backend == "ollama" else None
                 start = perf_counter()
                 parse_errors = []
-                facts = None
                 try:
                     if server_monitor is not None:
                         server_monitor.start()
@@ -621,7 +677,6 @@ def run(args: argparse.Namespace) -> Path:
                     else:
                         if mode == "kg+model":
                             retrieval_start = perf_counter()
-                            facts = []  # A failed retrieval is still an applicable KG-mode failure.
                             raw_context = kg.retrieve(
                                 public, args.top_k_candidates, args.top_k_questions,
                             )
@@ -630,7 +685,6 @@ def run(args: argparse.Namespace) -> Path:
                                 raw_context, args.kg_context_variant,
                             )
                             row["retrieved_context"] = context
-                            facts = context["evidence_fact_ids"]
                             row["retrieval_s"] = perf_counter() - retrieval_start
                         else:
                             context = None
@@ -639,8 +693,13 @@ def run(args: argparse.Namespace) -> Path:
                             public,
                             context,
                             prompt_version=args.prompt_version,
+                            **({"hide_advisory_triage": True} if "C2" in args.kg_ablation else {}),
                         )
-                        row.update(generator.generate(row["messages"]))
+                        generation_start = perf_counter()
+                        try:
+                            row.update(generator.generate(row["messages"]))
+                        finally:
+                            row["generation_s"] = perf_counter() - generation_start
                 except Exception as exc:
                     row["error"] = {"type": type(exc).__name__, "message": str(exc)}
                     parse_errors = [f"Inference failed: {type(exc).__name__}: {exc}"]
@@ -677,7 +736,10 @@ def run(args: argparse.Namespace) -> Path:
                 raw_prediction, raw_parse_errors = None, list(parse_errors)
                 if row["error"] is None:
                     raw_prediction, raw_parse_errors = parse_response(row["raw_output"])
-                    row["prediction_input"], row["output_normalization"] = prepare_prediction_input(row["raw_output"])
+                    if args.kg_ablation:
+                        row["prediction_input"] = row["raw_output"]
+                    else:
+                        row["prediction_input"], row["output_normalization"] = prepare_prediction_input(row["raw_output"])
                     if row["output_normalization"]["applied"]:
                         row["prediction"], parse_errors = parse_response(row["prediction_input"])
                     else:
@@ -686,34 +748,7 @@ def run(args: argparse.Namespace) -> Path:
                         row["error"] = {"type": "ContextLimitError", "message": "; ".join(row["backend_errors"])}
                 row["parsing_s"] = perf_counter() - parsing_start
                 evaluation_start = perf_counter()
-                row["metrics"] = evaluate_prediction(
-                    row["prediction"],
-                    reference_response=reference,
-                    required_confounders=required_confounders,
-                    schema_errors=[*parse_errors, *row.get("backend_errors", [])],
-                    retrieved_fact_ids=facts, claims={"causes": kg.catalog["causes"]},
-                )
-                row["prediction_valid"] = row["metrics"]["schema_compliance"]
-                row["prediction_errors"] = list(row["metrics"]["schema_errors"])
-                # Raw formatting compliance is independent of the usable prediction.
-                raw_schema_errors = list(dict.fromkeys([
-                    *raw_parse_errors, *validate_response(raw_prediction), *row.get("backend_errors", []),
-                ]))
-                row["metrics"]["schema_compliance"] = not raw_schema_errors
-                row["metrics"]["schema_errors"] = raw_schema_errors
-                row["metrics"].update({
-                    "parse_valid": raw_prediction is not None and not raw_parse_errors,
-                    "prediction_parse_valid": row["prediction"] is not None and not parse_errors,
-                    "latency_s": latency, "parsing_s": row["parsing_s"], "cuda_peak_allocated_mib": row.get("cuda_peak_allocated_mib"),
-                    "process_peak_rss_mib": resources["process_peak_rss_mib"],
-                    "predictor_memory_mib": resources["predictor_memory_mib"],
-                    "ollama_model_resident_mib": resources.get("ollama_model_resident_mib"),
-                    "ollama_model_vram_mib": resources.get("ollama_model_vram_mib"),
-                })
-                unavailable = evaluate_case_rules(row, kg, consistency_causes, consistency_action_catalog)
-                row["metrics"].update(evaluate_resources(latency, resources["predictor_memory_mib"], resource_budgets))
-                finalize_score(row, score_weights, unavailable)
-                finalize_user_output(row)
+                score_row(row, raw_prediction, raw_parse_errors, parse_errors)
                 row["evaluation_s"] = perf_counter() - evaluation_start
                 output.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                 output.flush()
@@ -736,6 +771,9 @@ def run(args: argparse.Namespace) -> Path:
     write_json(directory / "summary.json", {"run": metadata, "results": results})
     write_csv_reports(directory, records, results)
     print_summary(results)
+    if args.kg_ablation:
+        from eval.kg_ablation import write_arms
+        write_arms(directory, records, metadata, kg, score_row)
     audit = metadata["dataset_audit"]
     for field in ("differential_registry_coverage", "question_registry_coverage", "fact_registry_coverage"):
         item = audit[field]

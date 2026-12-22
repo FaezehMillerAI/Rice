@@ -1,6 +1,6 @@
 # Rice diagnosis experiment results
 
-Start with the [17 December experiment index](2026-12-17/README.md) and the [18 December evaluation report](../docs/12_18_26%20Model%20Fine-tuning%20and%20Evaluation.md).
+See the [18 December bake-off report](../docs/12_18_26%20KG%20and%20Base%20Model%20Bake-off%20Report-Fei.md). For fine-tuning, see the [17 December experiment index](2026-12-17/README.md) and the [18 December evaluation report](../docs/12_18_26%20Model%20Fine-tuning%20and%20Evaluation-Fei.md).
 
 | Date in 2026 | Experiments |
 | --- | --- |
@@ -10,6 +10,7 @@ Start with the [17 December experiment index](2026-12-17/README.md) and the [18 
 | 7 December | [Base and fine-tuned model comparisons](history/2026-12-07/) |
 | 8 December | [Knowledge graph, prompt and retrieval ablations](history/2026-12-08/) |
 | 17 December | [Steps 00–07 and training records](2026-12-17/) |
+| 18 December | [Six-model bake-off and independent KG audit](2026-12-18/bake-off/) |
 
 ## Local files
 

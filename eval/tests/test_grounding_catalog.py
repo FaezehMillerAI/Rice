@@ -71,7 +71,7 @@ class GroundingFactCatalogTests(unittest.TestCase):
             for case in self.cases
             for fact_id in case["target_response"]["grounding"]
         }
-        self.assertEqual(len(cited), 179)
+        self.assertEqual(len(cited), 183)
         self.assertEqual(cited - set(self.kg.grounding_facts), set())
         self.assertEqual(
             cited & set(self.kg.grounding_catalog_audit["ambiguous_source_facts"]),
@@ -105,7 +105,7 @@ class GroundingFactCatalogTests(unittest.TestCase):
                 zero_cases.append(case["scenario_id"])
 
         self.assertEqual(len(self.cases), 50)
-        self.assertEqual(cited_occurrences, 509)
+        self.assertEqual(cited_occurrences, 514)
         self.assertEqual(unknown, set())
         self.assertAlmostEqual(sum(scores) / len(scores), 539 / 600)
         self.assertEqual(distribution, Counter({
